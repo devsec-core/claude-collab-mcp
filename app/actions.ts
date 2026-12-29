@@ -63,3 +63,20 @@ export async function repondre(_: Retour, f: FormData): Promise<Retour> {
   if (!n || !body) return { erreur: 'Écrivez un message.' }
   return essayer(async () => { await changerTache(n, `Écrit sur la tâche ${n}`, () => ({ question: false }), { moi, body }); return 'Message envoyé.' })
 }
+
+/** Rend une tâche commencée, ou retire une tâche qui ne se fera pas. */
+export async function ranger(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const n = lireNumero(f.get('numero')), retirer = f.get('geste') === 'retirer'
+  if (!n) return { erreur: 'Rechargez la page, puis réessayez.' }
+  const r = await essayer(async () => {
+    await changerTache(n, `${retirer ? 'Retire' : 'Libère'} la tâche ${n}`, (t) => {
+      if (t.pull) throw new Refus('Cette tâche a un travail à relire sur GitHub.')
+      if (retirer && t.etat !== 'a-faire') throw new Refus('Cette tâche est commencée. Libérez-la d’abord.')
+      return retirer ? { etat: 'abandonnee' } : { pris: null }
+    })
+    return 'Tâche libérée. Une autre personne peut la prendre.'
+  })
+  if (retirer && !r.erreur) redirect('/?vue=taches')
+  return r
+}
