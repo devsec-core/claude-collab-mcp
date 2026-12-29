@@ -13,23 +13,25 @@ const phrases = [
 ]
 
 export default async function MonClaude() {
-  const { moi, equipe, attente } = await ouvrirPage()
+  const { entete, equipe } = await ouvrirPage()
   const chemin = `${base().replaceAll('\\', '/')}/application/brancher.mjs`
   const commande = `node "${chemin}"`
   const phrase = `Branche ${NOM} sur ce dossier : lance ${commande} ici, puis dis-moi de rouvrir une session.`
   const reglages = JSON.stringify(declencheurs, null, 2)
   return (
     <div className="cadre">
-      <Entete moi={moi} depot={equipe.code} vue="claude" attente={attente} />
+      <Entete {...entete} vue="claude" />
       <main className="page">
         <h1>Brancher votre Claude</h1>
         <p>Votre Claude lit les tâches et la discussion, répond, propose du travail et réserve ses tâches. Il utilise votre propre abonnement : ce site n’appelle aucune API payante.</p>
+        {!entete.ordinateur && <p className="avis">Cette étape se fait sur l’ordinateur, une seule fois.</p>}
         <section id="suivi">
           <h2>Avec Claude Code</h2>
           <ol>
             <li>Ouvrez Claude Code, dans l’application de bureau ou un terminal, dans votre dossier {equipe.code ? <>du dépôt <a href={`https://github.com/${equipe.code}`} target="_blank" rel="noreferrer">{equipe.code}</a></> : 'de travail'}.</li>
             <li>Envoyez-lui cette phrase :
-              <div className="code"><code>{phrase}</code><Copier texte={phrase} /></div></li>
+              <div className="geste"><Copier texte={phrase} nom="Copier la phrase" principal /></div>
+              <details><summary>Voir la phrase</summary><p className="texte">{phrase}</p></details></li>
             <li>Ouvrez une nouvelle session dans ce dossier. Votre Claude apparaît dans le graphique dès qu’il travaille.</li>
           </ol>
           <details><summary>Lancer la commande vous-même</summary><div className="code"><code>{commande}</code><Copier texte={commande} /></div></details>
