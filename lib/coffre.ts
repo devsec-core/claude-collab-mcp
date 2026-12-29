@@ -66,6 +66,14 @@ async function charger(): Promise<Contenu> {
   m.lu = { version, contenu }
   return contenu
 }
+/** Contenu du coffre sur cet ordinateur, à jour de la dernière synchronisation. */
+export function lire() {
+  const m = memoire()
+  m.usage = Date.now()
+  demarrer()
+  return m.lu?.version === m.version ? Promise.resolve(m.lu.contenu) : verrou(charger)
+}
+
 const auteur = (p: Personne) => ['-c', `user.name=${p.login}`, '-c', `user.email=${p.id}+${p.login}@users.noreply.github.com`]
 const moi = () => { const p = lireReglages().moi; if (!p) throw new Refus('Compte GitHub inconnu.'); return p }
 const distant = () => !!lireReglages().projet?.depot
@@ -164,3 +172,23 @@ export function ecrire<T>(message: string, decider: (c: Contenu) => Ecriture<T>)
   })
 }
 export const expliquer = (e: unknown) => (e instanceof HorsLigne ? 'GitHub est injoignable. Vous voyez la dernière version reçue.' : 'La synchronisation a échoué. Nouvel essai en cours.')
+
+export const synchroniser = () => verrou(integrer).catch((e) => { memoire().erreur = expliquer(e) })
+
+/** Toutes les 5 secondes quand le site ou Claude est utilisé, sinon toutes les 2 minutes. */
+function demarrer() {
+  const m = memoire()
+  if (m.minuterie) return
+  let occupe = false
+  m.minuterie = setInterval(async () => {
+    const t = Date.now()
+    // Sans site ouvert ni Claude au travail, le programme s'arrête. Claude le relance au besoin.
+    if (t - m.usage > 4 * 3600_000) process.exit(0)
+    if (occupe || !lireReglages().projet || t - m.essai < (t - m.usage < 60_000 ? 4500 : 120_000)) return
+    occupe = true
+    m.essai = t
+    await synchroniser()
+    occupe = false
+  }, 1000)
+  m.minuterie.unref()
+}
