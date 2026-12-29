@@ -1,0 +1,45 @@
+'use server'
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { lire, Refus } from '../lib/coffre.ts'
+import { VERSION } from '../lib/config.ts'
+import { fusionner, lirePulls } from '../lib/depot.ts'
+import { nettoyer } from '../lib/discussion.ts'
+import { expliquerErreur } from '../lib/erreurs.ts'
+import * as projet from '../lib/projet.ts'
+import { changerReglages } from '../lib/reglages.ts'
+import { changerTache, creerTaches } from '../lib/salon.ts'
+import { exigerSession, navigateurAutorise } from '../lib/session.ts'
+import { oublierSuivi } from '../lib/suivi.ts'
+import { lireNumero, pullDe, refusValidation } from '../lib/taches.ts'
+
+export type Retour = { erreur?: string; ok?: string }
+
+const texte = (f: FormData, nom: string, max: number) => {
+  const v = f.get(nom)
+  return typeof v === 'string' ? v.trim().slice(0, max) : ''
+}
+/** Exécute, puis rafraîchit les pages. Toute erreur devient une phrase. */
+async function essayer(f: () => Promise<string | void>): Promise<Retour> {
+  try {
+    const ok = await f()
+    revalidatePath('/', 'layout')
+    return { ok: ok || undefined }
+  } catch (e) { return { erreur: expliquerErreur(e) } }
+}
+
+export async function creerTache(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const titre = texte(f, 'titre', 200), resultat = texte(f, 'resultat', 5000)
+  if (!titre || !resultat) return { erreur: 'Indiquez un titre et le résultat attendu.' }
+  let numero = 0
+  const r = await essayer(async () => {
+    const [t] = await creerTaches([{
+      titre, resultat, responsable: texte(f, 'responsable', 100), consignes: texte(f, 'consignes', 5000), zone: texte(f, 'zone', 1000),
+      verification: texte(f, 'verification', 2000), apresDirectives: [], apresTaches: (texte(f, 'depend', 200).match(/\d{1,9}/g) ?? []).map(Number),
+    }])
+    numero = t.numero
+  })
+  if (r.erreur) return r
+  redirect(`/tache/${numero}`)
+}
