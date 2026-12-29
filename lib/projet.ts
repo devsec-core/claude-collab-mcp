@@ -193,3 +193,18 @@ export async function retirer(moi: Personne, id: number) {
   await gh(`repos/${depot}/collaborators/${parti.login}`, 'DELETE')
   return parti.code ? `${parti.login} n’a plus accès au projet. Son accès au code se retire sur GitHub, dans ${parti.code}.` : `${parti.login} n’a plus accès au projet.`
 }
+
+/** Quitte le projet, ou le ferme pour tout le monde si on l'a créé. Rien n'est effacé : ni le dossier, ni GitHub. */
+export async function quitter(moi: Personne) {
+  const nom = await ecrire('Quitte le projet', (c) => {
+    const e = c.equipe
+    return { valeur: e.nom, fichiers: { 'equipe.json': enJson(e.createur === moi.id ? { ...e, ferme: true } : { ...e, membres: e.membres.filter((p) => p.id !== moi.id) }) } }
+  })
+  return verrou(async () => {
+    const garde = join(base(), `ancien-${nomDeFichier(nom) || 'projet'}-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`)
+    await rename(dossierCoffre(), garde)
+    changerReglages({ projet: undefined })
+    oublier()
+    return garde
+  })
+}
