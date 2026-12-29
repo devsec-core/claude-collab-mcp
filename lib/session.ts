@@ -7,6 +7,7 @@ import { attendUneDecision } from './taches.ts'
 import { quiSuisJe } from './projet.ts'
 import { lireReglages } from './reglages.ts'
 import { lireEtat } from './salon.ts'
+import { visiter } from './visite.ts'
 
 export async function navigateurAutorise() {
   return hoteLocal((await headers()).get('host')) && cookieValide((await cookies()).get(COOKIE)?.value)
@@ -21,6 +22,7 @@ export async function exigerSession(): Promise<Personne> {
 export async function ouvrirPage() {
   const moi = await exigerSession()
   const etat = await lireEtat()
+  await visiter()
   const seul = etat.equipe.membres.length === 1
   return { moi, ...etat, seul, attente: etat.taches.filter((t) => attendUneDecision(t, moi.id, seul)).length }
 }

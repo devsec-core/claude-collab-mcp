@@ -1,12 +1,14 @@
 import { ouvrirPage } from '../../lib/session.ts'
+import { avancements } from '../../lib/taches.ts'
 import { creerTache } from '../actions.ts'
 import { Entete } from '../entete.tsx'
+import { Objectif } from '../objectif.tsx'
 import { Formulaire } from '../formulaire.tsx'
 import { Photo } from '../photo.tsx'
 import { Retour } from '../retour.tsx'
 
 export default async function Nouvelle() {
-  const { moi: personne, equipe, attente } = await ouvrirPage()
+  const { moi: personne, equipe, taches, attente } = await ouvrirPage()
   return (
     <div className="cadre">
       <Entete moi={personne} depot={equipe.code} vue="taches" attente={attente} />
@@ -29,6 +31,7 @@ export default async function Nouvelle() {
               ))}
             </div>
           </fieldset>
+          <Objectif connus={avancements(taches).map((o) => o.nom)} />
           <details>
             <summary>Ajouter des précisions</summary>
             <p>Ce que vous laissez vide sera complété par Claude avant de commencer.</p>

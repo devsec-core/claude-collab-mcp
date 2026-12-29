@@ -8,9 +8,11 @@ import { nettoyer } from '../lib/discussion.ts'
 import { expliquerErreur } from '../lib/erreurs.ts'
 import * as projet from '../lib/projet.ts'
 import { changerReglages } from '../lib/reglages.ts'
-import { changerTache, creerTaches } from '../lib/salon.ts'
+import { changerObjectif, changerTache, creerTaches, ecrireDocument } from '../lib/salon.ts'
 import { exigerSession, navigateurAutorise } from '../lib/session.ts'
+import { nomDeFichier } from '../lib/format.ts'
 import { oublierSuivi } from '../lib/suivi.ts'
+import { fermerResume } from '../lib/visite.ts'
 import { lireNumero, pullDe, refusValidation } from '../lib/taches.ts'
 
 export type Retour = { erreur?: string; ok?: string }
@@ -36,7 +38,7 @@ export async function creerTache(_: Retour, f: FormData): Promise<Retour> {
   const r = await essayer(async () => {
     const [t] = await creerTaches([{
       titre, resultat, responsable: texte(f, 'responsable', 100), consignes: texte(f, 'consignes', 5000), zone: texte(f, 'zone', 1000),
-      verification: texte(f, 'verification', 2000), apresDirectives: [], apresTaches: (texte(f, 'depend', 200).match(/\d{1,9}/g) ?? []).map(Number),
+      verification: texte(f, 'verification', 2000), objectif: texte(f, 'objectif', 80), apresDirectives: [], apresTaches: (texte(f, 'depend', 200).match(/\d{1,9}/g) ?? []).map(Number),
     }])
     numero = t.numero
   })
@@ -49,12 +51,19 @@ export async function confier(_: Retour, f: FormData): Promise<Retour> {
   const n = lireNumero(f.get('numero')), responsable = texte(f, 'responsable', 100)
   if (!n || !responsable) return { erreur: 'Choisissez un responsable.' }
   return essayer(async () => {
-    await changerTache(n, `Confie la tâche ${n}`, (t) => {
+    await changerTache(n, `Confie la tâche ${n} à ${responsable}`, (t) => {
       if (t.etat !== 'a-faire') throw new Refus('Cette tâche est déjà commencée.')
       return { responsable }
     })
     return `Tâche confiée à ${responsable}.`
   })
+}
+
+export async function rangerObjectif(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const n = lireNumero(f.get('numero')), objectif = texte(f, 'objectif', 80)
+  if (!n) return { erreur: 'Rechargez la page, puis réessayez.' }
+  return essayer(async () => { await changerObjectif(n, objectif); return objectif ? 'Objectif enregistré.' : 'Objectif retiré.' })
 }
 
 export async function repondre(_: Retour, f: FormData): Promise<Retour> {
@@ -110,6 +119,31 @@ export async function terminer(_: Retour, f: FormData): Promise<Retour> {
     })
     return 'Tâche terminée.'
   })
+}
+
+// Documents
+
+export async function creerDocument(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const court = nomDeFichier(texte(f, 'nom', 60).replace(/\.md$/, '')), nom = `${court}.md`
+  if (!court) return { erreur: 'Donnez un nom avec des lettres ou des chiffres.' }
+  const r = await essayer(() => ecrireDocument(nom, texte(f, 'texte', 200_000), null))
+  if (r.erreur) return r
+  redirect(`/documents/${encodeURIComponent(nom)}`)
+}
+export async function modifierDocument(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const nom = f.get('nom')
+  if (typeof nom !== 'string') return { erreur: 'Rechargez la page, puis réessayez.' }
+  const r = await essayer(() => ecrireDocument(nom, texte(f, 'texte', 200_000), texte(f, 'vu', 64)))
+  if (r.erreur) return r
+  redirect(`/documents/${encodeURIComponent(nom)}`)
+}
+
+/** La personne a lu le résumé de ce qui a changé. */
+export async function fermerVisite() {
+  await exigerSession()
+  fermerResume()
 }
 
 // Projet et équipe

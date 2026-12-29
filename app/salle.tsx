@@ -5,14 +5,16 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type K
 import { NOM, type Personne } from '../lib/config.ts'
 import type { Accord, Directive, Message } from '../lib/discussion.ts'
 import type { Equipe } from '../lib/format.ts'
-import { attendUneDecision, type Etat, type Tache } from '../lib/taches.ts'
+import { attendUneDecision, avancements, type Etat, type Tache } from '../lib/taches.ts'
+import type { Resume } from '../lib/visite.ts'
+import { fermerVisite } from './actions.ts'
 import { Copier } from './copier.tsx'
 import { Entete } from './entete.tsx'
 import { Graphe } from './graphe.tsx'
 import { Photo } from './photo.tsx'
 
 type Synchro = { erreur: string | null }
-type Retour = { erreur?: string; message?: Message; messages?: Message[]; taches?: Tache[]; equipe?: Equipe; version?: string; synchro?: Synchro }
+type Retour = { erreur?: string; message?: Message; messages?: Message[]; taches?: Tache[]; equipe?: Equipe; version?: string; synchro?: Synchro; resume?: Resume | null }
 
 async function appeler(chemin: string, corps?: unknown): Promise<Retour> {
   try {
@@ -30,21 +32,23 @@ const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-dig
 const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const PHRASE = `Lis la discussion de ${NOM} et réponds.`
 
-export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro } }) {
+export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro; resume: Resume | null } }) {
   const [messages, setMessages] = useState(initial.messages)
   const [taches, setTaches] = useState(initial.taches)
   const [equipe, setEquipe] = useState(initial.equipe)
   const [synchro, setSynchro] = useState(initial.synchro)
+  const [resume, setResume] = useState(initial.resume)
   const personnes = equipe.membres, seul = personnes.length === 1
   const [texte, setTexte] = useState('')
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
-  const demandee = useSearchParams().get('vue')
+  const params = useSearchParams(), demandee = params.get('vue')
   const vue = demandee === 'taches' || demandee === 'graphe' ? demandee : 'discussion'
   const [nouveau, setNouveau] = useState(false)
   const fil = useRef<HTMLDivElement>(null)
   const saisie = useRef<HTMLTextAreaElement>(null)
   const enBas = useRef(true)
+  const premiere = useRef(true)
   const version = useRef(initial.version)
 
   const rafraichir = useCallback(async () => {
@@ -56,6 +60,7 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
     setMessages(r.messages)
     setTaches(r.taches)
     setEquipe(r.equipe)
+    setResume(r.resume ?? null)
   }, [])
 
   useEffect(() => {
@@ -72,7 +77,11 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
   const dernierId = messages.at(-1)?.id
   useEffect(() => {
     const f = fil.current
-    if (!f) return
+    if (!f || vue !== 'discussion') return
+    // Un lien de la recherche ou du résumé mène à un message précis.
+    const vise = premiere.current && /^#m-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null
+    premiere.current = false
+    if (vise) { enBas.current = false; vise.scrollIntoView({ block: 'center' }); return }
     if (enBas.current) f.scrollTop = f.scrollHeight
     else setNouveau(true)
   }, [dernierId, vue])
@@ -110,6 +119,8 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
 
       {synchro.erreur && <p role="status" className="synchro">{synchro.erreur}</p>}
       <main className="discussion" hidden={vue !== 'discussion'}>
+        {resume && <Depuis resume={resume} taches={taches} attente={decisions.length} fermer={() => { setResume(null); void fermerVisite() }}
+          voir={(id) => { enBas.current = false; document.getElementById(`m-${id}`)?.scrollIntoView({ block: 'center' }) }} />}
         <div className="fil" ref={fil} tabIndex={0} role="log" aria-label="Discussion" onScroll={(e) => {
           const f = e.currentTarget
           enBas.current = f.scrollHeight - f.scrollTop - f.clientHeight < 80
@@ -135,7 +146,7 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
             return (
               <div key={m.id}>
                 {separateur}
-                <article className={!p ? 'message' : p.id === moi.id ? 'message humain moi' : 'message humain'}>
+                <article id={`m-${m.id}`} className={!p ? 'message' : p.id === moi.id ? 'message humain moi' : 'message humain'}>
                     <p className="auteur">{p && <Photo id={p.id} />}<strong>{p?.login ?? `Claude de ${m.auteur}`}</strong> <time dateTime={m.date}>{heure.format(new Date(m.date))}</time></p>
                     {m.genre === 'humain' ? <p className="dit">{m.texte}</p> : (
                       <>
@@ -177,8 +188,26 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
       </main>
 
       {vue === 'graphe' && <Graphe projet={equipe} personnes={personnes} taches={taches} />}
-      {vue === 'taches' && <Taches taches={taches} decisions={decisions} personnes={personnes} />}
+      {vue === 'taches' && <Taches taches={taches} decisions={decisions} personnes={personnes} objectif={params.get('objectif')} />}
     </div>
+  )
+}
+
+const quand = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+/** Ce qui est arrivé pendant l'absence de la personne. */
+function Depuis({ resume, taches, attente, fermer, voir }: { resume: Resume; taches: Tache[]; attente: number; fermer: () => void; voir: (id: number) => void }) {
+  const finies = resume.finies.flatMap((n) => taches.find((t) => t.numero === n) ?? []), n = resume.messages.length
+  return (
+    <section className="depuis" aria-label="Depuis votre dernière visite">
+      <div><h2>Depuis votre dernière visite</h2><button className="lien" onClick={fermer}>Fermer</button></div>
+      <p className="avis">{quand.format(new Date(resume.depuis))}</p>
+      <ul>
+        {n > 0 && <li><button className="lien" onClick={() => voir(resume.messages[0])}>{n > 1 ? `${n} nouveaux messages` : 'Un nouveau message'}</button></li>}
+        {finies.slice(0, 3).map((t) => <li key={t.numero}>Tâche finie : <Link href={`/tache/${t.numero}`}>{t.titre}</Link></li>)}
+        {finies.length > 3 && <li>{finies.length - 3 > 1 ? `Et ${finies.length - 3} autres tâches finies` : 'Et une autre tâche finie'}</li>}
+        {attente > 0 && <li><Link href="/?vue=taches">{attente > 1 ? `${attente} tâches vous attendent` : 'Une tâche vous attend'}</Link></li>}
+      </ul>
+    </section>
   )
 }
 
@@ -268,6 +297,7 @@ function Proposition({ id, directives, personnes, accord, apres }: {
             <details>
               <summary>Détails</summary>
               <dl>
+                {d.objectif && <><dt>Objectif</dt><dd>{d.objectif}</dd></>}
                 <dt>Fichiers</dt><dd>{d.zone}</dd>
                 <dt>Vérification</dt><dd>{d.verification}</dd>
                 {d.consignes && <><dt>Consignes</dt><dd>{d.consignes}</dd></>}
@@ -291,7 +321,10 @@ function Proposition({ id, directives, personnes, accord, apres }: {
 
 const groupes: [Etat, string][] = [['a-valider', 'À valider'], ['en-cours', 'En cours'], ['a-faire', 'À faire'], ['termine', 'Terminé']]
 
-function Taches({ taches, decisions, personnes }: { taches: Tache[]; decisions: Tache[]; personnes: Personne[] }) {
+function Taches({ taches: toutes, decisions, personnes, objectif }: { taches: Tache[]; decisions: Tache[]; personnes: Personne[]; objectif: string | null }) {
+  const objectifs = avancements(toutes), choisi = objectifs.find((o) => o.nom === objectif)
+  const taches = choisi ? toutes.filter((t) => t.objectif === choisi.nom) : toutes
+  const attendent = decisions.filter((t) => taches.includes(t))
   const ligne = (t: Tache, note?: string) => {
     const p = personnes.find((x) => x.login === t.responsable)
     return (
@@ -305,7 +338,7 @@ function Taches({ taches, decisions, personnes }: { taches: Tache[]; decisions: 
       </li>
     )
   }
-  const reste = taches.filter((t) => !decisions.includes(t))
+  const reste = taches.filter((t) => !attendent.includes(t))
   return (
     <main className="taches">
       <div className="titre">
@@ -313,10 +346,22 @@ function Taches({ taches, decisions, personnes }: { taches: Tache[]; decisions: 
         <Link className="bouton secondaire" href="/nouvelle">Ajouter une tâche</Link>
       </div>
       {taches.length === 0 && <p className="rien">Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.</p>}
-      {decisions.length > 0 && (
+      {objectifs.length > 0 && (
+        <section className="objectifs">
+          <h2>Objectifs</h2>
+          <ul>{objectifs.map((o) => (
+            <li key={o.nom}><Link href={o === choisi ? '/?vue=taches' : `/?vue=taches&objectif=${encodeURIComponent(o.nom)}`} scroll={false} aria-current={o === choisi || undefined}>
+              <span>{o.nom}</span><small>{o.finies === o.total ? (o.total > 1 ? `Atteint, ${o.total} tâches` : 'Atteint, une tâche') : `${o.finies} sur ${o.total} ${o.total > 1 ? 'tâches finies' : 'tâche finie'}`}</small>
+              <progress value={o.finies} max={o.total} aria-hidden="true" />
+            </Link></li>
+          ))}</ul>
+          {choisi && <Link className="tout" href="/?vue=taches" scroll={false}>Voir toutes les tâches</Link>}
+        </section>
+      )}
+      {attendent.length > 0 && (
         <section className="decisions">
-          <h2>En attente de vous <span>{decisions.length}</span></h2>
-          <ul>{decisions.map((t) => ligne(t, t.question ? 'Répondre à Claude' : 'Relire et valider'))}</ul>
+          <h2>En attente de vous <span>{attendent.length}</span></h2>
+          <ul>{attendent.map((t) => ligne(t, t.question ? 'Répondre à Claude' : 'Relire et valider'))}</ul>
         </section>
       )}
       {groupes.map(([etat, nom]) => {

@@ -1,11 +1,13 @@
 import { notFound } from 'next/navigation'
 import { lire } from '../../../lib/coffre.ts'
 import { lireFichiers } from '../../../lib/depot.ts'
+import { lireHistorique } from '../../../lib/historique.ts'
 import { ouvrirPage } from '../../../lib/session.ts'
-import { lireNumero, rubriques } from '../../../lib/taches.ts'
-import { confier, ranger, repondre, terminer, valider } from '../../actions.ts'
+import { avancements, lireNumero, rubriques } from '../../../lib/taches.ts'
+import { confier, ranger, rangerObjectif, repondre, terminer, valider } from '../../actions.ts'
 import { Entete } from '../../entete.tsx'
 import { Formulaire } from '../../formulaire.tsx'
+import { Objectif } from '../../objectif.tsx'
 import { Photo } from '../../photo.tsx'
 import { Retour } from '../../retour.tsx'
 
@@ -18,6 +20,7 @@ export default async function Page({ params }: { params: Promise<{ numero: strin
   const t = taches.find((x) => x.numero === n)
   if (!n || !t) notFound()
   const messages = (await lire()).echanges[n] ?? []
+  const histoire = await lireHistorique(n)
   const details = rubriques(t.texte)
   const fichiers = t.pull && equipe.code ? await lireFichiers(equipe.code, t.pull.number).catch(() => null) : null
 
@@ -86,6 +89,14 @@ export default async function Page({ params }: { params: Promise<{ numero: strin
         )}
 
         <section>
+          <h2>Objectif</h2>
+          <Formulaire key={t.objectif} action={rangerObjectif} bouton="Enregistrer" enCours="Envoi" principal={false} ligne>
+            <input type="hidden" name="numero" value={n} />
+            <Objectif connus={avancements(taches).map((o) => o.nom)} valeur={t.objectif} seul />
+          </Formulaire>
+        </section>
+
+        <section>
           <h2>Échanges</h2>
           {messages.map((m) => (
             <article key={m.id} className="echange">
@@ -97,6 +108,12 @@ export default async function Page({ params }: { params: Promise<{ numero: strin
             <input type="hidden" name="numero" value={n} />
             <label>{t.question ? 'Votre réponse à Claude' : 'Message ou correction'}<textarea name="message" required maxLength={10000} rows={4} /></label>
           </Formulaire>
+        </section>
+
+        <section>
+          <h2>Historique</h2>
+          {histoire?.length ? <ol className="historique">{histoire.map((h, i) => <li key={i}><time dateTime={h.date}>{date.format(new Date(h.date))}</time><span>{h.texte}</span></li>)}</ol>
+            : <p className="avis">{histoire ? 'Rien à montrer pour cette tâche.' : 'L’historique n’a pas pu être lu.'}</p>}
         </section>
       </main>
     </div>
