@@ -64,3 +64,9 @@ export async function git(dossier: string | null, args: string[], entree?: strin
     ...(process.env.COLLAB_GIT_URL ? [] : ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']), ...args,
   ], entree)
 }
+export async function gitOk(dossier: string | null, args: string[], entree?: string) {
+  const r = await git(dossier, args, entree)
+  if (!r.code) return r.out
+  if (/could not resolve|unable to access|timed out|connection|early EOF|Couldn't connect/i.test(r.err)) throw new HorsLigne()
+  throw new ErreurGit(r.err.trim() || 'git')
+}
