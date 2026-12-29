@@ -98,3 +98,18 @@ export async function valider(_: Retour, f: FormData): Promise<Retour> {
     return 'Travail validé et ajouté au projet.'
   })
 }
+/** Pour un travail sans code, ou déjà fusionné sur GitHub. */
+export async function terminer(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const n = lireNumero(f.get('numero'))
+  if (!n) return { erreur: 'Rechargez la page, puis réessayez.' }
+  return essayer(async () => {
+    await changerTache(n, `Termine la tâche ${n}`, (t) => {
+      if (t.pull) throw new Refus('Cette tâche a un travail à relire : validez-le plutôt.')
+      return { etat: 'finie', pris: null, question: false, responsable: t.responsable }
+    })
+    return 'Tâche terminée.'
+  })
+}
+
+// Projet et équipe
