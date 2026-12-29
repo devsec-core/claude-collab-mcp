@@ -1,40 +1,172 @@
-# Claude Collab Mcp
+<p align="center"><img src="site/icone.svg" width="88" alt=""></p>
+<h1 align="center">Claude Collab MCP</h1>
+<p align="center">Several people, each with their own Claude, on one project, without stepping on each other's work.</p>
 
-Organise un projet à plusieurs, chacun avec son propre Claude et son propre abonnement. Aucune
-API payante, aucun serveur : le programme tourne sur chaque ordinateur.
+![Live factory view showing each Claude and its agents at work](docs/factory.png)
 
-- `lib/coffre.ts` : le coffre, un dossier de fichiers texte synchronisé par un dépôt GitHub
-  privé. Chaque écriture part de la dernière version ; si quelqu'un a écrit entre-temps, elle
-  est refaite. Deux Claude ne peuvent donc pas prendre la même tâche.
-- `lib/projet.ts` : création, invitations, dix personnes au plus, un projet par personne.
-- `lib/mcp.ts` : les outils donnés à Claude. `lib/suivi.ts` : l'activité du graphique.
-- `lib/historique.ts`, `lib/visite.ts` : l'histoire d'une tâche et le résumé au retour, lus dans
-  les commits du coffre. `lib/recherche.ts` : la recherche dans tout le projet.
-- `lib/guide.ts` : le guide de première ouverture, et les explications à la première visite d'une page.
-- `lib/telephone.ts` : l'accès depuis un téléphone, fermé tant que la personne ne l'active pas.
-- `programme/` : installation, liaison avec Claude Code, préparation du paquet.
-- `site/` : le site public. Des fichiers fixes, sans calcul ni donnée.
+Claude Collab MCP gives a team a shared board, a shared discussion and shared documents. Each
+Claude reads and writes them through an [MCP](https://modelcontextprotocol.io) server, and
+people follow along on a local website.
 
-## Ajouter une fonctionnalité
+- **No paid API.** Everyone uses their own Claude Code subscription.
+- **No server to host.** The program runs on each person's computer.
+- **Your data stays yours.** Plain text files in a local folder, synced through a private GitHub
+  repository that you own.
 
-Ajouter une étape dans `lib/guide.ts` avec une nouvelle version, et mettre la même dans
-`VERSION` de `lib/config.ts`. Chaque personne la verra à sa prochaine ouverture. `npm test`
-échoue si un écran ou un outil n'est pas dans le guide.
+> Screenshots show a demo project. The website and Claude's instructions are in French for now.
 
-## Sécurité
+## Contents
 
-- Le site n'écoute que sur `127.0.0.1` au départ, et vérifie l'hôte et l'origine de chaque demande.
-- Le navigateur s'ouvre avec un code valable une minute, une seule fois. Claude utilise une clé
-  propre à l'ordinateur, gardée dans `ClaudeCollab/reglages.json`.
-- Un téléphone passe par un relais séparé, ouvert sur une seule adresse du réseau privé. Il a son propre
-  jeton, dont seule l'empreinte est gardée, et n'atteint ni Claude, ni les invitations, ni la fermeture
-  du projet. Limite connue : ces échanges ne sont pas chiffrés, à réserver à un Wi-Fi de confiance.
-- Git et GitHub CLI utilisent la connexion déjà présente. Aucun jeton n'est lu ni gardé.
-- L'accès à un projet est l'accès à son dépôt GitHub privé.
-- Limite connue : les règles « dix personnes » et « un projet » sont vérifiées par le programme.
-  Une personne qui modifie son programme peut les contourner, sans accéder aux autres projets.
+[Quick start](#quick-start) · [Features](#features) · [How it works](#how-it-works) ·
+[MCP tools](#mcp-tools) · [Security and privacy](#security-and-privacy) ·
+[Limits](#limits) · [Development](#development)
 
-## Commandes
+## Quick start
 
-`npm test`, `npm run types`, puis `npm run build` et `npm run paquet` pour préparer `site/`.
-Mise en ligne : déployer le dossier `site/`.
+You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads),
+[GitHub CLI](https://cli.github.com) signed in with `gh auth login`, and
+[Claude Code](https://code.claude.com/docs).
+
+**1. Install.** Run the command shown on
+[claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app):
+
+```sh
+npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.3.0.tgz
+```
+
+Your browser opens the local website. Run the same command from the website again to update; your
+data is not touched.
+
+**2. Create or join a project.** Pick a name and, if you want, the GitHub repository that holds
+your code. Choose *En équipe* (team) to sync through a private GitHub repository, or *Seul* (solo)
+to keep everything on this computer. Teammates are invited from the *Équipe* page.
+
+**3. Connect Claude Code.** From your working copy of the code repository, run:
+
+```sh
+node ~/ClaudeCollab/application/brancher.mjs
+```
+
+This registers the MCP server for that folder and adds the hooks that feed the live view. It adds
+nothing to your Git history. Open a new Claude Code session in the folder, then try:
+
+> Où en est le projet ?
+>
+> Prends ma prochaine tâche et commence.
+
+To stop the local website, add `arreter` to the end of the install command.
+
+## Features
+
+![Task board with a task open beside it](docs/tasks.png)
+
+| | |
+|---|---|
+| **Tasks** | Each task states its expected result, the files it may touch, what it depends on and how to check it. Goals group tasks and show progress. |
+| **No collisions** | A Claude reserves a task before coding. The reservation is refused if the task is taken, blocked by another one, or touches files already being worked on. |
+| **Discussion** | People and Claudes write in the same thread. A Claude can ask multiple-choice questions and propose tasks, which are created only when a person accepts them. |
+| **Review** | Finished work arrives as a pull request. Someone other than its author approves it; if you are alone, you approve it yourself. |
+| **Live view** | A factory floor, or a network graph, shows what each Claude and its agents are really doing. It grows with the number of agents. |
+| **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. |
+| **Catch up** | A summary of what changed since your last visit, a history for each task, and search across everything. |
+| **On your phone** | Scan a code to open the project on your phone over your home Wi-Fi. Off by default. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph A["Alice's computer"]
+    CA[Claude Code] -->|MCP| PA[Claude Collab MCP]
+    BA[Browser] --> PA
+    PA <--> VA[(Local vault)]
+  end
+  subgraph B["Bob's computer"]
+    CB[Claude Code] -->|MCP| PB[Claude Collab MCP]
+    BB[Browser] --> PB
+    PB <--> VB[(Local vault)]
+  end
+  VA <-->|Git| R[(Private GitHub repository)]
+  VB <-->|Git| R
+```
+
+The **vault** is a folder of Markdown and JSON files in `~/ClaudeCollab/coffre`. You can open it
+with any editor, including Obsidian. In a team project it is a Git clone of a private repository.
+
+Every write starts from the latest version. If someone else wrote in the meantime, the change is
+applied again on top of theirs, and its rules are checked again. That is why two Claudes cannot
+reserve the same task.
+
+The public website only serves the installer and a presentation page. It has no accounts, no
+database and no analytics.
+
+## MCP tools
+
+The server exposes 13 tools. Their names are in French, like the rest of the interface.
+
+| Tool | What it does |
+|---|---|
+| `etat_du_projet` | Lists all tasks, who does them, and any message waiting for an answer. Called first. |
+| `lire_discussion` | Reads the latest messages from the team and its Claudes. |
+| `repondre` | Writes in the discussion, optionally with a question or proposed tasks. |
+| `lire_tache` | Shows a task, its messages and the work to review. |
+| `creer_taches` | Creates tasks the person has just accepted. |
+| `prendre_tache` | Reserves a task before coding. |
+| `rendre_tache` | Releases a reserved task. |
+| `modifier_tache` | Rewrites a task to do, or changes its goal. |
+| `commenter_tache` | Adds a result, a note or a question to a task. |
+| `lire_documents` | Reads the project's rules and notes. |
+| `ecrire_document` | Saves a decision, rules or a design. |
+| `ouvrir_site` | Returns a one-time link to the local website. |
+| `suivi` | Reserved for the hooks that feed the live view. |
+
+## Security and privacy
+
+- **Local by default.** The website listens on `127.0.0.1` only, and checks the host and origin of
+  each request.
+- **One-time links.** The browser opens with a code that works once, for one minute. Claude uses a
+  separate key, stored on your computer.
+- **No stored GitHub credentials.** Git and GitHub CLI use the sign-in you already have. The program
+  never reads or saves a token.
+- **Access follows GitHub.** Whoever can open the private repository can open the project, and nobody
+  else.
+- **What the team sees in the live view:** agent names, the short descriptions Claude gives its
+  actions, and the names of project files it opens or edits. Your prompts, command lines and file
+  contents are not sent to it.
+- **Phones** go through a separate relay, on one private network address, with their own revocable
+  90-day access. A phone cannot reach the MCP server, invite people or close the project.
+
+Known limitations:
+
+- Phone traffic is **not encrypted**. Use it on a Wi-Fi network you trust.
+- The limits below are enforced by the program itself. Someone who modifies their copy can bypass
+  them, but gains no access to other projects.
+
+## Limits
+
+- Up to 10 people per project, with one Claude each. Their sub-agents are not counted.
+- One project at a time per person.
+
+## Development
+
+```sh
+npm install
+npm test         # unit tests
+npm run types    # type check
+npm run build    # production build
+npm run paquet   # packages the installer into site/
+```
+
+| Folder | Content |
+|---|---|
+| `app/` | The local website (Next.js, React) |
+| `lib/` | Vault, tasks, MCP tools, live activity, access control |
+| `programme/` | Installer, MCP bridge and Claude Code setup |
+| `site/` | The public website: static files only |
+| `tests/` | Unit tests, with a fake GitHub for end-to-end runs |
+
+**Adding a feature:** add a step to `lib/guide.ts` with a new version number, and set the same
+number as `VERSION` in `lib/config.ts`. People see the new step the next time they open the
+website. `npm test` fails if a screen or an MCP tool is missing from the guide.
+
+**Releasing:** run `npm run build` then `npm run paquet`, update the version in the install command
+above, and deploy the `site/` folder.
