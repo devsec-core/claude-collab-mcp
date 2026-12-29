@@ -53,3 +53,14 @@ export async function ghListe<T>(chemin: string): Promise<T[]> {
   }
   return tout
 }
+
+export async function git(dossier: string | null, args: string[], entree?: string) {
+  const reglages = {
+    'core.hooksPath': join(base(), 'aucun-declencheur'), 'core.symlinks': 'false', 'core.autocrlf': 'false', 'core.fsmonitor': 'false',
+    'core.longpaths': 'true', 'core.quotePath': 'false', 'commit.gpgSign': 'false', 'gc.autoDetach': 'false', 'protocol.ext.allow': 'never', 'submodule.recurse': 'false',
+  }
+  return lancer('git', [
+    ...(dossier ? ['-C', dossier] : []), ...Object.entries(reglages).flatMap(([c, v]) => ['-c', `${c}=${v}`]),
+    ...(process.env.COLLAB_GIT_URL ? [] : ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']), ...args,
+  ], entree)
+}
