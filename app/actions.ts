@@ -150,3 +150,8 @@ export async function quitter(_: Retour, f: FormData): Promise<Retour> {
   if (r.erreur) return r
   redirect('/bienvenue')
 }
+export async function terminerGuide() {
+  await exigerSession()
+  changerReglages({ guide: VERSION })
+  redirect('/')
+}
