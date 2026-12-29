@@ -47,3 +47,10 @@ test('le suivi se relit et reste léger', () => {
   assert.ok(corps.length < 200_000)
   assert.equal(lireSuivi('{"sessions":{}}'), null)
 })
+test('cent agents au travail restent tous visibles', () => {
+  const s = jouer(Array.from({ length: 100 }, (_, i): Evenement[] => [
+    { evenement: 'delegue', type_demande: 'Explore', description: `Vérifier la page numéro ${i}` }, { evenement: 'agent', agent: `a4d2c8f1e0b3a${i}`, type: 'Explore' }]).flat())
+  const corps = JSON.stringify(s)
+  assert.ok(corps.length < 200_000)
+  assert.equal(construire({ nom: 'P', code: null }, gens, [], { a: lireSuivi(corps)! }, 1300).noeuds.filter((n) => n.genre === 'agent' && n.actif).length, 100)
+})
