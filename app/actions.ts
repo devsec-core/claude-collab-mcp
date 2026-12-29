@@ -80,3 +80,21 @@ export async function ranger(_: Retour, f: FormData): Promise<Retour> {
   if (retirer && !r.erreur) redirect('/?vue=taches')
   return r
 }
+
+export async function valider(_: Retour, f: FormData): Promise<Retour> {
+  const moi = await exigerSession()
+  const n = lireNumero(f.get('numero')), sha = texte(f, 'sha', 64)
+  if (!n || !/^[0-9a-f]{40,64}$/.test(sha)) return { erreur: 'Rechargez la page, puis réessayez.' }
+  return essayer(async () => {
+    const { equipe } = await lire()
+    if (!equipe.code) throw new Refus('Ce projet n’a pas de dépôt de code.')
+    const pull = pullDe(n, await lirePulls(equipe.code, true), equipe.code, equipe.branche)
+    const refus = refusValidation(pull, moi.id, sha, equipe.membres.length === 1)
+    if (refus || !pull) throw new Refus(refus ?? 'Rien à valider.')
+    await fusionner(equipe.code, pull.number, sha, n)
+    try { await changerTache(n, `Valide la tâche ${n}`, () => ({ etat: 'finie', pris: null, question: false, responsable: pull.user.login })) } catch {
+      throw new Refus('Le travail est bien ajouté au code, mais la tâche n’a pas pu être marquée comme terminée. Utilisez « Marquer comme terminée ».')
+    }
+    return 'Travail validé et ajouté au projet.'
+  })
+}
