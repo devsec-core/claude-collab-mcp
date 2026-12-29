@@ -1,0 +1,175 @@
+import { Atelier, CHEF, CIRCUIT, POSTE, allee, hauteurPour, largeurPour, siege, type Lieu, type Ouvrier, type Place } from '../lib/atelier.ts'
+import { gesteDe, type Geste, type Lien, type Noeud } from '../lib/graphe.ts'
+import type { Etat } from '../lib/taches.ts'
+import { Scene, type Bornes } from './scene.ts'
+
+/**
+ * Le même travail vu comme une usine, du dessus. Un atelier par personne, un ouvrier par agent
+ * réellement lancé, un colis par tâche. Personne ne bouge sans qu'un Claude l'ait signalé.
+ */
+/** `x` et `y` : le chemin qu'il lui reste à glisser jusqu'à sa case. */
+type Colis = Lieu & { id: string; nom: string; etat: Etat; personne?: number; cachee: boolean }
+
+const ECART = 20, COLONNES = 3, LIGNE = 168, CASE = 46, TITRE = 40, ENTETE = 40
+const zones: [Etat, string][] = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['a-valider', 'À valider'], ['termine', 'Terminées']]
+
+export class Usine extends Scene {
+  private chefs: Noeud[] = []
+  private projet: Noeud | null = null
+  private ateliers = new Map<number, Atelier>()
+  private caisses = new Map<string, Colis>()
+  private feuilles = new Map<string, Noeud[]>()
+  private neuves = new Map<string, number>()
+  private colis: { de: string; vers: string; debut: number }[] = []
+  private cibles: (Lieu & { id: string; nom: string; r: number; ici?: boolean })[] = []
+  private pret = false
+  private empile = false
+  private ligne = 1
+  private surplus: number[] = [0, 0, 0, 0]
+
+  donner(noeuds: Noeud[], liens: Lien[], personnes: number[]) {
+    this.chargerPhotos(personnes)
+    this.chefs = noeuds.filter((n) => n.genre === 'claude')
+    this.projet = noeuds.find((n) => n.genre === 'projet') ?? null
+    const parIci = new Map(noeuds.map((n) => [n.id, n])), direct = !this.pret || !this.anime
+    for (const id of this.ateliers.keys()) if (!this.chefs.some((n) => n.personne === id)) this.ateliers.delete(id)
+    for (const n of this.chefs) if (!this.ateliers.has(n.personne!)) this.ateliers.set(n.personne!, new Atelier())
+
+    this.feuilles.clear()
+    for (const l of liens) if (l.genre === 'modifie') this.feuilles.set(l.a, [...(this.feuilles.get(l.a) ?? []), parIci.get(l.b)!].slice(-4))
+
+    const agents = noeuds.filter((n) => n.genre === 'agent' && this.ateliers.has(n.personne!))
+    // Ceux qui auront besoin d'un établi, pour bâtir avant de les faire entrer.
+    const venus = new Map<number, number>()
+    for (const n of agents) {
+      const o = this.ateliers.get(n.personne!)!.gens.get(n.id)
+      if (n.actif && !o?.place) venus.set(n.personne!, (venus.get(n.personne!) ?? 0) + 1)
+    }
+    const avant = new Map([...this.caisses.values()].map((b) => [b.id, this.placeDe(b)]))
+    this.lireTaches(noeuds, liens)
+    this.planifier(venus)
+
+    for (const n of agents) {
+      const a = this.ateliers.get(n.personne!)!, o = a.gens.get(n.id)
+      const infos = { nom: n.nom, detail: n.detail, parent: liens.find((l) => l.genre === 'delegue' && l.b === n.id)?.a ?? `claude:${n.personne}` }
+      if (!o) { if (n.actif) a.accueillir(n.id, infos, direct); continue }
+      Object.assign(o, infos)
+      if (n.actif) a.rappeler(o); else a.renvoyer(o)
+    }
+    for (const a of this.ateliers.values()) for (const o of [...a.gens.values()]) {
+      if (!parIci.has(o.id)) a.renvoyer(o)
+      if (this.anime) continue
+      if (o.sort) a.gens.delete(o.id)
+      else if (o.place) Object.assign(o, siege(o.place), { etat: 'assis', buts: [], de: null, vers: null, pause: 0, charge: false, angle: 0 })
+    }
+    for (const b of this.caisses.values()) {
+      const a = avant.get(b.id), p = this.placeDe(b)
+      if (a && this.anime) { b.x = a.x - p.x; b.y = a.y - p.y }
+    }
+    this.pret = true
+  }
+  private lireTaches(noeuds: Noeud[], liens: Lien[]) {
+    const taches = noeuds.filter((n) => n.genre === 'tache'), ici = new Set(taches.map((n) => n.id))
+    for (const id of this.caisses.keys()) if (!ici.has(id)) this.caisses.delete(id)
+    for (const n of taches) {
+      const qui = liens.find((l) => l.b === n.id && (l.genre === 'travaille' || l.genre === 'confiee'))
+      const suite = { nom: n.nom, etat: n.etat!, personne: qui ? Number(qui.a.split(':')[1]) : undefined }
+      const deja = this.caisses.get(n.id)
+      if (deja) Object.assign(deja, suite)
+      else this.caisses.set(n.id, { id: n.id, x: 0, y: 0, cachee: false, ...suite })
+    }
+  }
+
+  passer(de: string, vers: string, retard: number) {
+    const debut = performance.now() + retard
+    if (vers.startsWith('fichier:')) this.neuves.set(vers, debut)
+    else if (this.anime && !vers.startsWith('agent:') && !de.startsWith('agent:')) this.colis.push({ de, vers, debut })
+  }
+
+  // Plan de l'usine. Les lieux d'un atelier se comptent depuis son coin, pour que ses occupants le suivent quand il bouge.
+  private liste() { return this.chefs.map((n) => this.ateliers.get(n.personne!)!) }
+  private salle(personne: number): Lieu {
+    const i = Math.max(0, this.chefs.findIndex((n) => n.personne === personne)), avant = this.liste().slice(0, i)
+    return this.empile ? { x: 0, y: avant.reduce((s, a) => s + a.h + ECART, 0) } : { x: avant.reduce((s, a) => s + a.l + ECART, 0), y: 0 }
+  }
+  private ici(personne: number, p: Lieu): Lieu { const s = this.salle(personne); return { x: s.x + p.x, y: s.y + p.y } }
+  private tapis() {
+    const l = this.liste(), larg = Math.max(...l.map((a) => a.l)), haut = Math.max(...l.map((a) => a.h)), trous = (l.length - 1) * ECART
+    return this.empile ? { x: larg + ECART, y: 0, l: LIGNE, h: l.reduce((s, a) => s + a.h, trous) }
+      : { x: 0, y: haut + ECART, l: l.reduce((s, a) => s + a.l, trous), h: ENTETE + 10 + this.ligne * CASE }
+  }
+  private zone(i: number) {
+    const t = this.tapis(), e = 12, l = (t.l - 3 * e) / 4, h = (t.h - 3 * e) / 4
+    return this.empile ? { x: t.x, y: t.y + i * (h + e), l: t.l, h } : { x: t.x + i * (l + e), y: t.y, l, h: t.h }
+  }
+  protected bornes(): Bornes | null {
+    if (!this.pret || !this.chefs.length) return null
+    const t = this.tapis()
+    return { x0: -8, y0: -TITRE, x1: t.x + t.l + 8, y1: t.y + t.h + 8 }
+  }
+
+  protected disposer() { if (this.pret) this.planifier(new Map()) }
+  /** Choisit le nombre d'établis qui se lit le mieux à l'écran, sans jamais déplacer quelqu'un d'assis. */
+  private planifier(venus: Map<number, number>) {
+    const l = this.liste(), n = l.length
+    if (!n) return
+    const monde = this.chefs.map((x, i) => l[i].places().length + (venus.get(x.personne!) ?? 0))
+    const marche = l.some((a) => a.bouge()), occupes = l.map((a) => a.places())
+    const parZone = zones.map(([e]) => [...this.caisses.values()].filter((c) => c.etat === e).length)
+    const min = Math.max(COLONNES, ...occupes.flat().map((p) => p.c + 1), marche ? l[0].colonnes : 0)
+    const essai = (empile: boolean, colonnes: number) => {
+      let rangees = l.map((a, i) => Math.max(1, Math.ceil(monde[i] / colonnes), ...occupes[i].map((p) => p.r + 1), marche ? a.rangees : 0))
+      if (!empile) rangees = rangees.map(() => Math.max(...rangees))
+      const L = largeurPour(colonnes), H = rangees.map(hauteurPour), total = n * L + (n - 1) * ECART
+      const ligne = Math.min(3, Math.max(1, ...parZone.map((z) => Math.ceil(z / Math.floor(((total - 36) / 4 - 12) / CASE)))))
+      const [x1, y1] = empile ? [L + ECART + LIGNE, H.reduce((s, h) => s + h + ECART, -ECART)] : [total, H[0] + ECART + ENTETE + 10 + ligne * CASE]
+      return { empile, colonnes, rangees, ligne, z: this.echelle({ x0: -8, y0: -TITRE, x1: x1 + 8, y1: y1 + 8 }) }
+    }
+    let plan = essai(this.empile, Math.max(min, l[0].colonnes))
+    // On ne déménage que si on y gagne vraiment.
+    for (const e of [false, true]) for (let c = min; c <= Math.max(min, ...monde); c++) { const p = essai(e, c); if (p.z > plan.z * 1.06) plan = p }
+    const direct = !this.pret || !this.anime || plan.empile !== this.empile
+    this.empile = plan.empile; this.ligne = plan.ligne
+    l.forEach((a, i) => a.prevoir(plan.colonnes, plan.rangees[i], direct || !a.l))
+    this.ranger()
+  }
+  private ranger() {
+    zones.forEach(([e], i) => {
+      const z = this.zone(i), max = Math.floor((z.l - 12) / CASE) * Math.max(1, Math.floor((z.h - ENTETE) / CASE))
+      const l = [...this.caisses.values()].filter((c) => c.etat === e)
+      this.surplus[i] = Math.max(0, l.length - max)
+      l.forEach((c, j) => { c.cachee = j >= max })
+    })
+  }
+  private placeDe(c: Colis): Lieu {
+    const i = zones.findIndex(([e]) => e === c.etat), z = this.zone(i), n = Math.max(1, Math.floor((z.l - 12) / CASE))
+    const j = [...this.caisses.values()].filter((x) => x.etat === c.etat).indexOf(c)
+    return { x: z.x + 10 + CASE / 2 + (j % n) * CASE + c.x, y: z.y + ENTETE + 2 + CASE / 2 + Math.floor(j / n) * CASE + c.y }
+  }
+
+  protected avancer() {
+    if (!this.pret) return
+    const l = this.liste(), taille = () => l.reduce((s, a) => s + a.l + a.h, 0), avant = taille()
+    let monde = 0, reste = 0
+    for (const a of l) { monde += a.gens.size; a.avancer(); reste += a.gens.size }
+    if (reste < monde) this.planifier(new Map())
+    else if (taille() !== avant) this.ranger()
+    for (const b of this.caisses.values()) { b.x *= this.anime ? 0.94 : 0; b.y *= this.anime ? 0.94 : 0 }
+  }
+
+  protected sous(p: Lieu) {
+    return this.cibles.filter((q) => Math.hypot(q.x - p.x, q.y - p.y) < Math.max(q.r, 12 / this.vue.z))
+      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0]?.id ?? null
+  }
+
+  protected dessiner(t: number) {
+    if (!this.pret) return
+    const { c, k } = this
+    this.cibles = []
+    c.globalAlpha = 1
+    const s = this.cibles.find((x) => x.id === this.choisi)
+    if (s) this.rond(s.x, s.y, s.r + 5, undefined, k.accent, 2)
+    const q = this.cibles.find((x) => x.id === this.survol) ?? (s && !s.id.startsWith('claude:') ? s : undefined)
+    if (q) this.bulle(q.nom, q.x, q.y - q.r - 6)
+  }
+}
