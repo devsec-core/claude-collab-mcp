@@ -120,5 +120,30 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     return [ligne(t), t.texte, t.pull && `Pull request : ${t.pull.html_url}\n${t.pull.body ?? ''}`, echanges.length && `Échanges\n${echanges.join('\n\n')}`].filter(Boolean).join('\n\n')
   }))
 
+  s.registerTool('prendre_tache', { title: 'Prendre une tâche', annotations: ecriture, inputSchema: { numero },
+    description: 'Réserve une tâche avant de coder. Refuse si elle est prise, confiée à quelqu’un d’autre, dépend d’une tâche non finie ou touche aux mêmes fichiers qu’un travail en cours.' },
+  ({ numero: n }) => repondre(async () => {
+    const e = (await lire()).equipe
+    // Décidé sur la version la plus récente du coffre : une seule personne peut réussir.
+    const t = await changerTache(n, `Prend la tâche ${n}`, (t, _, taches) => {
+      if (t.etat !== 'a-faire') throw new Refus(`La tâche #${n} est ${etats[t.etat]}${t.responsable ? ` (${t.responsable})` : ''}.`)
+      if (t.responsable && t.responsable.toLowerCase() !== moi.toLowerCase()) throw new Refus(`La tâche #${n} est confiée à ${t.responsable}.`)
+      if (zoneInconnue(t.texte)) throw new Refus('La zone n’est pas précisée. Complétez la ligne « Zone : » avec modifier_tache, puis réessayez.')
+      const avant = dependances(t.texte).filter((d) => taches.some((x) => x.numero === d && x.etat !== 'termine'))
+      if (avant.length) throw new Refus(`À finir d'abord : ${avant.map((d) => `#${d}`).join(', ')}.`)
+      const gene = taches.find((x) => ['en-cours', 'a-valider'].includes(x.etat) && zonesCroisees(x.texte, t.texte))
+      if (gene) throw new Refus(`#${gene.numero} « ${gene.titre} » est en cours et ${zoneInconnue(gene.texte) ? 'ne précise pas ses fichiers. Attendez sa fin.' : 'touche aux mêmes fichiers.'}`)
+      return { pris: moi, responsable: moi }
+    })
+    if (e.code) try { await preparerBranche(e.code, e.branche, n) } catch (err) {
+      await changerTache(n, `Rend la tâche ${n}`, () => ({ pris: null }))
+      throw err
+    }
+    faire(`prend la tâche : ${t.titre}`, n)
+    return e.code
+      ? `Tâche #${n} réservée. Dans le dossier du dépôt ${e.code} :\ngit fetch origin\ngit switch tache/${n}\n\n${t.texte}\n\nÀ la fin : intégrer origin/${e.branche}, faire la vérification, pousser la branche, ouvrir une pull request vers ${e.branche} qui ne parle que du produit, puis écrire le résultat avec commenter_tache.`
+      : `Tâche #${n} réservée.\n\n${t.texte}\n\nÀ la fin : faire la vérification, puis écrire le résultat avec commenter_tache. Une personne marquera la tâche comme terminée sur le site.`
+  }))
+
   return s
 }
