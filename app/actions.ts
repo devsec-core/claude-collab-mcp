@@ -113,3 +113,15 @@ export async function terminer(_: Retour, f: FormData): Promise<Retour> {
 }
 
 // Projet et équipe
+
+async function moiSansProjet() {
+  if (!await navigateurAutorise()) redirect('/ferme')
+  return projet.quiSuisJe()
+}
+export async function creerProjet(_: Retour, f: FormData): Promise<Retour> {
+  const nom = texte(f, 'nom', 60), choix = texte(f, 'code', 200)
+  if (!nom) return { erreur: 'Donnez un nom au projet.' }
+  const r = await essayer(async () => projet.creerProjet(await moiSansProjet(), { nom, code: choix || null, seul: f.get('partage') === 'seul' }))
+  if (r.erreur) return r
+  redirect('/')
+}
