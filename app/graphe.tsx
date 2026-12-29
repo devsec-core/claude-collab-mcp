@@ -9,7 +9,7 @@ import type { Scene } from './scene.ts'
 import { Toile } from './toile.ts'
 import { Usine } from './usine.ts'
 
-const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Paris' })
+const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const RYTHME = 2000
 const CHOIX = 'animations'
 

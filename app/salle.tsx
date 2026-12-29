@@ -26,8 +26,8 @@ async function appeler(chemin: string, corps?: unknown): Promise<Retour> {
   }
 }
 
-const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' })
-const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
+const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
 const PHRASE = `Lis la discussion de ${NOM} et réponds.`
 
 export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro } }) {
