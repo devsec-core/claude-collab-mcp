@@ -45,3 +45,7 @@ test('une tâche se relit à l’identique et un en-tête piégé reste du texte
   assert.equal(lireTacheFiche(1, '---\ntitre: libre\npris: ../x\n---\ncorps')!.pris, null)
   assert.equal(lireCommentaire(1, '---\nauteur: "a"\n---\nx'), null)
 })
+test('une équipe a dix personnes au plus', () => {
+  const e = (n: number) => ({ version: 1, nom: 'x', code: null, createur: 1, membres: Array.from({ length: n }, (_, i) => ({ id: i + 1, login: `p${i}` })) })
+  assert.ok(Equipe.safeParse(e(10)).success); assert.ok(!Equipe.safeParse(e(11)).success)
+})
