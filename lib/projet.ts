@@ -62,3 +62,60 @@ export async function mesProjets(moi: Personne) {
     code: depots.filter((d) => d.permissions?.push && !d.archived && !d.topics?.includes(SUJET)).map((d) => d.full_name),
   }
 }
+
+async function exigerLibre(moi: Personne, enLigne = true) {
+  if (lireReglages().projet || existsSync(dossierCoffre())) throw new Refus('Un projet est déjà ouvert sur cet ordinateur. Une personne ne peut avoir qu’un projet.')
+  const { mien } = enLigne ? await mesProjets(moi) : { mien: null }
+  if (mien) throw new Refus(`Vous faites déjà partie de « ${mien.equipe.nom} ». Une personne ne peut avoir qu’un projet.`)
+}
+
+const LISEZ = (nom: string) => `# ${nom}
+
+Coffre de Claude Collab Mcp : tâches, discussion et documents de l'équipe, en texte simple.
+Vous pouvez l'ouvrir avec Obsidian. Ce que vous ajoutez dans \`documents/\` est partagé avec l'équipe.
+N'y mettez ni mot de passe, ni clé.
+`
+const IGNORES = '.obsidian/\n.trash/\n.DS_Store\nThumbs.db\ndesktop.ini\n.env\n.env.*\n*.pem\n*.key\n~$*\n*.tmp\n'
+
+async function publierCoffre(nom: string) {
+  const d = await gh<Depot>('user/repos', 'POST', { name: `claude-collab-${nomDeFichier(nom) || 'projet'}`, private: true, has_issues: false, has_wiki: false, has_projects: false, description: 'Coffre privé de Claude Collab Mcp' })
+    .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus('Vous avez déjà un dépôt GitHub de ce nom. Choisissez un autre nom de projet.') : e })
+  const dossier = dossierCoffre()
+  if ((await git(dossier, ['remote', 'add', 'origin', adresseGit(d.full_name)])).code) await gitOk(dossier, ['remote', 'set-url', 'origin', adresseGit(d.full_name)])
+  await gitOk(dossier, ['push', '--quiet', 'origin', 'HEAD:refs/heads/main'])
+  await gh(`repos/${d.full_name}/topics`, 'PUT', { names: [SUJET] })
+  return d.full_name
+}
+
+/** `code` : dépôt existant, « nouveau » pour en créer un, ou null. */
+export async function creerProjet(moi: Personne, o: { nom: string; code: string | null; seul: boolean }) {
+  await exigerLibre(moi)
+  let code = o.code, branche = 'main'
+  if (code === 'nouveau') {
+    code = (await gh<Depot>('user/repos', 'POST', { name: nomDeFichier(o.nom) || 'projet', private: true, auto_init: true })
+      .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus('Un dépôt GitHub porte déjà ce nom. Choisissez-le dans la liste, ou changez le nom du projet.') : e })).full_name
+  }
+  if (code) {
+    if (!estDepot(code)) throw new Refus('Choisissez un dépôt de la liste.')
+    branche = (await gh<Depot>(`repos/${code}`)).default_branch
+  }
+  await verrou(async () => {
+    const d = dossierCoffre()
+    await exigerLibre(moi, false)
+    try {
+      await mkdir(join(d, 'documents'), { recursive: true })
+      await gitOk(null, ['init', '--quiet', '--initial-branch=main', d])
+      const equipe = Equipe.parse({ version: 1, nom: o.nom, code, branche, createur: moi.id, membres: [moi] })
+      await Promise.all([['equipe.json', enJson(equipe)], ['LISEZ-MOI.md', LISEZ(o.nom)], ['.gitignore', IGNORES],
+        ['documents/regles.md', '# Règles du projet\n\nÀ compléter : ce que fait le projet, pour qui, et ce que chaque Claude doit respecter.\n']]
+        .map(([f, t]) => writeFile(join(/*turbopackIgnore: true*/ d, f), t)))
+      await gitOk(d, ['add', '-A'])
+      await enregistrer(d, moi, 'Crée le projet')
+      const depot = o.seul ? null : await publierCoffre(o.nom)
+      changerReglages({ moi, projet: { depot } })
+    } catch (e) {
+      await rm(d, { recursive: true, force: true }) // dossier créé à l'instant, jamais utilisé
+      throw e
+    } finally { oublier() }
+  })
+}
