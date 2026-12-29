@@ -25,3 +25,30 @@ async function charger(id: number) {
   for (const [t, e] of m.attente.splice(0)) m.suivi = appliquer(m.suivi, e, t)
   return m.suivi
 }
+
+/** Note un événement sans faire attendre Claude. */
+export function noter(moi: Personne, e: Evenement) {
+  const m = mien(), t = Date.now()
+  memoire().usage = t
+  m.attente.push([t, e])
+  void charger(moi.id).catch(() => {})
+  if (!lireReglages().projet?.depot) return
+  const quand = Math.max(t, m.derniere + (['outil', 'debut'].includes(e.evenement) ? ECART : ECART_URGENT))
+  if (m.minuterie && m.prevue <= quand) return
+  clearTimeout(m.minuterie)
+  m.prevue = quand
+  m.minuterie = setTimeout(() => void envoyer(moi), quand - t)
+}
+async function envoyer(moi: Personne) {
+  const m = mien(), d = dossierCoffre()
+  m.minuterie = undefined
+  m.prevue = Infinity
+  m.derniere = Date.now()
+  try {
+    const blob = (await gitOk(d, ['hash-object', '-w', '--stdin'], JSON.stringify(await charger(moi.id)))).trim()
+    const arbre = (await gitOk(d, ['mktree'], `100644 blob ${blob}\tsuivi.json\n`)).trim()
+    const c = (await gitOk(d, ['-c', `user.name=${moi.login}`, '-c', `user.email=${moi.id}+${moi.login}@users.noreply.github.com`, 'commit-tree', arbre, '-m', 'Activité'])).trim()
+    await gitOk(d, ['push', '--quiet', '--force', 'origin', `${c}:${ref(moi.id)}`])
+  } catch { m.derniere = Date.now() + 30_000 } // réseau coupé : le prochain événement renverra tout
+  m.derniere = Math.max(m.derniere, Date.now())
+}
