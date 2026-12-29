@@ -2,19 +2,20 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { changerReglages, lireReglages } from './reglages.ts'
 
 export const COOKIE = 'claude-collab'
-/** Le navigateur reçoit une valeur dérivée : elle ne permet pas de se faire passer pour Claude. */
-export const valeurCookie = () => createHash('sha256').update(`navigateur:${lireReglages().cle}`).digest('base64url')
 
 const egal = (a: string, b: string) => {
   const [x, y] = [a, b].map((v) => createHash('sha256').update(v).digest())
   return timingSafeEqual(x, y)
 }
-const empreinte = (v: string) => createHash('sha256').update(`telephone:${v}`).digest('base64url')
+const empreinte = (v: string, genre: Genre = 'telephone') => createHash('sha256').update(`${genre}:${v}`).digest('base64url')
+const JOUR = 86_400_000
+/** Durée d'un accès, en jours. Vérifiée ici : un jeton copié ne vit pas plus longtemps que son cookie. */
+export const DUREE_ACCES = { ordinateur: 180, telephone: 90 }
 /** Sur l'ordinateur, le cookie du navigateur ; sur un téléphone, le jeton de ce téléphone. L'un ne remplace jamais l'autre. */
 export const cookieValide = (v: string | undefined, hote: string | null) => {
   if (!v) return false
-  if (hoteLocal(hote)) return egal(v, valeurCookie())
-  return hoteTelephone(hote) && (lireReglages().appareils ?? []).some((a) => egal(empreinte(v), a.empreinte))
+  if (hoteLocal(hote)) return (lireReglages().navigateurs ?? []).some((n) => n.fin > Date.now() && egal(empreinte(v, 'ordinateur'), n.empreinte))
+  return hoteTelephone(hote) && (lireReglages().appareils ?? []).some((a) => Date.now() - Date.parse(a.ajoute) < DUREE_ACCES.telephone * JOUR && egal(empreinte(v), a.empreinte))
 }
 export const cleValide = (entete: string | null) => !!entete?.startsWith('Bearer ') && egal(entete.slice(7), lireReglages().cle)
 
@@ -51,10 +52,18 @@ export function utiliserCode(c: string | null, genre: Genre = 'ordinateur') {
   return x.fin > Date.now()
 }
 
+/** Ouvre un accès pour un navigateur de cet ordinateur. `ancien` : celui que ce même navigateur avait déjà. */
+export function ajouterNavigateur(ancien?: string) {
+  const jeton = randomBytes(32).toString('base64url'), t = Date.now(), vieux = ancien ? empreinte(ancien, 'ordinateur') : ''
+  const l = (lireReglages().navigateurs ?? []).filter((n) => n.fin > t && n.empreinte !== vieux).slice(-7)
+  changerReglages({ navigateurs: [...l, { empreinte: empreinte(jeton, 'ordinateur'), fin: t + DUREE_ACCES.ordinateur * JOUR }] })
+  return jeton
+}
+
 export const MAX_APPAREILS = 5
 /** Autorise un téléphone et rend son jeton, qui n'est gardé nulle part sur l'ordinateur. */
 export function ajouterAppareil(navigateur: string) {
-  const jeton = randomBytes(32).toString('base64url'), l = lireReglages().appareils ?? []
+  const jeton = randomBytes(32).toString('base64url'), l = (lireReglages().appareils ?? []).filter((a) => Date.now() - Date.parse(a.ajoute) < DUREE_ACCES.telephone * JOUR)
   if (l.length >= MAX_APPAREILS) return null
   const nom = /iPhone/.test(navigateur) ? 'iPhone' : /iPad/.test(navigateur) ? 'iPad' : /Android/.test(navigateur) ? 'Téléphone Android' : 'Autre appareil'
   changerReglages({ appareils: [...l, { id: randomBytes(8).toString('hex'), nom, empreinte: empreinte(jeton), ajoute: new Date().toISOString() }] })
