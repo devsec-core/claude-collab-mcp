@@ -61,3 +61,7 @@ test('on ne valide ni une version non relue, ni son propre travail, sauf si l’
   assert.match(refusValidation(pull(1), 2, 'vieux')!, /a changé/)
   assert.ok(refusValidation(pull(1, { draft: true }), 2, 'abc')); assert.ok(refusValidation(null, 2, 'abc'))
 })
+test('un numéro de tâche ne peut pas modifier le chemin appelé', () => {
+  assert.equal(lireNumero('12'), 12)
+  for (const v of ['0', '1/../2', '-1', '1e3', '', null]) assert.equal(lireNumero(v), null)
+})
