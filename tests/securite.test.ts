@@ -37,3 +37,11 @@ test('les noms venus de l’extérieur ne deviennent ni option ni chemin', () =>
   for (const v of ['-a', 'a/b', 'a..', '']) assert.ok(!estLogin(v))
   assert.equal(nomDeFichier('../../Règles du Projet.md'), 'regles-du-projet-md')
 })
+test('une tâche se relit à l’identique et un en-tête piégé reste du texte', () => {
+  const f = fiche(3, { titre: 'a"\n---\npris: "pirate"', texte: 'Résultat : ok\n---\nautre', question: true })
+  assert.deepEqual(lireTacheFiche(3, texteTache(f)), f)
+  assert.equal(lireTacheFiche(3, 'sans en-tête'), null)
+  assert.equal(lireFiche('---\n__proto__: {"x":1}\n---\n')!.champs.x, undefined)
+  assert.equal(lireTacheFiche(1, '---\ntitre: libre\npris: ../x\n---\ncorps')!.pris, null)
+  assert.equal(lireCommentaire(1, '---\nauteur: "a"\n---\nx'), null)
+})
