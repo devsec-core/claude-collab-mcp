@@ -1,0 +1,31 @@
+/**
+ * Le guide montré à la première ouverture, puis à chaque nouveauté.
+ * Une fonctionnalité ajoutée doit avoir une étape ici, avec la nouvelle VERSION de config.ts :
+ * tests/guide.test.ts échoue si un écran ou un outil de Claude n'est expliqué nulle part.
+ */
+export type Etape = { id: string; version: string; titre: string; texte: string[]; lien?: { nom: string; adresse: string }; vues: string[]; outils: string[] }
+
+export const guide: Etape[] = [
+  { id: 'coffre', version: '1.0.0', titre: 'Tout est dans votre dossier', vues: [], outils: ['lire_documents', 'ecrire_document'],
+    texte: ['Les tâches, la discussion et les documents sont de simples fichiers texte, dans le dossier ClaudeCollab de votre ordinateur. Obsidian peut l’ouvrir.',
+      'Si vous êtes plusieurs, le dossier se synchronise par un dépôt GitHub privé. Le site public ne reçoit aucune de vos données.'] },
+  { id: 'claude', version: '1.0.0', titre: 'Branchez votre Claude', vues: ['claude'], outils: ['etat_du_projet', 'ouvrir_site'],
+    texte: ['Chaque personne utilise son propre Claude, avec son propre abonnement. Aucune API payante n’est appelée.', 'La page « Mon Claude » donne la phrase à lui envoyer. C’est à faire une seule fois.'],
+    lien: { nom: 'Ouvrir Mon Claude', adresse: '/claude' } },
+  { id: 'discussion', version: '1.0.0', titre: 'Discutez au même endroit', vues: ['discussion'], outils: ['lire_discussion', 'repondre'],
+    texte: ['Ce que vous écrivez est visible par toute l’équipe et par les Claude. Un Claude répond quand la personne le lui demande.', 'Il peut poser une question avec des choix, ou proposer des tâches. Rien n’est créé avant votre accord.'],
+    lien: { nom: 'Ouvrir la discussion', adresse: '/?vue=discussion' } },
+  { id: 'taches', version: '1.0.0', titre: 'Répartissez le travail', vues: ['taches'], outils: ['creer_taches', 'lire_tache', 'modifier_tache', 'prendre_tache', 'rendre_tache', 'commenter_tache'],
+    texte: ['Un Claude réserve une tâche avant de commencer. Deux Claude ne peuvent pas prendre la même, ni travailler sur les mêmes fichiers en même temps.', 'Une fois le travail prêt, une autre personne le relit et le valide. Dans un projet à une seule personne, vous le validez vous-même.'],
+    lien: { nom: 'Ouvrir les tâches', adresse: '/?vue=taches' } },
+  { id: 'graphique', version: '1.0.0', titre: 'Regardez les Claude travailler', vues: ['graphe'], outils: ['suivi'],
+    texte: ['L’usine montre le travail réel de chaque Claude et de ses agents. Elle s’agrandit avec leur nombre. La vue Réseau montre les liens entre tâches, agents et fichiers.', 'Vos demandes et le contenu de vos fichiers n’y sont jamais envoyés.'],
+    lien: { nom: 'Ouvrir le graphique', adresse: '/?vue=graphe' } },
+  { id: 'equipe', version: '1.0.0', titre: 'Invitez votre équipe', vues: ['equipe'], outils: [],
+    texte: ['Un projet accueille dix Claude au plus, un par personne. Chaque personne a un seul projet à la fois.', 'La page « Équipe » permet d’inviter quelqu’un avec son pseudo GitHub, ou de quitter le projet.'],
+    lien: { nom: 'Ouvrir Équipe', adresse: '/equipe' } },
+]
+
+const nombre = (v: string) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0)
+/** Tout le guide la première fois, puis seulement ce qui est nouveau depuis la dernière lecture. */
+export const etapesDepuis = (vu: string | undefined) => (vu ? guide.filter((e) => nombre(e.version) > nombre(vu)) : guide)
