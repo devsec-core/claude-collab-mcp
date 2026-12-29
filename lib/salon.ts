@@ -1,8 +1,9 @@
+import { createHash } from 'node:crypto'
 import { ecrire, lire, memoire, Refus, type Contenu } from './coffre.ts'
 import type { Personne } from './config.ts'
 import { erreurPulls, lirePulls } from './depot.ts'
 import { accordDe, ecrireAccord, lireMessages, type Commentaire, type Directive } from './discussion.ts'
-import { nouvelId, texteCommentaire, texteTache } from './format.ts'
+import { lireObjectif, nouvelId, texteCommentaire, texteTache } from './format.ts'
 import { ecrireDirective, versTaches, type Fiche, type Tache } from './taches.ts'
 
 const cheminTache = (n: number) => `taches/${n}.md`
@@ -12,6 +13,12 @@ const commentaire = (l: Commentaire[], moi: Personne, body: string): Commentaire
 export const membre = (c: Contenu, login: string) => c.equipe.membres.some((p) => p.login === login)
 const verifier = (c: Contenu, login: string) => {
   if (!membre(c, login)) throw new Refus(`« ${login} » ne fait pas partie de l'équipe. Choix : ${c.equipe.membres.map((p) => p.login).join(', ')}.`)
+}
+
+/** Reprend l'écriture d'un objectif existant, pour ne pas en créer deux à cause d'une majuscule. */
+export function objectifDe(taches: Fiche[], v: string | null | undefined) {
+  const nom = lireObjectif(v)
+  return taches.find((t) => t.etat !== 'abandonnee' && t.objectif?.toLowerCase() === nom?.toLowerCase())?.objectif ?? nom
 }
 
 export async function lireSalon() {
@@ -41,7 +48,7 @@ export function publier(moi: Personne, body: string) {
 export type Choix = { position: number; responsable: string }
 /** Crée les tâches choisies en une seule opération : toutes, ou aucune. */
 function preparer(c: Contenu, directives: Directive[], choix: Choix[]) {
-  const numeros = new Map<number, number>(), fichiers: Record<string, string> = {}
+  const numeros = new Map<number, number>(), fichiers: Record<string, string> = {}, connues = [...c.taches]
   let n = Math.max(0, ...c.taches.map((t) => t.numero))
   for (const [i, d] of directives.entries()) {
     const ch = choix.find((x) => x.position === i + 1)
@@ -49,10 +56,12 @@ function preparer(c: Contenu, directives: Directive[], choix: Choix[]) {
     verifier(c, ch.responsable)
     const avant = [...d.apresTaches, ...d.apresDirectives.flatMap((p) => numeros.get(p) ?? [])]
     numeros.set(i + 1, ++n)
-    fichiers[cheminTache(n)] = texteTache({
-      numero: n, titre: d.titre.slice(0, 200), responsable: ch.responsable, pris: null, etat: 'ouverte', question: false,
+    const fiche: Fiche = {
+      numero: n, titre: d.titre.slice(0, 200), responsable: ch.responsable, pris: null, etat: 'ouverte', question: false, objectif: objectifDe(connues, d.objectif),
       texte: ecrireDirective({ ...d, depend: avant.length ? avant.map((x) => `#${x}`).join(', ') : 'rien' }),
-    })
+    }
+    connues.push(fiche)
+    fichiers[cheminTache(n)] = texteTache(fiche)
   }
   const taches = [...numeros].map(([p, numero]) => ({ numero, titre: directives[p - 1].titre }))
   if (!taches.length) throw new Refus('Gardez au moins une tâche.')
@@ -70,6 +79,26 @@ export const accepter = (moi: Personne, proposition: number, choix: Choix[]) => 
   const m = commentaire(c.discussion, moi, ecrireAccord({ proposition, etat: 'fait', taches }))
   return { valeur: taches, fichiers: { ...fichiers, [`discussion/${m.id}.md`]: texteCommentaire(m) } }
 })
+
+export function changerObjectif(n: number, v: string) {
+  const nom = lireObjectif(v)
+  return changerTache(n, nom ? `Range la tâche ${n} dans « ${nom} »` : `Retire l’objectif de la tâche ${n}`, (_, __, ___, c) => ({ objectif: objectifDe(c.taches, nom) }))
+}
+
+/** `vu` : le texte lu avant de modifier, ou null pour un nouveau document. Le travail d'un autre n'est jamais écrasé. */
+export async function ecrireDocument(nom: string, texte: string, vu: string | null) {
+  const propre = texte.replaceAll('\r\n', '\n').trim()
+  if (!propre) throw new Refus('Le document est vide.')
+  if (Buffer.byteLength(propre) > 250_000) throw new Refus('Ce document est trop long. Coupez-le en plusieurs.')
+  await ecrire(`Écrit le document ${nom}`, (c) => {
+    const ici = c.documents.find((d) => d.nom === nom)
+    if (vu === null && c.documents.some((d) => d.nom.toLowerCase() === nom.toLowerCase())) throw new Refus('Un document porte déjà ce nom.')
+    if (vu !== null && !ici) throw new Refus('Ce document n’existe plus. Copiez votre texte, puis créez-en un nouveau.')
+    if (ici && empreinte(ici.texte) !== vu) throw new Refus('Quelqu’un a modifié ce document entre-temps. Copiez votre texte, rechargez la page, puis ajoutez vos changements.')
+    return { valeur: null, fichiers: { [`documents/${nom}`]: `${propre}\n` } }
+  })
+}
+export const empreinte = (t: string) => createHash('sha256').update(t).digest('hex')
 
 /** Modifie une tâche selon son état le plus récent. */
 export async function changerTache(n: number, titre: string, f: (t: Tache, fiche: Fiche, toutes: Tache[], c: Contenu) => Partial<Fiche>, message?: { moi: Personne; body: string }) {

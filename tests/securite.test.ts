@@ -16,7 +16,7 @@ const pull = (n: number, plus = {}): Pull => ({
   number: 50 + n, title: '', body: '', html_url: '', draft: false, user: { id: 1, login: 'a' },
   head: { ref: `tache/${n}`, sha: 'abc', repo: { full_name: 'o/r' } }, base: { ref: 'main' }, ...plus,
 })
-const fiche = (numero: number, plus = {}): Fiche => ({ numero, titre: 't', texte: 'x', responsable: null, pris: null, etat: 'ouverte', question: false, ...plus })
+const fiche = (numero: number, plus = {}): Fiche => ({ numero, titre: 't', texte: 'x', responsable: null, pris: null, etat: 'ouverte', question: false, objectif: null, ...plus })
 
 test('seul le site de cet ordinateur est accepté comme hôte et origine', () => {
   assert.ok(hoteLocal('127.0.0.1:4823'))

@@ -14,6 +14,7 @@ export const Reponse = z.object({
     verification: z.string(),
     consignes: z.string(),
     responsable: z.string().describe('Pseudo GitHub exact.'),
+    objectif: z.string().max(80).optional().describe('But commun à plusieurs tâches, en quelques mots. Reprenez le nom exact d’un objectif existant.'),
     apresDirectives: z.array(z.number().int()).describe('Positions, à partir de 1, de directives précédentes de cette liste à finir avant.'),
     apresTaches: z.array(z.number().int()).describe('Numéros de tâches existantes à finir avant.'),
   })).describe('Tâches à soumettre à leur accord. Vide tant que le besoin n’est pas clair.'),

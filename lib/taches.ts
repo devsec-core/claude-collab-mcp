@@ -2,6 +2,7 @@
 export type Fiche = {
   numero: number; titre: string; texte: string; responsable: string | null; pris: string | null
   etat: 'ouverte' | 'finie' | 'abandonnee'; question: boolean
+  objectif: string | null
 }
 export type Pull = {
   number: number; title: string; body: string | null; html_url: string; draft: boolean
@@ -12,7 +13,7 @@ export type Pull = {
 export type Etat = 'a-faire' | 'en-cours' | 'a-valider' | 'termine'
 export type Tache = {
   numero: number; titre: string; texte: string; etat: Etat
-  responsable: string | null; question: boolean; pull: Pull | null
+  responsable: string | null; question: boolean; pull: Pull | null; objectif: string | null
 }
 
 /** La demande de validation d'une tâche : même dépôt, branche tache/N, vers la branche principale. */
@@ -25,8 +26,18 @@ export function versTaches(fiches: Fiche[], pulls: Pull[], repo: string | null, 
   return fiches.filter((f) => f.etat !== 'abandonnee').map((f) => {
     const pull = repo ? pullDe(f.numero, pulls, repo, branche) : null
     const etat: Etat = f.etat === 'finie' ? 'termine' : pull && !pull.draft ? 'a-valider' : pull || f.pris ? 'en-cours' : 'a-faire'
-    return { numero: f.numero, titre: f.titre, texte: f.texte, etat, pull, responsable: f.pris ?? f.responsable, question: f.etat === 'ouverte' && f.question }
+    return { numero: f.numero, titre: f.titre, texte: f.texte, etat, pull, objectif: f.objectif, responsable: f.pris ?? f.responsable, question: f.etat === 'ouverte' && f.question }
   })
+}
+
+/** Avancement de chaque objectif, d'après ses tâches. Les objectifs atteints viennent en dernier. */
+export function avancements(taches: Tache[]) {
+  const l = new Map<string, { nom: string; finies: number; total: number }>()
+  for (const t of taches) if (t.objectif) {
+    const o = l.get(t.objectif) ?? { nom: t.objectif, finies: 0, total: 0 }
+    l.set(t.objectif, { ...o, total: o.total + 1, finies: o.finies + (t.etat === 'termine' ? 1 : 0) })
+  }
+  return [...l.values()].sort((a, b) => Number(a.finies === a.total) - Number(b.finies === b.total) || a.nom.localeCompare(b.nom, 'fr'))
 }
 
 /** Une question sans réponse, ou le travail de quelqu'un d'autre à relire. */

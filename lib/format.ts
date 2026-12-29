@@ -32,18 +32,20 @@ export const Equipe = z.object({
 })
 export type Equipe = z.infer<typeof Equipe>
 
+/** Nom d'un objectif sur une seule ligne, ou null. */
+export const lireObjectif = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/\s+/g, ' ').trim().slice(0, 80).trim() || null : null)
 const ouNul = (v: unknown) => (estLogin(v) ? v : null)
 export const texteTache = (t: Fiche) => ecrireFiche({
-  titre: t.titre, responsable: t.responsable, pris: t.pris, etat: t.etat, question: t.question,
+  titre: t.titre, responsable: t.responsable, pris: t.pris, etat: t.etat, question: t.question, objectif: t.objectif,
 }, t.texte)
 export function lireTacheFiche(numero: number, texte: string): Fiche | null {
   const f = lireFiche(texte)
   if (!f) return null
-  const { titre, responsable, pris, etat, question } = f.champs
+  const { titre, responsable, pris, etat, question, objectif } = f.champs
   return {
     numero, titre: String(titre ?? '').slice(0, 200) || `Tâche ${numero}`, texte: f.corps.slice(0, 40_000),
     responsable: ouNul(responsable), pris: ouNul(pris),
-    etat: etat === 'finie' || etat === 'abandonnee' ? etat : 'ouverte', question: question === true,
+    etat: etat === 'finie' || etat === 'abandonnee' ? etat : 'ouverte', question: question === true, objectif: lireObjectif(objectif),
   }
 }
 
