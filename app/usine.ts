@@ -166,10 +166,18 @@ export class Usine extends Scene {
     if (!this.pret) return
     const { c, k } = this
     this.cibles = []
+    this.titre()
     c.globalAlpha = 1
     const s = this.cibles.find((x) => x.id === this.choisi)
     if (s) this.rond(s.x, s.y, s.r + 5, undefined, k.accent, 2)
     const q = this.cibles.find((x) => x.id === this.survol) ?? (s && !s.id.startsWith('claude:') ? s : undefined)
     if (q) this.bulle(q.nom, q.x, q.y - q.r - 6)
   }
+  private titre() {
+    if (!this.projet) return
+    const px = 17 / Math.min(1, Math.max(this.vue.z, 0.6)), l = Math.min(420, this.large(this.projet.nom, px, 650))
+    this.ecrire(this.projet.nom, 2, -20, px, 650, this.k.encre, 420, 'left')
+    this.cibles.push({ id: 'projet', nom: this.projet.detail, x: 2 + l / 2, y: -20, r: 18 })
+  }
+
 }
