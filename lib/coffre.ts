@@ -29,3 +29,21 @@ export function verrou<T>(f: () => Promise<T>): Promise<T> {
   m.chaine = p.catch(() => {})
   return p
 }
+
+const NOM_REFUSE = /[<>:"|?*\\\u0000-\u001f]|[. ](\/|$)|(^|\/)(con|prn|aux|nul|com\d|lpt\d)(\.|\/|$)/i
+const TROP_GROS = 5e6, LISIBLE = 300_000
+async function lireTexte(chemin: string) {
+  const s = await lstat(chemin).catch(() => null)
+  if (!s?.isFile() || s.size > LISIBLE) return null
+  const m = memoire().fichiers, cle = `${s.mtimeMs}:${s.size}`, deja = m.get(chemin)
+  if (deja?.cle === cle) return deja.texte
+  const texte = await readFile(chemin, 'utf8')
+  m.set(chemin, { cle, texte })
+  return texte
+}
+const noms = (d: string) => readdir(d).catch(() => [] as string[])
+async function lireDossier<T>(d: string, lire: (n: number, texte: string) => T | null) {
+  const l = await Promise.all((await noms(d)).flatMap((f) => { const m = /^([1-9]\d{0,15})\.md$/.exec(f); return m ? [Number(m[1])] : [] }).sort((a, b) => a - b)
+    .map(async (n) => { const t = await lireTexte(join(d, `${n}.md`)); return t === null ? null : lire(n, t) }))
+  return l.filter((x) => x !== null) as T[]
+}
