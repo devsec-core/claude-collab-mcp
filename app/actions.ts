@@ -143,3 +143,10 @@ export async function retirer(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerSession(), id = lireNumero(f.get('id'))
   return id ? essayer(() => projet.retirer(moi, id)) : { erreur: 'Rechargez la page.' }
 }
+export async function quitter(_: Retour, f: FormData): Promise<Retour> {
+  const moi = await exigerSession()
+  if (f.get('sur') !== 'oui') return { erreur: 'Cochez la case pour confirmer.' }
+  const r = await essayer(async () => { await projet.quitter(moi); oublierSuivi() })
+  if (r.erreur) return r
+  redirect('/bienvenue')
+}
