@@ -11,7 +11,7 @@ export default async function Page({ params }: { params: Promise<{ numero: strin
   if (!t) notFound()
   return (
     <div className="cadre">
-      <Entete moi={page.moi} depot={page.equipe.code} vue="taches" attente={page.attente} />
+      <Entete {...page.entete} vue="taches" titre={t.titre} />
       <main className="page">
         <Retour />
         {page.synchro.erreur && <p role="status" className="avis">{page.synchro.erreur}</p>}

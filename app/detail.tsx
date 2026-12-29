@@ -4,6 +4,7 @@ import { lireFichiers } from '../lib/depot.ts'
 import { lireHistorique } from '../lib/historique.ts'
 import type { ouvrirPage } from '../lib/session.ts'
 import { avancements, rubriques, type Tache } from '../lib/taches.ts'
+import { ActionBas } from './action.tsx'
 import { confier, ranger, rangerObjectif, repondre, terminer, valider } from './actions.ts'
 import { Formulaire } from './formulaire.tsx'
 import { Objectif } from './objectif.tsx'
@@ -27,6 +28,7 @@ async function Fichiers({ code, pull }: { code: string; pull: number }) {
 /** Tout ce qu'on peut lire et faire sur une tâche, dans sa page ou dans le panneau à côté de la liste. */
 export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awaited<ReturnType<typeof ouvrirPage>>; panneau?: boolean }) {
   const { moi: personne, equipe, taches, seul } = page, n = t.numero
+  const aValider = t.etat === 'a-valider' && !!t.pull && (t.pull.user.id !== personne.id || seul)
   const messages = (await lire()).echanges[n] ?? [], histoire = await lireHistorique(n), details = rubriques(t.texte)
   return (
     <>
@@ -54,7 +56,7 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
       )}
 
       {t.pull && t.etat === 'a-valider' && (
-        <section className="validation">
+        <section id="valider" className="validation">
           <h2>Travail à valider</h2>
           <div className="texte">{t.pull.body || 'Aucune explication fournie.'}</div>
           {equipe.code && <Suspense fallback={<p className="avis">Lecture des fichiers modifiés</p>}><Fichiers code={equipe.code} pull={t.pull.number} /></Suspense>}
@@ -100,10 +102,10 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
             <div className="texte">{m.body}</div>
           </article>
         ))}
-        <Formulaire action={repondre} bouton="Envoyer le message" enCours="Envoi" principal={t.question}>
+        <div id="repondre"><Formulaire action={repondre} bouton="Envoyer le message" enCours="Envoi" principal={t.question}>
           <input type="hidden" name="numero" value={n} />
           <label>{t.question ? 'Votre réponse à Claude' : 'Message ou correction'}<textarea name="message" required maxLength={10000} rows={4} /></label>
-        </Formulaire>
+        </Formulaire></div>
       </section>
 
       <section>
@@ -111,6 +113,7 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
         {histoire?.length ? <ol className="historique">{histoire.map((h, i) => <li key={i}><time dateTime={h.date}>{date.format(new Date(h.date))}</time><span>{h.texte}</span></li>)}</ol>
           : <p className="avis">{histoire ? 'Rien à montrer pour cette tâche.' : 'L’historique n’a pas pu être lu.'}</p>}
       </section>
+      {!panneau && t.etat !== 'termine' && <ActionBas {...(t.question || !aValider ? { cible: 'repondre', nom: t.question ? 'Répondre à Claude' : 'Écrire un message' } : { cible: 'valider', nom: 'Relire et valider' })} />}
     </>
   )
 }
