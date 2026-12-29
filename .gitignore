@@ -1,0 +1,11 @@
+.env
+.env.*
+node_modules/
+.next/
+.vercel/
+.claude/
+*.log
+.DS_Store
+next-env.d.ts
+*.tsbuildinfo
+site/*.tgz
