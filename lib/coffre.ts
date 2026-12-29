@@ -39,7 +39,7 @@ const RACINE = ['equipe.json', 'LISEZ-MOI.md', '.gitignore']
 const TYPES_REFUSES = ['pem', 'key', 'tmp', 'ini', 'inf', 'lnk', 'url', 'scf', 'library-ms', 'search-ms', 'searchconnector-ms', 'appref-ms', 'theme', 'exe', 'com', 'scr', 'pif', 'cpl', 'msi', 'msix', 'bat', 'cmd', 'ps1', 'vbs', 'vbe', 'jse', 'wsf', 'wsh', 'hta', 'chm', 'jar', 'reg']
 const TYPE_REFUSE = new RegExp(`\\.(${TYPES_REFUSES.join('|')})$`, 'i')
 export const partage = (f: string) => RACINE.includes(f) || (/^(taches|discussion|documents)\//.test(f) && !/\/\.|~\d[^/]*\//.test(f) && !TYPE_REFUSE.test(f))
-const MOTIFS = ['/equipe.json', '/LISEZ-MOI.md', '/taches/', '/discussion/', '/documents/', '!.*', '!*~[0-9]*/', ...TYPES_REFUSES.map((t) => `!*.${t}`), '/.gitignore', ''].join('\n')
+const MOTIFS = ['/equipe.json', '/LISEZ-MOI.md', '/taches/', '/discussion/', '/documents/', '!.*', '!*~[0-9]*/', ...TYPES_REFUSES.map((t) => `!*.${t.replace(/[a-z]/g, (l) => `[${l}${l.toUpperCase()}]`)}`), '/.gitignore', ''].join('\n')
 // Sans cela, un fichier .gitattributes reçu pourrait lancer un filtre, comme Git LFS, vers un serveur choisi par quelqu'un d'autre.
 const ATTRIBUTS = '* !filter !text !crlf !eol !ident !working-tree-encoding !merge !diff !whitespace\n'
 
