@@ -11,3 +11,6 @@ test('chaque outil de Claude et chaque écran est expliqué dans le guide', () =
   const vues = /type Vue = ([^\n]+)/.exec(lire('app/entete.tsx'))![1].match(/\w+/g)!.sort()
   assert.deepEqual(guide.flatMap((e) => e.vues).sort(), vues)
 })
+test('la version suit la dernière nouveauté du guide', () => {
+  assert.equal(guide.map((e) => e.version).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1), VERSION)
+})
