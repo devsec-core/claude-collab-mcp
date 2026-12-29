@@ -68,3 +68,9 @@ export function lireMessages(cs: Commentaire[], personnes: Personne[]): Message[
     } catch { return [] }
   })
 }
+
+/** Le dernier message humain resté sans réponse, ou null. */
+export function enAttente(ms: Message[]) {
+  const d = ms.filter((m) => m.genre !== 'accord').at(-1)
+  return d?.genre === 'humain' ? d : null
+}
