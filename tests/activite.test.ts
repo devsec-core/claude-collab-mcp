@@ -21,3 +21,9 @@ test('un agent lancé reçoit son nom et son parent, puis rend son travail', () 
   assert.equal(s.agents[1].actif, false)
   assert.equal(journal(gens, { a: s })[0].vers, 'agent:1:x1')
 })
+test('le lien exact corrige deux agents du même type lancés ensemble', () => {
+  const d = (description: string): Evenement => ({ evenement: 'delegue', type_demande: 'Explore', description })
+  const s = jouer([d('A'), d('B'), { evenement: 'agent', agent: 'b', type: 'Explore' }, { evenement: 'agent', agent: 'a', type: 'Explore' },
+    { evenement: 'lien', agent_cree: 'a', description: 'A' }, { evenement: 'lien', agent_cree: 'b', description: 'B' }])
+  assert.deepEqual(s.agents.map((a) => [a.id, a.nom]), [['b', 'B'], ['a', 'A']])
+})
