@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 process.env.COLLAB_DOSSIER = mkdtempSync(join(tmpdir(), 'collab-'))
+process.env.COLLAB_LANGUE = 'fr'
 const { ajouterNavigateur, cleValide, ajouterAppareil, cookieValide, creerCode, hoteAccepte, hoteLocal, MAX_APPAREILS, oublierCodes, memeOrigine, utiliserCode } = await import('../lib/acces.ts')
 const { estDepot, estLogin } = await import('../lib/config.ts')
 const { Equipe, lireCommentaire, lireFiche, lireTacheFiche, nomDeFichier, texteTache } = await import('../lib/format.ts')

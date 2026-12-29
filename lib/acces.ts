@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { changerReglages, lireReglages } from './reglages.ts'
+import { tr } from './langue.ts'
 
 export const COOKIE = 'claude-collab'
 
@@ -65,7 +66,7 @@ export const MAX_APPAREILS = 5
 export function ajouterAppareil(navigateur: string) {
   const jeton = randomBytes(32).toString('base64url'), l = (lireReglages().appareils ?? []).filter((a) => Date.now() - Date.parse(a.ajoute) < DUREE_ACCES.telephone * JOUR)
   if (l.length >= MAX_APPAREILS) return null
-  const nom = /iPhone/.test(navigateur) ? 'iPhone' : /iPad/.test(navigateur) ? 'iPad' : /Android/.test(navigateur) ? 'Téléphone Android' : 'Autre appareil'
+  const nom = /iPhone/.test(navigateur) ? 'iPhone' : /iPad/.test(navigateur) ? 'iPad' : /Android/.test(navigateur) ? tr('Téléphone Android') : tr('Autre appareil')
   changerReglages({ appareils: [...l, { id: randomBytes(8).toString('hex'), nom, empreinte: empreinte(jeton), ajoute: new Date().toISOString() }] })
   return jeton
 }

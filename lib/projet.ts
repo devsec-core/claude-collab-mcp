@@ -6,6 +6,7 @@ import { ecrire, enregistrer, lire, lireEquipe, oublier, proteger, Refus, synchr
 import { estDepot, estLogin, MAX_MEMBRES, SUJET, type Personne } from './config.ts'
 import { Equipe, nomDeFichier } from './format.ts'
 import { base, changerReglages, dossierCoffre, lireReglages } from './reglages.ts'
+import { tr } from './langue.ts'
 
 const enJson = (e: Equipe) => `${JSON.stringify(e, null, 2)}\n`
 type Depot = { full_name: string; owner: { id: number }; topics?: string[]; default_branch: string; archived: boolean; permissions?: { push?: boolean; admin?: boolean } }
@@ -19,8 +20,8 @@ export async function quiSuisJe(): Promise<Personne> {
   try {
     const u = await gh<{ login: string; id: number }>('user')
     const p = { login: u.login, id: u.id }
-    if (!estLogin(p.login) || !Number.isInteger(p.id)) throw new Refus('Compte GitHub non reconnu.')
-    if (lireReglages().projet && garde && garde.id !== p.id) throw new Refus(`Ce projet appartient au compte ${garde.login}. GitHub est connecté avec ${p.login}.`)
+    if (!estLogin(p.login) || !Number.isInteger(p.id)) throw new Refus(tr('Compte GitHub non reconnu.'))
+    if (lireReglages().projet && garde && garde.id !== p.id) throw new Refus(tr('Ce projet appartient au compte {0}. GitHub est connecté avec {1}.', garde.login, p.login))
     if (garde?.id !== p.id || garde.login !== p.login) changerReglages({ moi: p })
     g.__moi = { t: Date.now(), p }
     return p
@@ -35,7 +36,7 @@ export async function verifierOutils() {
   const [aGit, compte] = await Promise.all([present(git(null, ['--version'])), quiSuisJe().catch((e: unknown) => e)])
   return {
     git: aGit, gh: !(compte instanceof OutilAbsent), moi: compte instanceof Error || !compte ? null : compte as Personne,
-    erreur: compte instanceof Refus ? compte.message : compte instanceof HorsLigne ? 'GitHub est injoignable.' : null,
+    erreur: compte instanceof Refus ? compte.message : compte instanceof HorsLigne ? tr('GitHub est injoignable.') : null,
   }
 }
 
@@ -64,22 +65,17 @@ export async function mesProjets(moi: Personne) {
 }
 
 async function exigerLibre(moi: Personne, enLigne = true) {
-  if (lireReglages().projet || existsSync(dossierCoffre())) throw new Refus('Un projet est déjà ouvert sur cet ordinateur. Une personne ne peut avoir qu’un projet.')
+  if (lireReglages().projet || existsSync(dossierCoffre())) throw new Refus(tr('Un projet est déjà ouvert sur cet ordinateur. Une personne ne peut avoir qu’un projet.'))
   const { mien } = enLigne ? await mesProjets(moi) : { mien: null }
-  if (mien) throw new Refus(`Vous faites déjà partie de « ${mien.equipe.nom} ». Une personne ne peut avoir qu’un projet.`)
+  if (mien) throw new Refus(tr('Vous faites déjà partie de « {0} ». Une personne ne peut avoir qu’un projet.', mien.equipe.nom))
 }
 
-const LISEZ = (nom: string) => `# ${nom}
-
-Coffre de Claude Collab Mcp : tâches, discussion et documents de l'équipe, en texte simple.
-Vous pouvez l'ouvrir avec Obsidian. Ce que vous ajoutez dans \`documents/\` est partagé avec l'équipe.
-N'y mettez ni mot de passe, ni clé.
-`
+const LISEZ = (nom: string) => tr('# {0}\n\nCoffre de Claude Collab Mcp : tâches, discussion et documents de l\'équipe, en texte simple.\nVous pouvez l\'ouvrir avec Obsidian. Ce que vous ajoutez dans `documents/` est partagé avec l\'équipe.\nN\'y mettez ni mot de passe, ni clé.\n', nom)
 const IGNORES = '.obsidian/\n.trash/\n.DS_Store\nThumbs.db\ndesktop.ini\n.env\n.env.*\n*.pem\n*.key\n~$*\n*.tmp\n'
 
 async function publierCoffre(nom: string) {
-  const d = await gh<Depot>('user/repos', 'POST', { name: `claude-collab-${nomDeFichier(nom) || 'projet'}`, private: true, has_issues: false, has_wiki: false, has_projects: false, description: 'Coffre privé de Claude Collab Mcp' })
-    .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus('Vous avez déjà un dépôt GitHub de ce nom. Choisissez un autre nom de projet.') : e })
+  const d = await gh<Depot>('user/repos', 'POST', { name: `claude-collab-${nomDeFichier(nom) || 'projet'}`, private: true, has_issues: false, has_wiki: false, has_projects: false, description: tr('Coffre privé de Claude Collab Mcp') })
+    .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus(tr('Vous avez déjà un dépôt GitHub de ce nom. Choisissez un autre nom de projet.')) : e })
   const dossier = dossierCoffre()
   if ((await git(dossier, ['remote', 'add', 'origin', adresseGit(d.full_name)])).code) await gitOk(dossier, ['remote', 'set-url', 'origin', adresseGit(d.full_name)])
   await gitOk(dossier, ['push', '--quiet', 'origin', 'HEAD:refs/heads/main'])
@@ -93,10 +89,10 @@ export async function creerProjet(moi: Personne, o: { nom: string; code: string 
   let code = o.code, branche = 'main'
   if (code === 'nouveau') {
     code = (await gh<Depot>('user/repos', 'POST', { name: nomDeFichier(o.nom) || 'projet', private: true, auto_init: true })
-      .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus('Un dépôt GitHub porte déjà ce nom. Choisissez-le dans la liste, ou changez le nom du projet.') : e })).full_name
+      .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus(tr('Un dépôt GitHub porte déjà ce nom. Choisissez-le dans la liste, ou changez le nom du projet.')) : e })).full_name
   }
   if (code) {
-    if (!estDepot(code)) throw new Refus('Choisissez un dépôt de la liste.')
+    if (!estDepot(code)) throw new Refus(tr('Choisissez un dépôt de la liste.'))
     branche = (await gh<Depot>(`repos/${code}`)).default_branch
   }
   await verrou(async () => {
@@ -107,7 +103,7 @@ export async function creerProjet(moi: Personne, o: { nom: string; code: string 
       await gitOk(null, ['init', '--quiet', '--initial-branch=main', d])
       const equipe = Equipe.parse({ version: 1, nom: o.nom, code, branche, createur: moi.id, membres: [moi] })
       await Promise.all([['equipe.json', enJson(equipe)], ['LISEZ-MOI.md', LISEZ(o.nom)], ['.gitignore', IGNORES],
-        ['documents/Règles du projet.md', '# Règles du projet\n\nÀ compléter : ce que fait le projet, pour qui, et ce que chaque Claude doit respecter.\n']]
+        [tr('documents/Règles du projet.md'), tr('# Règles du projet\n\nÀ compléter : ce que fait le projet, pour qui, et ce que chaque Claude doit respecter.\n')]]
         .map(([f, t]) => writeFile(join(/*turbopackIgnore: true*/ d, f), t)))
       await proteger(d)
       await gitOk(d, ['add', '-A'])
@@ -123,12 +119,12 @@ export async function creerProjet(moi: Personne, o: { nom: string; code: string 
 
 /** Ouvre un projet sur cet ordinateur. Le rejoindre compte pour une des dix places. */
 export async function rejoindre(moi: Personne, depot: string, invitation?: number) {
-  if (!estDepot(depot)) throw new Refus('Projet inconnu.')
+  if (!estDepot(depot)) throw new Refus(tr('Projet inconnu.'))
   if (lireReglages().projet || existsSync(dossierCoffre())) await exigerLibre(moi, false)
   const { mien, accessibles, invitations } = await mesProjets(moi)
-  if (mien && mien.depot.toLowerCase() !== depot.toLowerCase()) throw new Refus(`Vous faites déjà partie de « ${mien.equipe.nom} ». Une personne ne peut avoir qu’un projet.`)
+  if (mien && mien.depot.toLowerCase() !== depot.toLowerCase()) throw new Refus(tr('Vous faites déjà partie de « {0} ». Une personne ne peut avoir qu’un projet.', mien.equipe.nom))
   const pareil = (x: { depot: string }) => x.depot.toLowerCase() === depot.toLowerCase()
-  if (invitation ? !invitations.some((i) => i.id === invitation && pareil(i)) : !(mien || accessibles.some(pareil))) throw new Refus('Ce projet ne vous est pas ouvert. Demandez une invitation.')
+  if (invitation ? !invitations.some((i) => i.id === invitation && pareil(i)) : !(mien || accessibles.some(pareil))) throw new Refus(tr('Ce projet ne vous est pas ouvert. Demandez une invitation.'))
   if (invitation) await gh(`user/repository_invitations/${invitation}`, 'PATCH')
   const { owner } = await gh<Depot>(`repos/${depot}`)
   await verrou(async () => {
@@ -140,7 +136,7 @@ export async function rejoindre(moi: Personne, depot: string, invitation?: numbe
       await proteger(d)
       await gitOk(d, ['reset', '--quiet', '--hard', 'HEAD'])
       equipe = await lireEquipe()
-      if (equipe.createur !== owner.id) throw new Refus('La fiche de ce projet ne correspond pas à la personne qui possède son dépôt. Prévenez-la avant de le rejoindre.')
+      if (equipe.createur !== owner.id) throw new Refus(tr('La fiche de ce projet ne correspond pas à la personne qui possède son dépôt. Prévenez-la avant de le rejoindre.'))
     } catch (e) { await rm(d, { recursive: true, force: true }); throw e }
     changerReglages({ moi, projet: { depot, fixe: { code: equipe.code, branche: equipe.branche, createur: equipe.createur } } })
     oublier()
@@ -148,9 +144,9 @@ export async function rejoindre(moi: Personne, depot: string, invitation?: numbe
   try {
     const code = await ecrire('Rejoint le projet', (c) => {
       const e = c.equipe
-      if (e.ferme) throw new Refus('Ce projet est fermé.')
+      if (e.ferme) throw new Refus(tr('Ce projet est fermé.'))
       if (e.membres.some((p) => p.id === moi.id)) return { valeur: e.code, fichiers: { 'equipe.json': enJson({ ...e, membres: e.membres.map((p) => (p.id === moi.id ? moi : p)) }) } }
-      if (e.membres.length >= MAX_MEMBRES) throw new Refus(`Ce projet a déjà ses ${MAX_MEMBRES} Claude.`)
+      if (e.membres.length >= MAX_MEMBRES) throw new Refus(tr('Ce projet a déjà ses {0} Claude.', MAX_MEMBRES))
       return { valeur: e.code, fichiers: { 'equipe.json': enJson({ ...e, membres: [...e.membres, moi] }) } }
     })
     // L'accès au code arrive par une seconde invitation, pour le même projet.
@@ -174,38 +170,39 @@ export async function lireInconnus(equipe: Equipe): Promise<Personne[]> {
   return depot ? (await ghListe<Personne>(`repos/${depot}/collaborators`).catch(() => [])).filter((p) => p.id !== equipe.createur && !equipe.membres.some((m) => m.id === p.id)).map(({ id, login }) => ({ id, login })) : []
 }
 export async function inviter(moi: Personne, login: string, avecCode: boolean) {
-  if (!estLogin(login)) throw new Refus('Écrivez un pseudo GitHub.')
+  if (!estLogin(login)) throw new Refus(tr('Écrivez un pseudo GitHub.'))
   await synchroniser()
   const { equipe } = await lire()
-  if (equipe.createur !== moi.id) throw new Refus('Seule la personne qui a créé le projet peut inviter.')
-  if (equipe.membres.some((p) => p.login.toLowerCase() === login.toLowerCase())) throw new Refus(`${login} fait déjà partie du projet.`)
+  if (equipe.createur !== moi.id) throw new Refus(tr('Seule la personne qui a créé le projet peut inviter.'))
+  if (equipe.membres.some((p) => p.login.toLowerCase() === login.toLowerCase())) throw new Refus(tr('{0} fait déjà partie du projet.', login))
   let depot = lireReglages().projet?.depot ?? null
   if (!depot) {
     depot = await verrou(() => publierCoffre(equipe.nom))
     changerReglages({ projet: { ...lireReglages().projet, depot } })
   }
-  if (equipe.membres.length + (await enAttente(depot)).length >= MAX_MEMBRES) throw new Refus(`Un projet compte ${MAX_MEMBRES} Claude au plus, invitations comprises.`)
+  if (equipe.membres.length + (await enAttente(depot)).length >= MAX_MEMBRES) throw new Refus(tr('Un projet compte {0} Claude au plus, invitations comprises.', MAX_MEMBRES))
   const envoyer = (d: string) => gh(`repos/${d}/collaborators/${login}`, 'PUT', { permission: 'push' })
-    .catch((e) => { throw e instanceof ErreurGitHub && e.status === 404 ? new Refus('Aucun compte GitHub ne porte ce pseudo.') : e })
+    .catch((e) => { throw e instanceof ErreurGitHub && e.status === 404 ? new Refus(tr('Aucun compte GitHub ne porte ce pseudo.')) : e })
   await envoyer(depot)
   if (!avecCode || !equipe.code) return
-  await envoyer(equipe.code).catch(() => { throw new Refus(`${login} est invité au projet, mais pas au code : ajoutez cette personne sur GitHub, dans ${equipe.code}.`) })
+  const { code } = equipe
+  await envoyer(code).catch(() => { throw new Refus(tr('{0} est invité au projet, mais pas au code : ajoutez cette personne sur GitHub, dans {1}.', login, code)) })
 }
 export async function annulerInvitation(moi: Personne, id: number) {
   const depot = lireReglages().projet?.depot
-  if (!depot || (await lire()).equipe.createur !== moi.id) throw new Refus('Seule la personne qui a créé le projet peut annuler une invitation.')
+  if (!depot || (await lire()).equipe.createur !== moi.id) throw new Refus(tr('Seule la personne qui a créé le projet peut annuler une invitation.'))
   await gh(`repos/${depot}/invitations/${id}`, 'DELETE')
 }
 export async function retirer(moi: Personne, id: number) {
   const depot = lireReglages().projet?.depot, { equipe } = await lire()
-  if (equipe.createur !== moi.id || id === moi.id) throw new Refus('Seule la personne qui a créé le projet peut retirer quelqu’un.')
+  if (equipe.createur !== moi.id || id === moi.id) throw new Refus(tr('Seule la personne qui a créé le projet peut retirer quelqu’un.'))
   // Le pseudo vient de GitHub : celui de la fiche du projet a pu être changé par un membre.
   const login = depot ? (await gh<Personne>(`user/${id}`)).login : ''
-  if (depot && !estLogin(login)) throw new Refus('Compte GitHub non reconnu.')
+  if (depot && !estLogin(login)) throw new Refus(tr('Compte GitHub non reconnu.'))
   if (depot) await gh(`repos/${depot}/collaborators/${login}`, 'DELETE')
   await ecrire('Retire une personne', (c) => ({ valeur: null, fichiers: { 'equipe.json': enJson({ ...c.equipe, membres: c.equipe.membres.filter((x) => x.id !== id) }) } }))
   if (!depot) return
-  return equipe.code ? `${login} n’a plus accès au projet. Son accès au code se retire sur GitHub, dans ${equipe.code}.` : `${login} n’a plus accès au projet.`
+  return equipe.code ? tr('{0} n’a plus accès au projet. Son accès au code se retire sur GitHub, dans {1}.', login, equipe.code) : tr('{0} n’a plus accès au projet.', login)
 }
 
 /** Quitte le projet, ou le ferme pour tout le monde si on l'a créé. Rien n'est effacé : ni le dossier, ni GitHub. */

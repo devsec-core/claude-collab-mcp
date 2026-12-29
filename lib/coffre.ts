@@ -6,6 +6,7 @@ import type { Commentaire } from './discussion.ts'
 import { Equipe, lireCommentaire, lireTacheFiche } from './format.ts'
 import { base, changerReglages, dossierCoffre, lireReglages } from './reglages.ts'
 import type { Fiche } from './taches.ts'
+import { tr } from './langue.ts'
 
 export type Document = { nom: string; texte: string }
 export type Contenu = { equipe: Equipe; taches: Fiche[]; discussion: Commentaire[]; echanges: Record<number, Commentaire[]>; documents: Document[] }
@@ -82,8 +83,8 @@ async function lireDossier<T>(d: string, lire: (n: number, texte: string) => T |
 
 export async function lireEquipe(d = dossierCoffre()) {
   const t = await lireTexte(join(d, 'equipe.json'))
-  if (!t) throw new Refus('Le fichier equipe.json du coffre est introuvable.')
-  try { return Equipe.parse(JSON.parse(t)) } catch { throw new Refus('Le fichier equipe.json du coffre est abîmé.') }
+  if (!t) throw new Refus(tr('Le fichier equipe.json du coffre est introuvable.'))
+  try { return Equipe.parse(JSON.parse(t)) } catch { throw new Refus(tr('Le fichier equipe.json du coffre est abîmé.')) }
 }
 /** Le dépôt du code, sa branche et la personne qui dirige sont retenus sur cet ordinateur : un fichier reçu ne peut pas les changer. */
 function fixer(e: Equipe): Equipe {
@@ -91,7 +92,9 @@ function fixer(e: Equipe): Equipe {
   m.alerte = undefined
   if (!projet) return e
   if (!projet.fixe) { changerReglages({ projet: { ...projet, fixe: lu } }); return e }
-  if (JSON.stringify(projet.fixe) !== JSON.stringify(lu)) m.alerte = `Quelqu’un a changé les réglages du projet sans passer par le site. Ce programme garde les vôtres${projet.fixe.code ? ` : dépôt ${projet.fixe.code}, branche ${projet.fixe.branche}` : ''}.`
+  if (JSON.stringify(projet.fixe) !== JSON.stringify(lu)) m.alerte = projet.fixe.code
+    ? tr('Quelqu’un a changé les réglages du projet sans passer par le site. Ce programme garde les vôtres : dépôt {0}, branche {1}.', projet.fixe.code, projet.fixe.branche)
+    : tr('Quelqu’un a changé les réglages du projet sans passer par le site. Ce programme garde les vôtres.')
   return { ...e, ...projet.fixe }
 }
 async function charger(): Promise<Contenu> {
@@ -116,7 +119,7 @@ export function lire() {
 }
 
 const auteur = (p: Personne) => ['-c', `user.name=${p.login}`, '-c', `user.email=${p.id}+${p.login}@users.noreply.github.com`]
-const moi = () => { const p = lireReglages().moi; if (!p) throw new Refus('Compte GitHub inconnu.'); return p }
+const moi = () => { const p = lireReglages().moi; if (!p) throw new Refus(tr('Compte GitHub inconnu.')); return p }
 const distant = () => !!lireReglages().projet?.depot
 export const enregistrer = (d: string, p: Personne, message: string) => gitOk(d, [...auteur(p), 'commit', '--quiet', '--no-verify', '-m', message])
 const tete = async (ref = 'HEAD') => (await git(dossierCoffre(), ['rev-parse', '--verify', '--quiet', ref])).out.trim()
@@ -132,7 +135,7 @@ async function capturer() {
   // Un nom refusé par Windows bloquerait la synchronisation des autres. Les dossiers de réglages sont laissés de côté sans le dire.
   for (const f of etat) if (!partage(f)) { if (!/(^|\/)\./.test(f)) gros.push(f) } else if (NOM_REFUSE.test(f) || ((await stat(join(d, f)).catch(() => null))?.size ?? 0) > TROP_GROS) gros.push(f)
   const garder = etat.filter((f) => partage(f) && !gros.includes(f))
-  if (gros.length) memoire().erreur = `Fichier non partagé, car hors du dossier documents, trop lourd, mal nommé ou d’un type refusé : ${gros[0]}`
+  if (gros.length) memoire().erreur = tr('Fichier non partagé, car hors du dossier documents, trop lourd, mal nommé ou d’un type refusé : {0}', gros[0])
   if (!garder.length) return
   await gitOk(d, ['add', '-A', '-f', '--pathspec-from-file=-', '--pathspec-file-nul'], garder.map((f) => `:(literal)${f}`).join('\0'))
   if ((await git(d, ['diff', '--cached', '--quiet'])).code) { await enregistrer(d, moi(), 'Modifie des fichiers du dossier'); memoire().version++ }
@@ -213,13 +216,13 @@ export function ecrire<T>(message: string, decider: (c: Contenu) => Ecriture<T>)
         await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (essai + 1)))
       }
     }
-    throw new Refus('Beaucoup de personnes écrivent en même temps. Réessayez dans un instant.')
+    throw new Refus(tr('Beaucoup de personnes écrivent en même temps. Réessayez dans un instant.'))
   })
 }
 export function expliquer(e: unknown) {
-  if (e instanceof HorsLigne) return 'GitHub est injoignable. Vous voyez la dernière version reçue.'
+  if (e instanceof HorsLigne) return tr('GitHub est injoignable. Vous voyez la dernière version reçue.')
   const nom = e instanceof ErreurGit && /invalid path '(.{1,200})'/.exec(e.message)?.[1]
-  return nom ? `Le fichier « ${nom} » a un nom que cet ordinateur refuse. Supprimez-le sur GitHub, dans le dépôt du projet.` : 'La synchronisation a échoué. Nouvel essai en cours.'
+  return nom ? tr('Le fichier « {0} » a un nom que cet ordinateur refuse. Supprimez-le sur GitHub, dans le dépôt du projet.', nom) : tr('La synchronisation a échoué. Nouvel essai en cours.')
 }
 
 export const synchroniser = () => verrou(integrer).catch((e) => { memoire().erreur = expliquer(e) })

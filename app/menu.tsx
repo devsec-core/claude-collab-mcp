@@ -3,8 +3,10 @@ import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import type { Personne } from '../lib/config.ts'
 import type { Vue } from './entete.tsx'
+import { Langues } from './langue.tsx'
 import { Photo } from './photo.tsx'
 import { Theme } from './theme.tsx'
+import { tr } from '../lib/langue.ts'
 
 /** Le compte, le dépôt et les réglages, réunis sous la photo. */
 export function Menu({ moi, depot, vue, ordinateur }: { moi: Personne; depot: string | null; vue?: Vue; ordinateur: boolean }) {
@@ -23,17 +25,18 @@ export function Menu({ moi, depot, vue, ordinateur }: { moi: Personne; depot: st
   const ici = (v: Vue) => (vue === v ? 'page' : undefined)
   return (
     <details ref={boite} className="menu">
-      <summary title="Compte et réglages">
+      <summary title={tr('Compte et réglages')}>
         <Photo id={moi.id} taille={32} />
-        <span><strong>{moi.login}</strong><small>{depot ?? 'Compte GitHub'}</small></span>
-        <span className="masque">Compte et réglages</span>
+        <span><strong>{moi.login}</strong><small>{depot ?? tr('Compte GitHub')}</small></span>
+        <span className="masque">{tr('Compte et réglages')}</span>
       </summary>
       <div>
-        <a href={`https://github.com/${depot ?? moi.login}`} target="_blank" rel="noreferrer" onClick={fermer}><span>Ouvrir sur GitHub<small>{depot ?? moi.login}</small></span></a>
-        <Link href="/equipe" aria-current={ici('equipe')} onClick={fermer}>Équipe</Link>
-        {ordinateur && <Link href="/telephone" aria-current={ici('telephone')} onClick={fermer}>Ouvrir sur téléphone</Link>}
-        <Link href="/guide?tout" onClick={fermer}>Guide</Link>
+        <a href={`https://github.com/${depot ?? moi.login}`} target="_blank" rel="noreferrer" onClick={fermer}><span>{tr('Ouvrir sur GitHub')}<small>{depot ?? moi.login}</small></span></a>
+        <Link href="/equipe" aria-current={ici('equipe')} onClick={fermer}>{tr('Équipe')}</Link>
+        {ordinateur && <Link href="/telephone" aria-current={ici('telephone')} onClick={fermer}>{tr('Ouvrir sur téléphone')}</Link>}
+        <Link href="/guide?tout" onClick={fermer}>{tr('Guide')}</Link>
         <Theme />
+        <Langues />
       </div>
     </details>
   )

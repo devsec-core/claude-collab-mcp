@@ -1,24 +1,27 @@
 import { z } from 'zod'
 import type { Personne } from './config.ts'
+import { tr } from './langue.ts'
 
-export const Reponse = z.object({
-  message: z.string().describe('La réponse, en texte simple sans Markdown.'),
+/** Refait à chaque branchement : les explications suivent la langue choisie. */
+export const formeReponse = () => z.object({
+  message: z.string().describe(tr('La réponse, en texte simple sans Markdown.')),
   question: z.object({
     texte: z.string(),
-    choix: z.array(z.string()).describe('De 2 à 4 réponses courtes, ou vide si la question est ouverte.'),
-  }).nullable().describe('La seule question à poser maintenant, ou null.'),
+    choix: z.array(z.string()).describe(tr('De 2 à 4 réponses courtes, ou vide si la question est ouverte.')),
+  }).nullable().describe(tr('La seule question à poser maintenant, ou null.')),
   directives: z.array(z.object({
     titre: z.string(),
-    resultat: z.string().describe("Ce que l'on pourra voir ou vérifier à la fin."),
-    zone: z.string().describe('Dossiers et fichiers que la tâche peut modifier.'),
+    resultat: z.string().describe(tr("Ce que l'on pourra voir ou vérifier à la fin.")),
+    zone: z.string().describe(tr('Dossiers et fichiers que la tâche peut modifier.')),
     verification: z.string(),
     consignes: z.string(),
-    responsable: z.string().describe('Pseudo GitHub exact.'),
-    objectif: z.string().max(80).optional().describe('But commun à plusieurs tâches, en quelques mots. Reprenez le nom exact d’un objectif existant.'),
-    apresDirectives: z.array(z.number().int()).describe('Positions, à partir de 1, de directives précédentes de cette liste à finir avant.'),
-    apresTaches: z.array(z.number().int()).describe('Numéros de tâches existantes à finir avant.'),
-  })).describe('Tâches à soumettre à leur accord. Vide tant que le besoin n’est pas clair.'),
+    responsable: z.string().describe(tr('Pseudo GitHub exact.')),
+    objectif: z.string().max(80).optional().describe(tr('But commun à plusieurs tâches, en quelques mots. Reprenez le nom exact d’un objectif existant.')),
+    apresDirectives: z.array(z.number().int()).describe(tr('Positions, à partir de 1, de directives précédentes de cette liste à finir avant.')),
+    apresTaches: z.array(z.number().int()).describe(tr('Numéros de tâches existantes à finir avant.')),
+  })).describe(tr('Tâches à soumettre à leur accord. Vide tant que le besoin n’est pas clair.')),
 })
+export const Reponse = formeReponse()
 export type Reponse = z.infer<typeof Reponse>
 export type Directive = Reponse['directives'][number]
 
@@ -43,12 +46,12 @@ export function ecrireReponse(r: Reponse) {
   return [
     r.message,
     r.question && [r.question.texte, ...r.question.choix.map((c) => `- ${c}`)].join('\n'),
-    r.directives.length && ['Tâches proposées :', ...r.directives.map((d, i) => `${i + 1}. ${d.titre} (${d.responsable})`)].join('\n'),
+    r.directives.length && [tr('Tâches proposées :'), ...r.directives.map((d, i) => `${i + 1}. ${d.titre} (${d.responsable})`)].join('\n'),
     cacher('gerant', r),
   ].filter(Boolean).join('\n\n')
 }
 export function ecrireAccord(a: Accord) {
-  const texte = `Tâches créées : ${a.taches.map((t) => `#${t.numero}`).join(', ')}`
+  const texte = tr('Tâches créées : {0}', a.taches.map((t) => `#${t.numero}`).join(', '))
   return `${texte}\n\n${cacher('accord', a)}`
 }
 /** Réponse d'une personne à une question précise : le lien reste, même si d'autres messages arrivent entre-temps. */
@@ -90,7 +93,7 @@ export const enSuspens = (ms: Message[]) => ms.flatMap((m, i): { id: number; quo
   const { question, directives } = m.reponse
   if (question && suiteDe(ms, m.id).etat === 'ouverte') return [{ id: m.id, quoi: 'question', titre: question.texte }]
   if (directives.length && !accordDe(ms, m.id) && !ms.slice(i + 1).some((x) => x.genre === 'gerant' && x.auteur === m.auteur))
-    return [{ id: m.id, quoi: 'proposition', titre: directives.length > 1 ? `${directives.length} tâches proposées` : `Tâche proposée : ${directives[0].titre}` }]
+    return [{ id: m.id, quoi: 'proposition', titre: directives.length > 1 ? tr('{0} tâches proposées', directives.length) : tr('Tâche proposée : {0}', directives[0].titre) }]
   return []
 })
 
@@ -107,14 +110,14 @@ export const accordDe = (ms: Message[], proposition: number) =>
 /** Discussion en texte simple, pour les Claude branchés au site. */
 export function versTexte(ms: Message[], gardes = 60) {
   return ms.slice(-gardes).flatMap((m) => {
-    const tete = `[${m.date}] ${m.genre === 'gerant' ? `Claude de ${m.auteur}` : m.auteur}`
+    const tete = `[${m.date}] ${m.genre === 'gerant' ? tr('Claude de {0}', m.auteur) : m.auteur}`
     if (m.genre === 'humain') {
       const q = ms.find((x) => x.id === m.question)
-      return `${tete}${q?.genre === 'gerant' && q.reponse.question ? ` répond à « ${q.reponse.question.texte} »` : ''} : ${m.texte}`
+      return `${tete}${q?.genre === 'gerant' && q.reponse.question ? tr(' répond à « {0} »', q.reponse.question.texte) : ''} : ${m.texte}`
     }
-    if (m.genre === 'accord') return `${tete} a créé : ${m.accord.taches.map((t) => `#${t.numero} ${t.titre}`).join(' ; ')}`
+    if (m.genre === 'accord') return tr('{0} a créé : {1}', tete, m.accord.taches.map((t) => `#${t.numero} ${t.titre}`).join(' ; '))
     const { message, question, directives } = m.reponse
-    return [`${tete} : ${message}`, question && `Question : ${question.texte} (${question.choix.join(' / ')})`,
-      directives.length && `Tâches proposées : ${directives.map((d) => `${d.titre} (${d.responsable})`).join(' ; ')}`].filter(Boolean).join('\n')
+    return [`${tete} : ${message}`, question && tr('Question : {0} ({1})', question.texte, question.choix.join(' / ')),
+      directives.length && tr('Tâches proposées : {0}', directives.map((d) => `${d.titre} (${d.responsable})`).join(' ; '))].filter(Boolean).join('\n')
   }).join('\n\n')
 }

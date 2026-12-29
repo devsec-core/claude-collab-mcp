@@ -18,6 +18,7 @@ import { accorder, activer, desactiver } from '../lib/telephone.ts'
 import { oublierSuivi } from '../lib/suivi.ts'
 import { fermerResume } from '../lib/visite.ts'
 import { lireNumero, pullDe, refusValidation } from '../lib/taches.ts'
+import { tr } from '../lib/langue.ts'
 
 export type Retour = { erreur?: string; ok?: string }
 
@@ -37,7 +38,7 @@ async function essayer(f: () => Promise<string | void>): Promise<Retour> {
 export async function creerTache(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
   const titre = texte(f, 'titre', 200), resultat = texte(f, 'resultat', 5000)
-  if (!titre || !resultat) return { erreur: 'Indiquez un titre et le résultat attendu.' }
+  if (!titre || !resultat) return { erreur: tr('Indiquez un titre et le résultat attendu.') }
   let numero = 0
   const r = await essayer(async () => {
     const [t] = await creerTaches([{
@@ -53,42 +54,42 @@ export async function creerTache(_: Retour, f: FormData): Promise<Retour> {
 export async function confier(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
   const n = lireNumero(f.get('numero')), responsable = texte(f, 'responsable', 100)
-  if (!n || !responsable) return { erreur: 'Choisissez un responsable.' }
+  if (!n || !responsable) return { erreur: tr('Choisissez un responsable.') }
   return essayer(async () => {
     await changerTache(n, `Confie la tâche ${n} à ${responsable}`, (t) => {
-      if (t.etat !== 'a-faire') throw new Refus('Cette tâche est déjà commencée.')
+      if (t.etat !== 'a-faire') throw new Refus(tr('Cette tâche est déjà commencée.'))
       return { responsable }
     })
-    return `Tâche confiée à ${responsable}.`
+    return tr('Tâche confiée à {0}.', responsable)
   })
 }
 
 export async function rangerObjectif(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
   const n = lireNumero(f.get('numero')), objectif = texte(f, 'objectif', 80)
-  if (!n) return { erreur: 'Rechargez la page, puis réessayez.' }
-  return essayer(async () => { await changerObjectif(n, objectif); return objectif ? 'Objectif enregistré.' : 'Objectif retiré.' })
+  if (!n) return { erreur: tr('Rechargez la page, puis réessayez.') }
+  return essayer(async () => { await changerObjectif(n, objectif); return objectif ? tr('Objectif enregistré.') : tr('Objectif retiré.') })
 }
 
 export async function repondre(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerSession()
   const n = lireNumero(f.get('numero')), body = nettoyer(texte(f, 'message', 10_000))
-  if (!n || !body) return { erreur: 'Écrivez un message.' }
-  return essayer(async () => { await changerTache(n, `Écrit sur la tâche ${n}`, () => ({ question: false }), { moi, body }); return 'Message envoyé.' })
+  if (!n || !body) return { erreur: tr('Écrivez un message.') }
+  return essayer(async () => { await changerTache(n, `Écrit sur la tâche ${n}`, () => ({ question: false }), { moi, body }); return tr('Message envoyé.') })
 }
 
 /** Rend une tâche commencée, ou retire une tâche qui ne se fera pas. */
 export async function ranger(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
   const n = lireNumero(f.get('numero')), retirer = f.get('geste') === 'retirer'
-  if (!n) return { erreur: 'Rechargez la page, puis réessayez.' }
+  if (!n) return { erreur: tr('Rechargez la page, puis réessayez.') }
   const r = await essayer(async () => {
     await changerTache(n, `${retirer ? 'Retire' : 'Libère'} la tâche ${n}`, (t) => {
-      if (t.pull) throw new Refus('Cette tâche a un travail à relire sur GitHub.')
-      if (retirer && t.etat !== 'a-faire') throw new Refus('Cette tâche est commencée. Libérez-la d’abord.')
+      if (t.pull) throw new Refus(tr('Cette tâche a un travail à relire sur GitHub.'))
+      if (retirer && t.etat !== 'a-faire') throw new Refus(tr('Cette tâche est commencée. Libérez-la d’abord.'))
       return retirer ? { etat: 'abandonnee' } : { pris: null }
     })
-    return 'Tâche libérée. Une autre personne peut la prendre.'
+    return tr('Tâche libérée. Une autre personne peut la prendre.')
   })
   if (retirer && !r.erreur) redirect('/?vue=taches')
   return r
@@ -97,31 +98,31 @@ export async function ranger(_: Retour, f: FormData): Promise<Retour> {
 export async function valider(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerSession()
   const n = lireNumero(f.get('numero')), sha = texte(f, 'sha', 64)
-  if (!n || !/^[0-9a-f]{40,64}$/.test(sha)) return { erreur: 'Rechargez la page, puis réessayez.' }
+  if (!n || !/^[0-9a-f]{40,64}$/.test(sha)) return { erreur: tr('Rechargez la page, puis réessayez.') }
   return essayer(async () => {
     const { equipe } = await lire()
-    if (!equipe.code) throw new Refus('Ce projet n’a pas de dépôt de code.')
+    if (!equipe.code) throw new Refus(tr('Ce projet n’a pas de dépôt de code.'))
     const pull = pullDe(n, await lirePulls(equipe.code, true), equipe.code, equipe.branche)
     const refus = refusValidation(pull, moi.id, sha, equipe.membres.length === 1)
-    if (refus || !pull) throw new Refus(refus ?? 'Rien à valider.')
+    if (refus || !pull) throw new Refus(refus ?? tr('Rien à valider.'))
     await fusionner(equipe.code, pull.number, sha, n)
     try { await changerTache(n, `Valide la tâche ${n}`, () => ({ etat: 'finie', pris: null, question: false, responsable: pull.user.login })) } catch {
-      throw new Refus('Le travail est bien ajouté au code, mais la tâche n’a pas pu être marquée comme terminée. Utilisez « Marquer comme terminée ».')
+      throw new Refus(tr('Le travail est bien ajouté au code, mais la tâche n’a pas pu être marquée comme terminée. Utilisez « Marquer comme terminée ».'))
     }
-    return 'Travail validé et ajouté au projet.'
+    return tr('Travail validé et ajouté au projet.')
   })
 }
 /** Pour un travail sans code, ou déjà fusionné sur GitHub. */
 export async function terminer(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
   const n = lireNumero(f.get('numero'))
-  if (!n) return { erreur: 'Rechargez la page, puis réessayez.' }
+  if (!n) return { erreur: tr('Rechargez la page, puis réessayez.') }
   return essayer(async () => {
     await changerTache(n, `Termine la tâche ${n}`, (t) => {
-      if (t.pull) throw new Refus('Cette tâche a un travail à relire : validez-le plutôt.')
+      if (t.pull) throw new Refus(tr('Cette tâche a un travail à relire : validez-le plutôt.'))
       return { etat: 'finie', pris: null, question: false, responsable: t.responsable }
     })
-    return 'Tâche terminée.'
+    return tr('Tâche terminée.')
   })
 }
 
@@ -130,7 +131,7 @@ export async function terminer(_: Retour, f: FormData): Promise<Retour> {
 export async function creerDocument(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
   const nom = nomDeDocument(texte(f, 'nom', 60))
-  if (!nom) return { erreur: 'Ce nom ne peut pas être utilisé. Choisissez-en un avec des lettres ou des chiffres.' }
+  if (!nom) return { erreur: tr('Ce nom ne peut pas être utilisé. Choisissez-en un avec des lettres ou des chiffres.') }
   const r = await essayer(() => ecrireDocument(nom, texte(f, 'texte', 200_000), null))
   if (r.erreur) return r
   redirect(`/documents/${encodeURIComponent(nom)}`)
@@ -138,7 +139,7 @@ export async function creerDocument(_: Retour, f: FormData): Promise<Retour> {
 export async function modifierDocument(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
   const nom = f.get('nom')
-  if (typeof nom !== 'string') return { erreur: 'Rechargez la page, puis réessayez.' }
+  if (typeof nom !== 'string') return { erreur: tr('Rechargez la page, puis réessayez.') }
   const r = await essayer(() => ecrireDocument(nom, texte(f, 'texte', 200_000), texte(f, 'vu', 64)))
   if (r.erreur) return r
   redirect(`/documents/${encodeURIComponent(nom)}`)
@@ -158,7 +159,7 @@ async function moiSansProjet() {
 }
 export async function creerProjet(_: Retour, f: FormData): Promise<Retour> {
   const nom = texte(f, 'nom', 60), choix = texte(f, 'code', 200)
-  if (!nom) return { erreur: 'Donnez un nom au projet.' }
+  if (!nom) return { erreur: tr('Donnez un nom au projet.') }
   const r = await essayer(async () => projet.creerProjet(await moiSansProjet(), { nom, code: choix || null, seul: f.get('partage') === 'seul' }))
   if (r.erreur) return r
   redirect('/')
@@ -171,19 +172,19 @@ export async function rejoindre(_: Retour, f: FormData): Promise<Retour> {
 }
 export async function inviter(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerOrdinateur(), login = texte(f, 'login', 40).replace(/^@/, '')
-  return essayer(async () => { await projet.inviter(moi, login, f.get('acces') === 'oui'); return `Invitation envoyée à ${login} par GitHub.` })
+  return essayer(async () => { await projet.inviter(moi, login, f.get('acces') === 'oui'); return tr('Invitation envoyée à {0} par GitHub.', login) })
 }
 export async function annulerInvitation(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerOrdinateur(), id = lireNumero(f.get('id'))
-  return id ? essayer(async () => { await projet.annulerInvitation(moi, id) }) : { erreur: 'Rechargez la page.' }
+  return id ? essayer(async () => { await projet.annulerInvitation(moi, id) }) : { erreur: tr('Rechargez la page.') }
 }
 export async function retirer(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerOrdinateur(), id = lireNumero(f.get('id'))
-  return id ? essayer(() => projet.retirer(moi, id)) : { erreur: 'Rechargez la page.' }
+  return id ? essayer(() => projet.retirer(moi, id)) : { erreur: tr('Rechargez la page.') }
 }
 export async function quitter(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerOrdinateur()
-  if (f.get('sur') !== 'oui') return { erreur: 'Cochez la case pour confirmer.' }
+  if (f.get('sur') !== 'oui') return { erreur: tr('Cochez la case pour confirmer.') }
   const r = await essayer(async () => { await projet.quitter(moi); await desactiver(); oublierSuivi() })
   if (r.erreur) return r
   redirect('/bienvenue')
@@ -191,6 +192,11 @@ export async function quitter(_: Retour, f: FormData): Promise<Retour> {
 export async function choisirTheme(v: string) {
   await exigerSession()
   changerReglages({ theme: v === 'clair' || v === 'sombre' ? v : undefined })
+}
+/** Possible avant d'avoir un projet : la page d'accueil le propose aussi. */
+export async function choisirLangue(v: string) {
+  if (!await navigateurAutorise()) return
+  changerReglages({ langue: v === 'en' ? 'en' : 'fr' })
 }
 export async function terminerGuide() {
   await exigerSession()

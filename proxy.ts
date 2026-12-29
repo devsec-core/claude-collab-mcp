@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { cleValide, COOKIE, cookieValide, hoteAccepte, hoteLocal, memeOrigine } from './lib/acces.ts'
+import { tr } from './lib/langue.ts'
 
 const ICONES = /^\/(icon\.svg|apple-icon\.png)$/
 /** Premier contrôle de chaque requête. Les pages, actions et routes vérifient de nouveau. */
@@ -13,7 +14,7 @@ export function proxy(req: NextRequest) {
   if (req.method !== 'GET' && req.method !== 'HEAD' && !memeOrigine(req.headers.get('origin'), hote)) return new NextResponse(null, { status: 403 })
   if (chemin === '/ferme' || chemin === '/ouvrir' || chemin === '/relier' || ICONES.test(chemin)) return NextResponse.next()
   if (!cookieValide(req.cookies.get(COOKIE)?.value, hote))
-    return chemin.startsWith('/api/') ? NextResponse.json({ erreur: 'Accès refusé.' }, { status: 401 }) : NextResponse.redirect(`http://${hote}/ferme`)
+    return chemin.startsWith('/api/') ? NextResponse.json({ erreur: tr('Accès refusé.') }, { status: 401 }) : NextResponse.redirect(`http://${hote}/ferme`)
   return NextResponse.next()
 }
 export const config = { matcher: ['/((?!_next/static/).*)'] }

@@ -14,6 +14,7 @@ import { Copier } from './copier.tsx'
 import { Entete, type Vue } from './entete.tsx'
 import { Graphe } from './graphe.tsx'
 import { Photo } from './photo.tsx'
+import { dates, dire, tr } from '../lib/langue.ts'
 
 type Synchro = { erreur: string | null }
 type Retour = { erreur?: string; message?: Message; messages?: Message[]; taches?: Tache[]; equipe?: Equipe; version?: string; synchro?: Synchro; resume?: Resume | null }
@@ -26,14 +27,14 @@ async function appeler(chemin: string, corps?: unknown): Promise<Retour> {
     if (r.status === 401 || r.redirected) { location.assign('/ferme'); return {} }
     return await r.json()
   } catch {
-    return { erreur: 'La connexion a été perdue. Réessayez.' }
+    return { erreur: tr('La connexion a été perdue. Réessayez.') }
   }
 }
 
-const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
-const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const heure = dates({ hour: '2-digit', minute: '2-digit' })
+const jour = dates({ weekday: 'long', day: 'numeric', month: 'long' })
 const cible = () => (/^#m-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null)
-const PHRASE = `Lis la discussion de ${NOM} et réponds.`
+const PHRASE = () => tr('Lis la discussion de {0} et réponds.', NOM)
 
 type Panneau = { numero: number; contenu: ReactNode }
 
@@ -126,7 +127,7 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
     suivi.current.attend = false
     const r = await appeler('/api/messages', { texte: contenu, question })
     setEnvoi(false)
-    if (!r.message) { setErreur(r.erreur ?? 'Le message n’est pas parti. Réessayez.'); return false }
+    if (!r.message) { setErreur(r.erreur ?? tr('Le message n’est pas parti. Réessayez.')); return false }
     await rafraichir()
     return true
   }
@@ -162,7 +163,7 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
         {resume && <Depuis resume={resume} taches={taches} fermer={() => { setResume(null); void fermerVisite() }} voir={voir} />}
         <AFaire suspens={suspens} decisions={decisions} voir={voir} />
         <Astuce etape={astuces.discussion} />
-        <div className="fil" ref={fil} tabIndex={0} role="log" aria-label="Discussion" onScroll={(e) => {
+        <div className="fil" ref={fil} tabIndex={0} role="log" aria-label={tr('Discussion')} onScroll={(e) => {
           const f = e.currentTarget
           const reste = f.scrollHeight - f.scrollTop - f.clientHeight
           enBas.current = reste < 80
@@ -172,8 +173,8 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
         }}>
           {messages.length === 0 && (
             <div className="accueil">
-              <h1>Que voulez-vous faire avancer ?</h1>
-              <p>Écrivez-le ici : toute l’équipe le voit, et vos Claude aussi. Vous pouvez également en parler directement à votre Claude.</p>
+              <h1>{tr('Que voulez-vous faire avancer ?')}</h1>
+              <p>{tr('Écrivez-le ici : toute l’équipe le voit, et vos Claude aussi. Vous pouvez également en parler directement à votre Claude.')}</p>
             </div>
           )}
           {messages.map((m) => {
@@ -181,16 +182,16 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
             const separateur = j !== dernierJour && <p className="jour"><span>{j}</span></p>
             dernierJour = j
             if (m.genre === 'accord') {
-              return <div key={m.id}>{separateur}<p className="note">{m.auteur} a créé {m.accord.taches.length > 1 ? `${m.accord.taches.length} tâches` : 'une tâche'}</p></div>
+              return <div key={m.id}>{separateur}<p className="note">{m.accord.taches.length > 1 ? tr('{0} a créé {1} tâches', m.auteur, m.accord.taches.length) : tr('{0} a créé une tâche', m.auteur)}</p></div>
             }
             const p = m.genre === 'humain' ? personnes.find((x) => x.login === m.auteur) : undefined
             const accord = messages.find((a) => a.genre === 'accord' && a.accord.proposition === m.id)
             return (
               <div key={m.id}>
                 {separateur}
-                {m.id === limite && <p className="jour neuf"><span>Nouveaux messages</span></p>}
+                {m.id === limite && <p className="jour neuf"><span>{tr('Nouveaux messages')}</span></p>}
                 <article id={`m-${m.id}`} className={!p ? 'message' : p.id === moi.id ? 'message humain moi' : 'message humain'}>
-                    <p className="auteur">{p && <Photo id={p.id} />}<strong>{p?.login ?? `Claude de ${m.auteur}`}</strong> <time dateTime={m.date}>{heure.format(new Date(m.date))}</time></p>
+                    <p className="auteur">{p && <Photo id={p.id} />}<strong>{p?.login ?? tr('Claude de {0}', m.auteur)}</strong> <time dateTime={m.date}>{heure.format(new Date(m.date))}</time></p>
                     {m.genre === 'humain' ? <p className="dit">{m.texte}</p> : (
                       <>
                         {m.reponse.message && <p className="dit">{m.reponse.message}</p>}
@@ -210,9 +211,9 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
           })}
           {sansReponse && (
             <div className="invite">
-              <p>Aucun Claude n’a encore répondu. Dites au vôtre : « {PHRASE} »</p>
-              <Copier texte={PHRASE} nom="Copier la phrase" />
-              <Link href="/claude">Brancher mon Claude</Link>
+              <p>{tr('Aucun Claude n’a encore répondu. Dites au vôtre : « {0} »', PHRASE())}</p>
+              <Copier texte={PHRASE()} nom={tr('Copier la phrase')} />
+              <Link href="/claude">{tr('Brancher mon Claude')}</Link>
             </div>
           )}
         </div>
@@ -220,13 +221,13 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
         <form className="saisie" onSubmit={soumettre}>
           {(nouveau || loin) && <button type="button" className="nouveau" onClick={() => { const f = fil.current; if (f) f.scrollTop = f.scrollHeight }}>
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3v10M3.5 8.5L8 13l4.5-4.5" /></svg>
-            {nouveau ? 'Voir les nouveaux messages' : 'Revenir en bas'}
+            {nouveau ? tr('Voir les nouveaux messages') : tr('Revenir en bas')}
           </button>}
           {erreur && <p role="alert" className="erreur">{erreur}</p>}
           <div>
             <textarea ref={saisie} value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={touche}
-              rows={1} maxLength={10000} aria-label="Message" placeholder="Écrire un message" />
-            <button className="envoyer" disabled={envoi || !texte.trim()} aria-label="Envoyer">
+              rows={1} maxLength={10000} aria-label="Message" placeholder={tr('Écrire un message')} />
+            <button className="envoyer" disabled={envoi || !texte.trim()} aria-label={tr('Envoyer')}>
               <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" /></svg>
             </button>
           </div>
@@ -239,18 +240,18 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
   )
 }
 
-const quand = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+const quand = dates({ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 /** Ce qui est arrivé pendant l'absence de la personne. */
 function Depuis({ resume, taches, fermer, voir }: { resume: Resume; taches: Tache[]; fermer: () => void; voir: (id: number) => void }) {
   const finies = resume.finies.flatMap((n) => taches.find((t) => t.numero === n) ?? []), n = resume.messages.length
   return (
-    <section className="depuis" aria-label="Depuis votre dernière visite">
-      <div><h2>Depuis votre dernière visite</h2><button className="lien" onClick={fermer}>Fermer</button></div>
+    <section className="depuis" aria-label={tr('Depuis votre dernière visite')}>
+      <div><h2>{tr('Depuis votre dernière visite')}</h2><button className="lien" onClick={fermer}>{tr('Fermer')}</button></div>
       <p className="avis">{quand.format(new Date(resume.depuis))}</p>
       <ul>
-        {n > 0 && <li><button className="lien" onClick={() => voir(resume.messages[0])}>{n > 1 ? `${n} nouveaux messages` : 'Un nouveau message'}</button></li>}
-        {finies.slice(0, 3).map((t) => <li key={t.numero}>Tâche finie : <Link href={`/tache/${t.numero}`}>{t.titre}</Link></li>)}
-        {finies.length > 3 && <li>{finies.length - 3 > 1 ? `Et ${finies.length - 3} autres tâches finies` : 'Et une autre tâche finie'}</li>}
+        {n > 0 && <li><button className="lien" onClick={() => voir(resume.messages[0])}>{n > 1 ? tr('{0} nouveaux messages', n) : tr('Un nouveau message')}</button></li>}
+        {finies.slice(0, 3).map((t) => <li key={t.numero}>{tr('Tâche finie :')} <Link href={`/tache/${t.numero}`}>{t.titre}</Link></li>)}
+        {finies.length > 3 && <li>{finies.length - 3 > 1 ? tr('Et {0} autres tâches finies', finies.length - 3) : tr('Et une autre tâche finie')}</li>}
       </ul>
     </section>
   )
@@ -260,14 +261,14 @@ function Depuis({ resume, taches, fermer, voir }: { resume: Resume; taches: Tach
 function AFaire({ suspens, decisions, voir }: { suspens: ReturnType<typeof enSuspens>; decisions: Tache[]; voir: (id: number) => void }) {
   const [tout, setTout] = useState(false)
   const l = [
-    ...suspens.map((s) => ({ cle: `m${s.id}`, titre: s.titre, geste: <button className="bouton secondaire" onClick={() => voir(s.id)}>{s.quoi === 'question' ? 'Répondre' : 'Choisir'}</button> })),
-    ...decisions.map((t) => ({ cle: `t${t.numero}`, titre: t.titre, geste: <Link className="bouton secondaire" href={`/tache/${t.numero}`} prefetch={false}>{t.question ? 'Répondre' : 'Valider'}</Link> })),
+    ...suspens.map((s) => ({ cle: `m${s.id}`, titre: s.titre, geste: <button className="bouton secondaire" onClick={() => voir(s.id)}>{s.quoi === 'question' ? tr('Répondre') : tr('Choisir')}</button> })),
+    ...decisions.map((t) => ({ cle: `t${t.numero}`, titre: t.titre, geste: <Link className="bouton secondaire" href={`/tache/${t.numero}`} prefetch={false}>{t.question ? tr('Répondre') : tr('Valider')}</Link> })),
   ]
   if (!l.length) return null
   return (
-    <section className="attentes" aria-label="À faire par vous">
-      <div><h2>À faire par vous <span>{l.length}</span></h2>
-        {l.length > 1 && <button className="lien" aria-expanded={tout} onClick={() => setTout(!tout)}>{tout ? 'Réduire' : l.length > 2 ? `Voir les ${l.length - 1} autres` : 'Voir l’autre'}</button>}</div>
+    <section className="attentes" aria-label={tr('À faire par vous')}>
+      <div><h2>{tr('À faire par vous')} <span>{l.length}</span></h2>
+        {l.length > 1 && <button className="lien" aria-expanded={tout} onClick={() => setTout(!tout)}>{tout ? tr('Réduire') : l.length > 2 ? tr('Voir les {0} autres', l.length - 1) : tr('Voir l’autre')}</button>}</div>
       <ul>{(tout ? l : l.slice(0, 1)).map((x) => <li key={x.cle}><span>{x.titre}</span>{x.geste}</li>)}</ul>
     </section>
   )
@@ -299,13 +300,13 @@ function Question({ question, suite, occupe, repondre }: {
           </label>
         ))}
         <div className="option">
-          <input type="radio" name={groupe} aria-label="Autre réponse" checked={choix === -1} onChange={() => setChoix(-1)} />
-          <input type="text" value={libre} maxLength={2000} placeholder="Autre réponse" aria-label="Votre réponse"
+          <input type="radio" name={groupe} aria-label={tr('Autre réponse')} checked={choix === -1} onChange={() => setChoix(-1)} />
+          <input type="text" value={libre} maxLength={2000} placeholder={tr('Autre réponse')} aria-label={tr('Votre réponse')}
             onFocus={() => setChoix(-1)} onChange={(e) => setLibre(e.target.value)} />
         </div>
       </fieldset>
       <div className="pied">
-        <button className="bouton" disabled={occupe || !valeur}>{occupe ? 'Envoi' : 'Répondre'}</button>
+        <button className="bouton" disabled={occupe || !valeur}>{occupe ? tr('Envoi') : tr('Répondre')}</button>
       </div>
     </form>
   )
@@ -335,7 +336,7 @@ function Proposition({ id, directives, personnes, accord, apres }: {
 
   if (accord) return (
     <ul className="carte envoyee">
-      {accord.taches.map((t) => <li key={t.numero}><Coche /><Link href={`/tache/${t.numero}`}>{t.titre}</Link><span>Créée</span></li>)}
+      {accord.taches.map((t) => <li key={t.numero}><Coche /><Link href={`/tache/${t.numero}`}>{t.titre}</Link><span>{tr('Créée')}</span></li>)}
     </ul>
   )
   return (
@@ -349,7 +350,7 @@ function Proposition({ id, directives, personnes, accord, apres }: {
             </label>
             <p>{d.resultat}</p>
             <fieldset className="qui" disabled={!gardees[i]}>
-              <legend className="masque">Confier « {d.titre} » à</legend>
+              <legend className="masque">{tr('Confier « {0} » à', d.titre)}</legend>
               {personnes.map((p) => (
                 <label key={p.id}>
                   <input type="radio" name={`${groupe}-${i}`} checked={qui[i] === p.login} onChange={() => setQui(remplacer(qui, i, p.login))} />
@@ -358,14 +359,14 @@ function Proposition({ id, directives, personnes, accord, apres }: {
               ))}
             </fieldset>
             <details>
-              <summary>Détails</summary>
+              <summary>{tr('Détails')}</summary>
               <dl>
-                {d.objectif && <><dt>Objectif</dt><dd>{d.objectif}</dd></>}
-                <dt>Fichiers</dt><dd>{d.zone}</dd>
-                <dt>Vérification</dt><dd>{d.verification}</dd>
-                {d.consignes && <><dt>Consignes</dt><dd>{d.consignes}</dd></>}
+                {d.objectif && <><dt>{tr('Objectif')}</dt><dd>{d.objectif}</dd></>}
+                <dt>{tr('Fichiers')}</dt><dd>{d.zone}</dd>
+                <dt>{tr('Vérification')}</dt><dd>{d.verification}</dd>
+                {d.consignes && <><dt>{tr('Consignes')}</dt><dd>{d.consignes}</dd></>}
                 {d.apresDirectives.length + d.apresTaches.length > 0 && (
-                  <><dt>À faire après</dt><dd>{[...d.apresDirectives.map((n) => directives[n - 1]?.titre), ...d.apresTaches.map((n) => `Tâche ${n}`)].join(', ')}</dd></>
+                  <><dt>{tr('À faire après')}</dt><dd>{[...d.apresDirectives.map((n) => directives[n - 1]?.titre), ...d.apresTaches.map((n) => tr('Tâche {0}', n))].join(', ')}</dd></>
                 )}
               </dl>
             </details>
@@ -373,9 +374,9 @@ function Proposition({ id, directives, personnes, accord, apres }: {
         ))}
       </ul>
       <div className="pied">
-        <span>{nombre} sur {directives.length} {nombre > 1 ? 'retenues' : 'retenue'}</span>
+        <span>{nombre > 1 ? tr('{0} sur {1} retenues', nombre, directives.length) : tr('{0} sur {1} retenue', nombre, directives.length)}</span>
         <button className="bouton" disabled={envoi || nombre === 0} onClick={() => void accepter()}>
-          {envoi ? 'Création' : nombre > 1 ? `Créer les ${nombre} tâches` : 'Créer la tâche'}
+          {envoi ? tr('Création') : nombre > 1 ? tr('Créer les {0} tâches', nombre) : tr('Créer la tâche')}
         </button>
       </div>
     </div>
@@ -427,13 +428,13 @@ function Taches({ taches: toutes, decisions, personnes, objectif, panneau, astuc
     commencer(() => routeur.push(adresse(n), { scroll: false }))
   }
   const carte = (t: Tache) => {
-    const p = personnes.find((x) => x.login === t.responsable), note = attendent.includes(t) && (t.question ? 'Répondre à Claude' : 'Relire et valider')
+    const p = personnes.find((x) => x.login === t.responsable), note = attendent.includes(t) && (t.question ? tr('Répondre à Claude') : tr('Relire et valider'))
     return (
       <li key={t.numero}>
         <Link id={`t-${t.numero}`} href={`/tache/${t.numero}`} prefetch={false} onClick={(e) => ouvrir(e, t.numero)} aria-current={t.numero === numero || undefined} aria-busy={(attente && demandee === t.numero) || undefined}>
           <span>{t.titre}</span>
           {note && <b>{note}</b>}
-          <small>{p && <Photo id={p.id} taille={20} />}{t.responsable ?? 'Sans responsable'}</small>
+          <small>{p && <Photo id={p.id} taille={20} />}{t.responsable ?? tr('Sans responsable')}</small>
         </Link>
       </li>
     )
@@ -442,44 +443,44 @@ function Taches({ taches: toutes, decisions, personnes, objectif, panneau, astuc
     <div className={panneau ? 'espace ouvert' : 'espace'}>
       <main className="taches">
         <div className="titre">
-          <h1>Tâches</h1>
-          <Link className="bouton secondaire" href="/nouvelle">Ajouter une tâche</Link>
+          <h1>{tr('Tâches')}</h1>
+          <Link className="bouton secondaire" href="/nouvelle">{tr('Ajouter une tâche')}</Link>
         </div>
         <Astuce etape={astuce} />
-        {taches.length === 0 && <p className="rien">Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.</p>}
-        {attendent.length > 0 && <p className="attend"><strong>{attendent.length > 1 ? `${attendent.length} tâches vous attendent` : 'Une tâche vous attend'}</strong>
+        {taches.length === 0 && <p className="rien">{tr('Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.')}</p>}
+        {attendent.length > 0 && <p className="attend"><strong>{attendent.length > 1 ? tr('{0} tâches vous attendent', attendent.length) : tr('Une tâche vous attend')}</strong>
           {attendent.slice(0, 3).map((t) => <Link key={t.numero} href={`/tache/${t.numero}`} prefetch={false} onClick={(e) => { if (t.numero !== numero) ouvrir(e, t.numero); else e.preventDefault() }}>{t.titre}</Link>)}</p>}
         {objectifs.length > 0 && (
           <section className="objectifs">
-            <h2>Objectifs</h2>
+            <h2>{tr('Objectifs')}</h2>
             <ul>{objectifs.map((o) => (
               <li key={o.nom}><Link href={o === choisi ? '/?vue=taches' : `/?vue=taches&objectif=${encodeURIComponent(o.nom)}`} scroll={false} aria-current={o === choisi || undefined}>
-                <span>{o.nom}</span><small>{o.finies === o.total ? (o.total > 1 ? `Atteint, ${o.total} tâches` : 'Atteint, une tâche') : `${o.finies} sur ${o.total} ${o.total > 1 ? 'tâches finies' : 'tâche finie'}`}</small>
+                <span>{o.nom}</span><small>{o.finies === o.total ? (o.total > 1 ? tr('Atteint, {0} tâches', o.total) : tr('Atteint, une tâche')) : o.total > 1 ? tr('{0} sur {1} tâches finies', o.finies, o.total) : tr('{0} sur {1} tâche finie', o.finies, o.total)}</small>
                 <progress value={o.finies} max={o.total} aria-hidden="true" />
               </Link></li>
             ))}</ul>
-            {choisi && <Link className="tout" href="/?vue=taches" scroll={false}>Voir toutes les tâches</Link>}
+            {choisi && <Link className="tout" href="/?vue=taches" scroll={false}>{tr('Voir toutes les tâches')}</Link>}
           </section>
         )}
         {taches.length > 0 && <fieldset className="onglets">
-          <legend className="masque">Tâches à afficher</legend>
-          {colonnes.map(([etat, nom]) => <label key={etat}><input type="radio" name="onglet" checked={onglet === etat} onChange={() => choisirOnglet(etat)} /><span>{nom}</span><b>{taches.filter((t) => t.etat === etat).length}</b></label>)}
+          <legend className="masque">{tr('Tâches à afficher')}</legend>
+          {colonnes.map(([etat, nom]) => <label key={etat}><input type="radio" name="onglet" checked={onglet === etat} onChange={() => choisirOnglet(etat)} /><span>{dire(nom)}</span><b>{taches.filter((t) => t.etat === etat).length}</b></label>)}
         </fieldset>}
         {taches.length > 0 && <div className="tableau">{colonnes.map(([etat, nom]) => {
           const l = taches.filter((t) => t.etat === etat).sort((a, b) => Number(attendent.includes(b)) - Number(attendent.includes(a)) || (etat === 'termine' ? b.numero - a.numero : a.numero - b.numero))
           const montrees = etat === 'termine' && !anciennes ? l.slice(0, RECENTES) : l
           return (
             <section key={etat} data-montre={onglet === etat || undefined}>
-              <h2><i className={`etat ${etat}`} aria-hidden="true">{etat === 'termine' && <Coche />}</i>{nom} <span>{l.length}</span></h2>
-              {l.length ? <ul>{montrees.map(carte)}</ul> : <p className="avis">Aucune tâche</p>}
-              {montrees.length < l.length && <button className="lien" onClick={() => setAnciennes(true)}>Voir les plus anciennes ({l.length - montrees.length})</button>}
+              <h2><i className={`etat ${etat}`} aria-hidden="true">{etat === 'termine' && <Coche />}</i>{dire(nom)} <span>{l.length}</span></h2>
+              {l.length ? <ul>{montrees.map(carte)}</ul> : <p className="avis">{tr('Aucune tâche')}</p>}
+              {montrees.length < l.length && <button className="lien" onClick={() => setAnciennes(true)}>{tr('Voir les plus anciennes ({0})', l.length - montrees.length)}</button>}
             </section>
           )
         })}</div>}
       </main>
       {panneau && (
-        <aside ref={cote} className="page panneau" aria-label="Tâche ouverte">
-          <div className="haut"><Link href={`/tache/${panneau.numero}`}>Ouvrir en grand</Link><button className="lien" onClick={fermer}>Fermer</button></div>
+        <aside ref={cote} className="page panneau" aria-label={tr('Tâche ouverte')}>
+          <div className="haut"><Link href={`/tache/${panneau.numero}`}>{tr('Ouvrir en grand')}</Link><button className="lien" onClick={fermer}>{tr('Fermer')}</button></div>
           {panneau.contenu}
         </aside>
       )}

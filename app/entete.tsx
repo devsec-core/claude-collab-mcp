@@ -4,6 +4,7 @@ import { NOM, type Personne } from '../lib/config.ts'
 import { Chercher } from './chercher.tsx'
 import { Logo } from './logo.tsx'
 import { Menu } from './menu.tsx'
+import { dire, tr } from '../lib/langue.ts'
 
 export type Vue = 'discussion' | 'taches' | 'documents' | 'graphe' | 'claude' | 'equipe' | 'recherche' | 'telephone'
 const adresses: Record<Vue, string> = { discussion: '/', taches: '/?vue=taches', documents: '/documents', recherche: '/recherche', graphe: '/?vue=graphe', claude: '/claude', equipe: '/equipe', telephone: '/telephone' }
@@ -18,24 +19,24 @@ const icones: Partial<Record<Vue, string>> = {
 export type EnTete = { moi: Personne; depot: string | null; attente: number; total: number; ordinateur: boolean }
 /** `choisir` change de vue sans recharger ; sans lui, ce sont de simples liens. */
 export function Entete({ moi, depot, vue, titre, attente, total, ordinateur, choisir }: EnTete & { vue?: Vue; titre?: string; choisir?: (adresse: string) => void }) {
-  const nom = titre ?? (vue ? noms[vue] : 'Guide')
+  const nom = titre ?? (vue ? dire(noms[vue]) : tr('Guide'))
   const aller = (v: Vue) => (choisir && (v === 'discussion' || v === 'taches' || v === 'graphe') ? (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return
     e.preventDefault()
     choisir(adresses[v])
   } : undefined)
   const lien = (v: Vue) => (
-    <Link href={adresses[v]} aria-current={vue === v ? 'page' : undefined} title={noms[v]} onClick={aller(v)}>
+    <Link href={adresses[v]} aria-current={vue === v ? 'page' : undefined} title={dire(noms[v])} onClick={aller(v)}>
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icones[v]} /></svg>
-      <span>{v === 'claude' && <span className="large">{'Mon '}</span>}{noms[v]}</span>{v === 'taches' && attente > 0 && <span className="nombre">{attente}<span className="masque"> en attente de vous</span></span>}</Link>
+      <span>{v === 'claude' ? <><span className="large">{tr('Mon Claude')}</span><span className="court">Claude</span></> : dire(noms[v])}</span>{v === 'taches' && attente > 0 && <span className="nombre">{attente}<span className="masque"> {tr('en attente de vous')}</span></span>}</Link>
   )
   return (
     <header className="barre">
       <title>{`${total ? `(${total}) ` : ''}${nom}`}</title>
-      <Link className="marque" href="/" aria-label={`${NOM}, accueil`} title={NOM} onClick={aller('discussion')}><Logo /></Link>
+      <Link className="marque" href="/" aria-label={tr('{0}, accueil', NOM)} title={NOM} onClick={aller('discussion')}><Logo /></Link>
       <span className="ici" aria-hidden="true">{nom}</span>
       <Chercher actif={vue === 'recherche'} />
-      <nav aria-label="Vues">{lien('discussion')}{lien('taches')}{lien('documents')}{lien('graphe')}{lien('claude')}</nav>
+      <nav aria-label={tr('Vues')}>{lien('discussion')}{lien('taches')}{lien('documents')}{lien('graphe')}{lien('claude')}</nav>
       <Menu moi={moi} depot={depot} vue={vue} ordinateur={ordinateur} />
     </header>
   )

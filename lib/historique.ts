@@ -1,21 +1,22 @@
 import { git } from './commandes.ts'
+import { tr } from './langue.ts'
 import { dossierCoffre } from './reglages.ts'
 
 /** Chaque écriture du coffre est un commit signé de son auteur : l'histoire d'une tâche s'y lit telle quelle. */
 export type Pas = { date: string; texte: string }
 
 const GESTES: [RegExp, (qui: string, m: RegExpExecArray) => string][] = [
-  [/^(Crée|Accepte) des tâches$/, (q) => `Créée par ${q}`],
-  [/^Confie la tâche \d+(?: à (.+))?$/, (q, m) => `Confiée ${m[1] ? `à ${m[1]} ` : ''}par ${q}`],
-  [/^Prend la tâche/, (q) => `Prise par le Claude de ${q}`],
-  [/^Rend la tâche/, (q) => `Rendue par le Claude de ${q}`],
-  [/^Précise la tâche/, (q) => `Précisée par le Claude de ${q}`],
-  [/^Range la tâche \d+ dans « (.+) »$/, (q, m) => `Rangée dans l’objectif « ${m[1]} » par ${q}`],
-  [/^Retire l’objectif/, (q) => `Sortie de son objectif par ${q}`],
-  [/^Libère la tâche/, (q) => `Libérée par ${q}`],
-  [/^Valide la tâche/, (q) => `Travail validé et ajouté au code par ${q}`],
-  [/^Termine la tâche/, (q) => `Marquée comme terminée par ${q}`],
-  [/^Modifie des fichiers du dossier$/, (q) => `Modifiée dans le dossier par ${q}`],
+  [/^(Crée|Accepte) des tâches$/, (q) => tr('Créée par {0}', q)],
+  [/^Confie la tâche \d+(?: à (.+))?$/, (q, m) => (m[1] ? tr('Confiée à {0} par {1}', m[1], q) : tr('Confiée par {0}', q))],
+  [/^Prend la tâche/, (q) => tr('Prise par le Claude de {0}', q)],
+  [/^Rend la tâche/, (q) => tr('Rendue par le Claude de {0}', q)],
+  [/^Précise la tâche/, (q) => tr('Précisée par le Claude de {0}', q)],
+  [/^Range la tâche \d+ dans « (.+) »$/, (q, m) => tr('Rangée dans l’objectif « {0} » par {1}', m[1], q)],
+  [/^Retire l’objectif/, (q) => tr('Sortie de son objectif par {0}', q)],
+  [/^Libère la tâche/, (q) => tr('Libérée par {0}', q)],
+  [/^Valide la tâche/, (q) => tr('Travail validé et ajouté au code par {0}', q)],
+  [/^Termine la tâche/, (q) => tr('Marquée comme terminée par {0}', q)],
+  [/^Modifie des fichiers du dossier$/, (q) => tr('Modifiée dans le dossier par {0}', q)],
 ]
 
 /** `journal` : une ligne « auteur, date, titre » par commit, séparés par le caractère 0x1f. */

@@ -1,6 +1,7 @@
 import { ErreurGitHub, gh, ghListe } from './commandes.ts'
 import { expliquerErreur } from './erreurs.ts'
 import type { Pull } from './taches.ts'
+import { tr } from './langue.ts'
 
 // Travaux à relire du dépôt du code, gardés un moment pour ménager GitHub.
 type Vu = { t: number; pulls: Pull[]; enCours?: Promise<Pull[]>; erreur?: string }
@@ -24,7 +25,7 @@ export async function lirePulls(depot: string | null, neuf = false): Promise<Pul
 /** Sans cette liste, l'état des tâches peut être en retard : il faut le dire. */
 export const erreurPulls = (depot: string | null) => {
   const e = depot && vus().get(depot)?.erreur
-  return e ? `Les travaux à valider ne sont peut-être pas à jour. ${e}` : null
+  return e ? tr('Les travaux à valider ne sont peut-être pas à jour. {0}', e) : null
 }
 export const lireFichiers = (depot: string, pull: number) =>
   ghListe<{ filename: string; additions: number; deletions: number }>(`repos/${depot}/pulls/${pull}/files`)

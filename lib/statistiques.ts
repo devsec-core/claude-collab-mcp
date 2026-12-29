@@ -1,4 +1,5 @@
 import { gestes, jourDe, jourVide, type Jour, type Jours } from './activite.ts'
+import { langue } from './langue.ts'
 import type { Fiche } from './taches.ts'
 
 /** Une tâche réservée par le Claude d'une personne, et ce qu'elle est devenue. */
@@ -82,6 +83,7 @@ export function direDuree(ms: number, enHeures = false) {
   const min = Math.round(ms / 60_000), h = Math.floor(min / 60), j = Math.floor(h / 24)
   if (ms <= 0) return '0 min'
   if (min < 1) return '< 1 min'
+  if (langue() === 'en') return j >= 2 && !enHeures ? `${j}d${h % 24 ? ` ${h % 24}h` : ''}` : h ? `${h}h${min % 60 ? ` ${min % 60}m` : ''}` : `${min} min`
   if (j >= 2 && !enHeures) return `${j} j${h % 24 ? ` ${h % 24} h` : ''}`
   return h ? `${h} h${min % 60 ? ` ${String(min % 60).padStart(2, '0')}` : ''}` : `${min} min`
 }

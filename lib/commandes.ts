@@ -1,11 +1,12 @@
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { base } from './reglages.ts'
+import { tr } from './langue.ts'
 
 // Git et GitHub CLI utilisent la connexion déjà présente sur l'ordinateur. Aucun jeton ne passe par ce programme.
 // Jamais d'option `cwd` : Windows y chercherait git.exe avant le vrai, et le coffre contient des fichiers venus d'autres personnes.
 
-export class HorsLigne extends Error { constructor() { super('Connexion à GitHub impossible.') } }
+export class HorsLigne extends Error { constructor() { super(tr('Connexion à GitHub impossible.')) } }
 export class OutilAbsent extends Error {}
 export class ErreurGitHub extends Error {
   status: number

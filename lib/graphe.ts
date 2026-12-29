@@ -1,5 +1,6 @@
 import { agentActif, claudeActif, type Fait, type Suivi } from './activite.ts'
 import type { Personne } from './config.ts'
+import { direActivite } from './langue.ts'
 import { dependances, type Etat, type Tache } from './taches.ts'
 
 export type Noeud = {
@@ -8,6 +9,10 @@ export type Noeud = {
 }
 export type Lien = { a: string; b: string; genre: 'appartient' | 'travaille' | 'confiee' | 'delegue' | 'modifie' | 'attend' }
 export type Suivis = Record<string, Suivi>
+
+/** À l'écran seulement : le détail reste en français dans les données, car `gesteDe` le lit. */
+export const nomDe = (n: Pick<Noeud, 'genre' | 'nom'>) => (n.genre === 'claude' ? direActivite(n.nom) : n.nom)
+export const detailDe = (n: Pick<Noeud, 'genre' | 'detail'>) => (n.genre === 'fichier' ? n.detail : direActivite(n.detail))
 
 const etats: Record<Etat, string> = { 'a-faire': 'À faire', 'en-cours': 'En cours', 'a-valider': 'À valider', termine: 'Terminée' }
 

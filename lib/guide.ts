@@ -50,6 +50,8 @@ export const guide: Etape[] = [
   { id: 'statistiques', page: 'graphe', version: '1.4.0', titre: 'Mesurez le travail des Claude', vues: [], outils: [],
     texte: ['Dans « Graphique », « Statistiques » montre les tâches finies, le temps de travail, les actions réussies et ce que fait chaque Claude.', 'Si votre Claude était déjà branché, renvoyez-lui la phrase de la page « Mon Claude » pour mesurer aussi ses échecs.'],
     lien: { nom: 'Ouvrir le graphique', adresse: '/?vue=graphe' } },
+  { id: 'langue', page: 'discussion', version: '1.5.0', titre: 'Choisissez votre langue', vues: [], outils: [],
+    texte: ['Le site et votre Claude peuvent parler français ou anglais. Le choix est dans le menu de votre photo.', 'Il vaut pour cet ordinateur seulement. Votre équipe garde la sienne, et vos textes ne sont pas traduits.'] },
 ]
 
 const nombre = (v: string) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0)

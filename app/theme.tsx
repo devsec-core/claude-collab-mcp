@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { choisirTheme } from './actions.ts'
+import { dire, tr } from '../lib/langue.ts'
 
 const themes = [['', 'Auto', 'Comme l’ordinateur'], ['clair', 'Clair', 'Clair'], ['sombre', 'Sombre', 'Sombre']] as const
 
@@ -16,8 +17,8 @@ export function Theme() {
   }
   return (
     <fieldset className="theme">
-      <legend>Thème</legend>
-      <div className="formes">{themes.map(([v, nom, long]) => <label key={v} title={long}><input type="radio" name="theme" checked={choix === v} onChange={() => choisir(v)} />{nom}</label>)}</div>
+      <legend>{tr('Thème')}</legend>
+      <div className="formes">{themes.map(([v, nom, long]) => <label key={v} title={dire(long)}><input type="radio" name="theme" checked={choix === v} onChange={() => choisir(v)} />{dire(nom)}</label>)}</div>
     </fieldset>
   )
 }

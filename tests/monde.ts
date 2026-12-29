@@ -9,7 +9,7 @@ export type R = { ok?: any; refus?: string }
 export function monde() {
   const D = mkdtempSync(join(tmpdir(), 'collab-monde-'))
   const pc = (qui: string, poste = qui) => (...args: string[]) => new Promise<R>((fin, ko) => execFile(process.execPath, [join(import.meta.dirname, 'ouvrier.ts'), ...args], {
-    env: { ...process.env, COLLAB_DOSSIER: join(D, `pc-${poste}`), COLLAB_GH: join(import.meta.dirname, 'faux-gh.mjs'), COLLAB_GIT_URL: D.replaceAll('\\', '/'), COLLAB_FAUX_DOSSIER: D, COLLAB_FAUX_MOI: qui },
+    env: { ...process.env, COLLAB_DOSSIER: join(D, `pc-${poste}`), COLLAB_GH: join(import.meta.dirname, 'faux-gh.mjs'), COLLAB_GIT_URL: D.replaceAll('\\', '/'), COLLAB_FAUX_DOSSIER: D, COLLAB_FAUX_MOI: qui, COLLAB_LANGUE: 'fr' },
   }, (e, out, err) => { try { fin(JSON.parse(out)) } catch { ko(new Error(err || String(e))) } }))
   const couper = (qui: string, oui: boolean) => (oui ? writeFileSync(join(D, `coupure-${qui}`), '') : rmSync(join(D, `coupure-${qui}`)))
   return { D, pc, couper, coffre: (p: string) => join(D, `pc-${p}`, 'coffre') }

@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { tr } from '../lib/langue.ts'
 
 /** Sur un téléphone, le site n'a pas d'adresse https : le presse-papiers moderne y est refusé. */
 async function copier(texte: string) {
@@ -13,11 +14,11 @@ async function copier(texte: string) {
   return ok
 }
 
-export function Copier({ texte, nom = 'Copier', principal = false }: { texte: string; nom?: string; principal?: boolean }) {
+export function Copier({ texte, nom = tr('Copier'), principal = false }: { texte: string; nom?: string; principal?: boolean }) {
   const [etat, setEtat] = useState('')
   return (
     <><button type="button" className={principal ? 'bouton' : 'copier'} onClick={async () => {
-      setEtat(await copier(texte) ? 'Copié' : 'Copie impossible')
+      setEtat(await copier(texte) ? tr('Copié') : tr('Copie impossible'))
       setTimeout(() => setEtat(''), 2000)
     }}>{etat || nom}</button><span role="status" className="masque">{etat}</span></>
   )

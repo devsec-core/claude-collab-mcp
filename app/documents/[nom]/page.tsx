@@ -5,6 +5,7 @@ import { Entete } from '../../entete.tsx'
 import { Retour } from '../../retour.tsx'
 import { Texte } from '../../texte.tsx'
 import { ouvrirDocument } from '../ouvrir.ts'
+import { tr } from '../../../lib/langue.ts'
 
 export default async function Page({ params }: { params: Promise<{ nom: string }> }) {
   const { entete } = await ouvrirPage()
@@ -13,8 +14,8 @@ export default async function Page({ params }: { params: Promise<{ nom: string }
     <div className="cadre">
       <Entete {...entete} vue="documents" titre={titreDocument(d.nom)} />
       <main className="page">
-        <Retour vers="/documents" nom="Tous les documents" />
-        <div className="titre"><h1>{titreDocument(d.nom)}</h1><Link className="bouton secondaire" href={`/documents/${encodeURIComponent(d.nom)}/modifier`}>Modifier</Link></div>
+        <Retour vers="/documents" nom={tr('Tous les documents')} />
+        <div className="titre"><h1>{titreDocument(d.nom)}</h1><Link className="bouton secondaire" href={`/documents/${encodeURIComponent(d.nom)}/modifier`}>{tr('Modifier')}</Link></div>
         <Texte source={d.texte} />
       </main>
     </div>

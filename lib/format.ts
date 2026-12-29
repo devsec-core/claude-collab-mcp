@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { estDepot, estLogin, MAX_MEMBRES } from './config.ts'
 import type { Commentaire } from './discussion.ts'
 import type { Fiche } from './taches.ts'
+import { tr, versFiche } from './langue.ts'
 
 // Le coffre ne contient que du texte lisible : un en-tête « clé: valeur », puis le contenu.
 type Valeur = string | number | boolean | null
@@ -45,7 +46,7 @@ export function lireTacheFiche(numero: number, texte: string): Fiche | null {
   if (!f) return null
   const { titre, responsable, pris, etat, question, objectif } = f.champs
   return {
-    numero, titre: (typeof titre === 'string' || typeof titre === 'number' ? uneLigne(String(titre)) : '').slice(0, 200) || `Tâche ${numero}`, texte: f.corps.slice(0, 40_000),
+    numero, titre: (typeof titre === 'string' || typeof titre === 'number' ? uneLigne(String(titre)) : '').slice(0, 200) || tr('Tâche {0}', numero), texte: versFiche(f.corps.slice(0, 40_000)),
     responsable: ouNul(responsable), pris: ouNul(pris),
     etat: etat === 'finie' || etat === 'abandonnee' ? etat : 'ouverte', question: question === true, objectif: lireObjectif(objectif),
   }

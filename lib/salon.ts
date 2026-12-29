@@ -5,6 +5,7 @@ import { erreurPulls, lirePulls } from './depot.ts'
 import { accordDe, ecrireAccord, lireMessages, type Commentaire, type Directive } from './discussion.ts'
 import { lireObjectif, memeDocument, nouvelId, texteCommentaire, texteTache } from './format.ts'
 import { ecrireDirective, versTaches, type Fiche, type Tache } from './taches.ts'
+import { tr } from './langue.ts'
 
 const cheminTache = (n: number) => `taches/${n}.md`
 const commentaire = (l: Commentaire[], moi: Personne, body: string): Commentaire =>
@@ -12,7 +13,7 @@ const commentaire = (l: Commentaire[], moi: Personne, body: string): Commentaire
 
 export const membre = (c: Contenu, login: string) => c.equipe.membres.some((p) => p.login === login)
 const verifier = (c: Contenu, login: string) => {
-  if (!membre(c, login)) throw new Refus(`« ${login} » ne fait pas partie de l'équipe. Choix : ${c.equipe.membres.map((p) => p.login).join(', ')}.`)
+  if (!membre(c, login)) throw new Refus(tr('« {0} » ne fait pas partie de l\'équipe. Choix : {1}.', login, c.equipe.membres.map((p) => p.login).join(', ')))
 }
 
 /** Reprend l'écriture d'un objectif existant, pour ne pas en créer deux à cause d'une majuscule. */
@@ -66,7 +67,7 @@ function preparer(c: Contenu, directives: Directive[], choix: Choix[]) {
     fichiers[cheminTache(n)] = texteTache(fiche)
   }
   const taches = [...numeros].map(([p, numero]) => ({ numero, titre: directives[p - 1].titre }))
-  if (!taches.length) throw new Refus('Gardez au moins une tâche.')
+  if (!taches.length) throw new Refus(tr('Gardez au moins une tâche.'))
   return { taches, fichiers }
 }
 export const creerTaches = (directives: Directive[]) => ecrire('Crée des tâches', (c) => {
@@ -75,8 +76,8 @@ export const creerTaches = (directives: Directive[]) => ecrire('Crée des tâche
 })
 export const accepter = (moi: Personne, proposition: number, choix: Choix[]) => ecrire('Accepte des tâches', (c) => {
   const messages = lireMessages(c.discussion, c.equipe.membres), source = messages.find((m) => m.id === proposition)
-  if (source?.genre !== 'gerant') throw new Refus('Cette proposition n’existe plus.')
-  if (accordDe(messages, proposition)) throw new Refus('Ces tâches ont déjà été créées.')
+  if (source?.genre !== 'gerant') throw new Refus(tr('Cette proposition n’existe plus.'))
+  if (accordDe(messages, proposition)) throw new Refus(tr('Ces tâches ont déjà été créées.'))
   const { taches, fichiers } = preparer(c, source.reponse.directives, choix)
   const m = commentaire(c.discussion, moi, ecrireAccord({ proposition, etat: 'fait', taches }))
   return { valeur: taches, fichiers: { ...fichiers, [`discussion/${m.id}.md`]: texteCommentaire(m) } }
@@ -90,13 +91,13 @@ export function changerObjectif(n: number, v: string) {
 /** `vu` : le texte lu avant de modifier, ou null pour un nouveau document. Le travail d'un autre n'est jamais écrasé. */
 export async function ecrireDocument(nom: string, texte: string, vu: string | null) {
   const propre = texte.replaceAll('\r\n', '\n').trim()
-  if (!propre) throw new Refus('Le document est vide.')
-  if (Buffer.byteLength(propre) > 250_000) throw new Refus('Ce document est trop long. Coupez-le en plusieurs.')
+  if (!propre) throw new Refus(tr('Le document est vide.'))
+  if (Buffer.byteLength(propre) > 250_000) throw new Refus(tr('Ce document est trop long. Coupez-le en plusieurs.'))
   await ecrire(`Écrit le document ${nom}`, (c) => {
     const ici = c.documents.find((d) => d.nom === nom)
-    if (vu === null && c.documents.some((d) => memeDocument(d.nom, nom))) throw new Refus('Un document porte déjà ce nom.')
-    if (vu !== null && !ici) throw new Refus('Ce document n’existe plus. Copiez votre texte, puis créez-en un nouveau.')
-    if (ici && empreinte(ici.texte) !== vu) throw new Refus('Quelqu’un a modifié ce document entre-temps. Copiez votre texte, rechargez la page, puis ajoutez vos changements.')
+    if (vu === null && c.documents.some((d) => memeDocument(d.nom, nom))) throw new Refus(tr('Un document porte déjà ce nom.'))
+    if (vu !== null && !ici) throw new Refus(tr('Ce document n’existe plus. Copiez votre texte, puis créez-en un nouveau.'))
+    if (ici && empreinte(ici.texte) !== vu) throw new Refus(tr('Quelqu’un a modifié ce document entre-temps. Copiez votre texte, rechargez la page, puis ajoutez vos changements.'))
     return { valeur: null, fichiers: { [`documents/${nom}`]: `${propre}\n` } }
   })
 }
@@ -109,7 +110,7 @@ export async function changerTache(n: number, titre: string, f: (t: Tache, fiche
   return ecrire(titre, (c) => {
     const toutes = versTaches(c.taches, pulls, c.equipe.code, c.equipe.branche)
     const fiche = c.taches.find((x) => x.numero === n), t = toutes.find((x) => x.numero === n)
-    if (!fiche || !t) throw new Refus(`La tâche #${n} n'existe pas.`)
+    if (!fiche || !t) throw new Refus(tr('La tâche #{0} n\'existe pas.', n))
     const neuve = { ...fiche, ...f(t, fiche, toutes, c) }
     if (neuve.responsable && neuve.responsable !== fiche.responsable) verifier(c, neuve.responsable)
     const m = message && commentaire(c.echanges[n] ?? [], message.moi, message.body)

@@ -1,4 +1,4 @@
-import type { Lien, Noeud } from '../lib/graphe.ts'
+import { detailDe, nomDe, type Lien, type Noeud } from '../lib/graphe.ts'
 import { Scene, type Lieu } from './scene.ts'
 
 /** Le réseau : chaque élément est une carte du site, reliée à celles avec qui elle travaille. */
@@ -17,8 +17,8 @@ export class Toile extends Scene {
   private mesurer(p: Point) {
     const e = this.etroit, m = (s: string, px: number, g: number, max: number) => Math.min(max, this.large(s, px, g))
     if (p.genre === 'projet') return { l: m(p.nom, 14, 650, 160) + 30, h: 36 }
-    if (p.genre === 'claude') return e ? { l: m(p.nom.replace('Claude de ', ''), 15, 650, 110) + 50, h: 40 } : { l: Math.max(m(p.nom, 14, 650, 190), m(p.detail, 13, 450, 190)) + 64, h: 50 }
-    if (p.genre === 'agent') return e ? { l: m(p.nom, 14, 600, 100) + 32, h: 32 } : { l: Math.max(m(p.nom, 13, 650, 165), m(p.detail, 12.5, 450, 165)) + 36, h: 46 }
+    if (p.genre === 'claude') return e ? { l: m(p.nom.replace('Claude de ', ''), 15, 650, 110) + 50, h: 40 } : { l: Math.max(m(nomDe(p), 14, 650, 190), m(detailDe(p), 13, 450, 190)) + 64, h: 50 }
+    if (p.genre === 'agent') return e ? { l: m(p.nom, 14, 600, 100) + 32, h: 32 } : { l: Math.max(m(p.nom, 13, 650, 165), m(detailDe(p), 12.5, 450, 165)) + 36, h: 46 }
     if (p.genre === 'tache') return e || p.etat === 'termine' ? { l: 26, h: 26 } : { l: m(p.nom, 13, 500, 150) + 42, h: 32 }
     return e ? { l: 16, h: 20 } : { l: m(p.nom, 12.5, 500, 120) + 18, h: 26 }
   }
@@ -168,7 +168,7 @@ export class Toile extends Scene {
     } else this.rond(x + 13, etroit ? 0 : -9, 4, p.actif ? k.vert : k.bord)
     const max = p.l - (g - x) - (claude ? 14 : 10)
     if (etroit) return this.ecrire(claude ? p.nom.replace('Claude de ', '') : p.nom, g, 0.5, claude ? 15 : 14, claude ? 650 : 600, p.actif ? k.encre : k.doux, max + 6, 'left')
-    this.ecrire(p.nom, g, -9, claude ? 14 : 13, 650, p.actif || claude ? k.encre : k.doux, max, 'left')
-    this.ecrire(p.detail, g, 10, claude ? 13 : 12.5, 450, k.doux, max, 'left')
+    this.ecrire(nomDe(p), g, -9, claude ? 14 : 13, 650, p.actif || claude ? k.encre : k.doux, max, 'left')
+    this.ecrire(detailDe(p), g, 10, claude ? 13 : 12.5, 450, k.doux, max, 'left')
   }
 }

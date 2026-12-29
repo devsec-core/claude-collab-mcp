@@ -1,5 +1,6 @@
 import { Atelier, CHEF, CIRCUIT, POSTE, allee, hauteurPour, largeurPour, siege, type Lieu, type Ouvrier, type Place } from '../lib/atelier.ts'
-import { gesteDe, type Geste, type Lien, type Noeud } from '../lib/graphe.ts'
+import { detailDe, gesteDe, nomDe, type Geste, type Lien, type Noeud } from '../lib/graphe.ts'
+import { dire, direActivite, tr } from '../lib/langue.ts'
 import type { Etat } from '../lib/taches.ts'
 import { Scene, type Bornes } from './scene.ts'
 
@@ -182,7 +183,7 @@ export class Usine extends Scene {
     if (!this.projet) return
     const px = 17 / Math.min(1, Math.max(this.vue.z, 0.6)), l = Math.min(420, this.large(this.projet.nom, px, 650))
     this.ecrire(this.projet.nom, 2, -20, px, 650, this.k.encre, 420, 'left')
-    this.cibles.push({ id: 'projet', nom: this.projet.detail, x: 2 + l / 2, y: -20, r: 18 })
+    this.cibles.push({ id: 'projet', nom: detailDe(this.projet), x: 2 + l / 2, y: -20, r: 18 })
   }
 
   private atelier(n: Noeud, t: number) {
@@ -222,7 +223,7 @@ export class Usine extends Scene {
     if (!o.buts.length) this.materiel(gesteDe(o.detail), x - 12, y - 30, t, true)
     this.papiers(o.id, x + 32, y - 30)
     c.globalAlpha = o.visible
-    this.etiquette(o.nom, o.detail, x, y + 25, POSTE - 10)
+    this.etiquette(o.nom, direActivite(o.detail), x, y + 25, POSTE - 10)
     c.globalAlpha = 1
   }
   private chef(n: Noeud, a: Atelier, t: number) {
@@ -237,10 +238,10 @@ export class Usine extends Scene {
     this.portrait(n.personne!, x, y, 16)
     c.globalAlpha = 1
     if (n.actif) this.rond(x + 14, y - 12, 5, k.vert, k.champ, 2)
-    this.viser(n.id, n.detail, x, y, 22)
+    this.viser(n.id, detailDe(n), x, y, 22)
     const px = 14 / Math.min(1, Math.max(this.vue.z, 0.62)), gx = x + 80, max = a.l - gx - 24
-    this.ecrire(n.nom, gx, 38, px, 650, n.actif ? k.encre : k.doux, max, 'left')
-    this.ecrire(n.detail, gx, 38 + px * 1.4, px * 0.93, 450, k.doux, max, 'left')
+    this.ecrire(nomDe(n), gx, 38, px, 650, n.actif ? k.encre : k.doux, max, 'left')
+    this.ecrire(detailDe(n), gx, 38 + px * 1.4, px * 0.93, 450, k.doux, max, 'left')
   }
   /** De près, le nom et l'action ; de loin, le nom entier sur deux lignes. */
   private etiquette(nom: string, detail: string, x: number, y: number, max: number) {
@@ -311,7 +312,7 @@ export class Usine extends Scene {
       this.cadre(-7, -9, 14, 18, 2, k.fond, neuf >= 0 && neuf < 1 ? k.accent : k.bord, 1.25)
       c.strokeStyle = k.bord; c.beginPath(); c.moveTo(-4, -4); c.lineTo(4, -4); c.moveTo(-4, 0); c.lineTo(4, 0); c.stroke()
       c.restore()
-      this.viser(n.id, n.detail, px, py, 7)
+      this.viser(n.id, detailDe(n), px, py, 7)
     })
   }
 
@@ -366,8 +367,8 @@ export class Usine extends Scene {
       c.restore()
       this.cadre(q.x, q.y, q.l, q.h, 14, undefined, k.trait, 1.5)
       this.pastille(q.x + 18, q.y + 18, 6.5, etat)
-      const total = n + (etat === 'termine' ? this.anciennes : 0), vues = n - this.surplus[i], compte = vues < total ? `${vues} sur ${total}` : String(total), place = q.l - 32 - this.large(compte, px, 450) - 20
-      this.ecrire(nom, q.x + 32, q.y + 19, px, 600, k.encre, place, 'left')
+      const total = n + (etat === 'termine' ? this.anciennes : 0), vues = n - this.surplus[i], compte = vues < total ? tr('{0} sur {1}', vues, total) : String(total), place = q.l - 32 - this.large(compte, px, 450) - 20
+      this.ecrire(dire(nom), q.x + 32, q.y + 19, px, 600, k.encre, place, 'left')
       this.ecrire(compte, q.x + q.l - 13, q.y + 19, px, 450, k.doux, Infinity, 'right')
     })
     for (const b of this.caisses.values()) {

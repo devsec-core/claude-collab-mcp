@@ -3,6 +3,7 @@ import { createServer, request, type Server } from 'node:http'
 import { networkInterfaces } from 'node:os'
 import { oublierCodes } from './acces.ts'
 import { changerReglages, lireReglages } from './reglages.ts'
+import { tr } from './langue.ts'
 
 /** Adresses utilisées seulement à l'intérieur d'un réseau privé. */
 export const estPrivee = (ip: string) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)\d+\.\d+(\.\d+)?$/.test(ip)
@@ -55,7 +56,7 @@ export async function accorder() {
   fermer()
   const e: Etat = g.__relais = { ip, serveur: relayer(ip, port), ouvert: false, erreur: '' }
   await new Promise<void>((ok) => {
-    e.serveur.on('error', () => { e.ouvert = false; e.erreur = 'Une autre application utilise déjà cette adresse.'; ok() })
+    e.serveur.on('error', () => { e.ouvert = false; e.erreur = tr('Une autre application utilise déjà cette adresse.'); ok() })
     e.serveur.listen(port, ip, () => { e.ouvert = true; ok() })
   })
 }
@@ -69,12 +70,12 @@ export function veiller() {
 
 export async function activer() {
   const ip = await adresseReseau()
-  if (!ip) return 'Cet ordinateur n’est connecté à aucun réseau privé. Connectez-le au Wi-Fi, puis réessayez.'
+  if (!ip) return tr('Cet ordinateur n’est connecté à aucun réseau privé. Connectez-le au Wi-Fi, puis réessayez.')
   // Sur une nouvelle adresse, les anciens téléphones n'ont plus de cookie valable : ils sont oubliés.
   const { telephone } = lireReglages()
   changerReglages({ telephone: { ip }, ...(telephone?.ip !== ip && { appareils: [] }) })
   await accorder()
-  return g.__relais?.ouvert ? null : g.__relais?.erreur || 'L’accès n’a pas pu être ouvert.'
+  return g.__relais?.ouvert ? null : g.__relais?.erreur || tr('L’accès n’a pas pu être ouvert.')
 }
 export async function desactiver() {
   oublierCodes()

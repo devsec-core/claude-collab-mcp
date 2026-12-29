@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { route } from '../../../lib/route.ts'
 import { accepter } from '../../../lib/salon.ts'
+import { tr } from '../../../lib/langue.ts'
 
 const Demande = z.object({
   proposition: z.number().int().positive(),
@@ -8,7 +9,7 @@ const Demande = z.object({
 })
 export const POST = route(async (moi, req) => {
   const d = Demande.safeParse(await req.json().catch(() => null))
-  if (!d.success) return { erreur: 'Gardez au moins une tâche.' }
+  if (!d.success) return { erreur: tr('Gardez au moins une tâche.') }
   await accepter(moi, d.data.proposition, d.data.choix)
   return {}
 })

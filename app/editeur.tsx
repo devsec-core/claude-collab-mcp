@@ -2,6 +2,7 @@
 import { useDeferredValue, useRef, useState, type KeyboardEvent } from 'react'
 import { styler, type Style } from '../lib/edition.ts'
 import { Texte } from './texte.tsx'
+import { dire, tr } from '../lib/langue.ts'
 
 const boutons: [Style, string][] = [['titre', 'Titre'], ['liste', 'Liste'], ['gras', 'Gras']]
 
@@ -24,11 +25,11 @@ export function Editeur({ depart = '' }: { depart?: string }) {
   return (
     <div className="editeur" data-apercu={apercu}>
       <div className="outillage">
-        <div role="group" aria-label="Mise en forme" className="styles">{boutons.map(([s, nom]) => <button key={s} type="button" className={s === 'gras' ? s : undefined} onClick={() => appliquer(s)}>{nom}</button>)}</div>
-        <button type="button" className="bascule" aria-pressed={apercu} onClick={() => setApercu(!apercu)}>{apercu ? 'Écrire' : 'Aperçu'}</button>
+        <div role="group" aria-label={tr('Mise en forme')} className="styles">{boutons.map(([s, nom]) => <button key={s} type="button" className={s === 'gras' ? s : undefined} onClick={() => appliquer(s)}>{dire(nom)}</button>)}</div>
+        <button type="button" className="bascule" aria-pressed={apercu} onClick={() => setApercu(!apercu)}>{apercu ? tr('Écrire') : tr('Aperçu')}</button>
       </div>
-      <label>Texte<textarea ref={zone} className="long" name="texte" required maxLength={200_000} value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={clavier} /></label>
-      <section aria-label="Aperçu"><p>Aperçu</p>{vu.trim() ? <Texte source={vu} /> : <p className="avis">Votre document apparaîtra ici, mis en forme.</p>}</section>
+      <label>{tr('Texte')}<textarea ref={zone} className="long" name="texte" required maxLength={200_000} value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={clavier} /></label>
+      <section aria-label={tr('Aperçu')}><p>{tr('Aperçu')}</p>{vu.trim() ? <Texte source={vu} /> : <p className="avis">{tr('Votre document apparaîtra ici, mis en forme.')}</p>}</section>
     </div>
   )
 }

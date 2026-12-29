@@ -1,3 +1,5 @@
+import { tr } from './langue.ts'
+
 /** Une tâche telle qu'elle est écrite dans le coffre. `pris` : la personne dont le Claude l'a réservée. */
 export type Fiche = {
   numero: number; titre: string; texte: string; responsable: string | null; pris: string | null
@@ -46,10 +48,10 @@ export const attendUneDecision = (t: Tache, id: number, seul = false) =>
 
 /** Raison pour laquelle cette personne ne peut pas valider, ou null si elle le peut. */
 export function refusValidation(p: Pull | null, idPersonne: number, shaVu: string, seul = false): string | null {
-  if (!p) return "Cette tâche n'a plus de travail à valider."
-  if (p.draft) return 'Ce travail est encore un brouillon.'
-  if (p.user.id === idPersonne && !seul) return "C'est votre propre travail : une autre personne doit le valider."
-  if (p.head.sha !== shaVu) return 'Le travail a changé depuis que vous avez ouvert cette page. Relisez-le avant de valider.'
+  if (!p) return tr('Cette tâche n\'a plus de travail à valider.')
+  if (p.draft) return tr('Ce travail est encore un brouillon.')
+  if (p.user.id === idPersonne && !seul) return tr('C\'est votre propre travail : une autre personne doit le valider.')
+  if (p.head.sha !== shaVu) return tr('Le travail a changé depuis que vous avez ouvert cette page. Relisez-le avant de valider.')
   return null
 }
 

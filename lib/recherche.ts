@@ -2,6 +2,7 @@ import type { Contenu } from './coffre.ts'
 import { lireMessages, type Message } from './discussion.ts'
 import { titreDocument } from './format.ts'
 import { rubriques } from './taches.ts'
+import { dates, tr } from './langue.ts'
 
 export type Trouve = { genre: 'Tâche' | 'Message' | 'Document'; titre: string; adresse: string; extrait: [string, boolean][] }
 
@@ -34,7 +35,7 @@ export function chercher(c: Contenu, q: string): Trouve[] {
   const mots = motsDe(q)
   if (!mots.length) return []
   const va = (t: string) => { const p = plier(t.normalize('NFC')); return mots.every((m) => p.includes(m)) }
-  const jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' })
+  const jour = dates({ dateStyle: 'medium' })
   return [
     ...c.taches.filter((t) => t.etat !== 'abandonnee').reverse().flatMap((t): Trouve[] => {
       const parties = rubriques(t.texte)?.map((r) => r.valeur) ?? [t.texte]
@@ -46,6 +47,6 @@ export function chercher(c: Contenu, q: string): Trouve[] {
     }),
     ...c.documents.filter((d) => va(`${d.nom}\n${d.texte}`)).map((d): Trouve => ({ genre: 'Document', titre: titreDocument(d.nom), adresse: `/documents/${encodeURIComponent(d.nom)}`, extrait: extraire(d.texte, mots) })),
     ...lireMessages(c.discussion, c.equipe.membres).reverse().filter((m) => va(texteDe(m))).map((m): Trouve => ({
-      genre: 'Message', titre: `${m.genre === 'gerant' ? `Claude de ${m.auteur}` : m.auteur}, ${jour.format(new Date(m.date))}`, adresse: `/?vue=discussion#m-${m.id}`, extrait: extraire(texteDe(m), mots) })),
+      genre: 'Message', titre: `${m.genre === 'gerant' ? tr('Claude de {0}', m.auteur) : m.auteur}, ${jour.format(new Date(m.date))}`, adresse: `/?vue=discussion#m-${m.id}`, extrait: extraire(texteDe(m), mots) })),
   ]
 }
