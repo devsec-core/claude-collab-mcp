@@ -74,3 +74,7 @@ export function enAttente(ms: Message[]) {
   const d = ms.filter((m) => m.genre !== 'accord').at(-1)
   return d?.genre === 'humain' ? d : null
 }
+
+/** Les tâches déjà créées depuis une proposition. */
+export const accordDe = (ms: Message[], proposition: number) =>
+  ms.filter((m) => m.genre === 'accord' && m.accord.proposition === proposition)[0] as Extract<Message, { genre: 'accord' }> | undefined
