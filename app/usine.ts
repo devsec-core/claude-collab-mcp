@@ -190,6 +190,7 @@ export class Usine extends Scene {
     const gens = [...a.gens.values()], prises = new Map(gens.flatMap((o) => (o.place ? [[`${o.place.c}:${o.place.r}`, o] as const] : [])))
     for (let r = 0; r < a.rangees; r++) for (let i = 0; i < a.colonnes; i++) if (a.bati({ c: i, r })) this.poste({ c: i, r }, prises.get(`${i}:${r}`), t)
     this.chef(n, a, t)
+    for (const o of gens.sort((x, y) => x.y - y.y)) if (o.etat !== 'dehors') this.ouvrier(o, t)
     c.restore()
     for (const q of this.cibles) if (q.ici) { q.x += s.x; q.y += s.y; q.ici = false }
   }
@@ -251,6 +252,11 @@ export class Usine extends Scene {
     this.cadre(x - l / 2, y - h / 2, l, h, 9, this.k.champ, this.k.trait, 1.5)
   }
 
+  /** Un colis : une petite carte, comme les tâches du site. */
+  private caisse(x: number, y: number, l: number) {
+    this.cadre(x - l / 2, y - l / 2 + 1.5, l, l, l * 0.24, this.k.trait)
+    this.cadre(x - l / 2, y - l / 2, l, l, l * 0.24, this.k.champ, this.k.encre, 1.5)
+  }
   private bras(x: number, y: number, angle: number, g: Geste, t: number, taille = 1) {
     const { c, k } = this, s = t / 1000
     const [gx, gy, dx, dy] = g === 'ecrire' ? [-6, -21, 5 + Math.sin(s * 9) * 5, -21] : g === 'chercher' ? [-9, -18, Math.sin(s * 1.6) * 14 + 4, -20]
@@ -262,4 +268,26 @@ export class Usine extends Scene {
     this.rond(gx, gy, 3, k.champ, k.encre, 1.5); this.rond(dx, dy, 3, k.champ, k.encre, 1.5)
     c.restore()
   }
+  private ouvrier(o: Ouvrier, t: number) {
+    const { c, k } = this, marche = o.etat === 'marche', geste: Geste = marche || o.buts.length ? 'attendre' : gesteDe(o.detail)
+    c.globalAlpha = o.visible
+    c.save(); c.translate(o.x, o.y); c.rotate(o.angle)
+    if (marche) {
+      const e = o.pause ? 0 : Math.sin(o.pas / 8) * 6
+      for (const [x, y] of [[-5, e], [5, -e]]) { c.beginPath(); c.ellipse(x, y, 3.5, 6, 0, 0, 7); c.fillStyle = k.bord; c.fill() }
+      if (o.charge) this.caisse(0, -17, 15)
+    }
+    c.restore()
+    this.bras(o.x, o.y, o.angle, geste, t)
+    c.save(); c.translate(o.x, o.y); c.rotate(o.angle)
+    c.beginPath(); c.ellipse(0, 1, 15, 8, 0, 0, 7); c.fillStyle = k.encre; c.fill()
+    // Casque clair, visière devant
+    c.beginPath(); c.ellipse(0, -5, 6.5, 5.5, 0, 0, 7); c.fillStyle = k.encre; c.fill()
+    this.rond(0, 0, 8.5, k.champ, k.encre, 1.75)
+    c.beginPath(); c.moveTo(0, -4.5); c.lineTo(0, 4.5); c.strokeStyle = k.encre; c.lineWidth = 1.75; c.lineCap = 'round'; c.stroke()
+    c.restore()
+    c.globalAlpha = 1
+    this.viser(o.id, o.nom, o.x, o.y, 18)
+  }
+
 }
