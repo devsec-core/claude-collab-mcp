@@ -66,3 +66,14 @@ async function charger(): Promise<Contenu> {
   m.lu = { version, contenu }
   return contenu
 }
+const auteur = (p: Personne) => ['-c', `user.name=${p.login}`, '-c', `user.email=${p.id}+${p.login}@users.noreply.github.com`]
+const moi = () => { const p = lireReglages().moi; if (!p) throw new Refus('Compte GitHub inconnu.'); return p }
+const distant = () => !!lireReglages().projet?.depot
+export const enregistrer = (d: string, p: Personne, message: string) => gitOk(d, [...auteur(p), 'commit', '--quiet', '--no-verify', '-m', message])
+const tete = async (ref = 'HEAD') => (await git(dossierCoffre(), ['rev-parse', '--verify', '--quiet', ref])).out.trim()
+
+async function deposer(chemin: string, texte: string) {
+  const f = join(dossierCoffre(), chemin)
+  await mkdir(dirname(f), { recursive: true })
+  await writeFile(f, texte)
+}
