@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
+import { createServer, request, type IncomingHttpHeaders } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 process.env.COLLAB_DOSSIER = mkdtempSync(join(tmpdir(), 'collab-'))
-const { cleValide, cookieValide, creerCode, hoteLocal, memeOrigine, utiliserCode, valeurCookie } = await import('../lib/acces.ts')
+const { cleValide, ajouterAppareil, cookieValide, creerCode, hoteAccepte, hoteLocal, MAX_APPAREILS, oublierCodes, memeOrigine, utiliserCode, valeurCookie } = await import('../lib/acces.ts')
 const { estDepot, estLogin } = await import('../lib/config.ts')
 const { Equipe, lireCommentaire, lireFiche, lireTacheFiche, nomDeFichier, texteTache } = await import('../lib/format.ts')
-const { lireReglages } = await import('../lib/reglages.ts')
+const { changerReglages, lireReglages } = await import('../lib/reglages.ts')
+const { adressesPrivees, estPrivee, relayer } = await import('../lib/telephone.ts')
 const { lireNumero, refusValidation, versTaches } = await import('../lib/taches.ts')
 type Pull = import('../lib/taches.ts').Pull
 type Fiche = import('../lib/taches.ts').Fiche
@@ -25,9 +27,9 @@ test('seul le site de cet ordinateur est accepté comme hôte et origine', () =>
   for (const o of ['http://127.0.0.1:3000', 'https://127.0.0.1:4823', 'null', null]) assert.ok(!memeOrigine(o, '127.0.0.1:4823'))
 })
 test('la clé, le cookie et le code d’ouverture ne se remplacent pas', () => {
-  const { cle } = lireReglages()
-  assert.ok(cleValide(`Bearer ${cle}`)); assert.ok(cookieValide(valeurCookie()))
-  assert.ok(!cleValide(`Bearer ${valeurCookie()}`)); assert.ok(!cleValide(cle)); assert.ok(!cookieValide(cle)); assert.ok(!cookieValide(undefined))
+  const { cle } = lireReglages(), pc = '127.0.0.1:4823'
+  assert.ok(cleValide(`Bearer ${cle}`)); assert.ok(cookieValide(valeurCookie(), pc))
+  assert.ok(!cleValide(`Bearer ${valeurCookie()}`)); assert.ok(!cleValide(cle)); assert.ok(!cookieValide(cle, pc)); assert.ok(!cookieValide(undefined, pc))
   const c = creerCode()
   assert.ok(utiliserCode(c)); assert.ok(!utiliserCode(c)); assert.ok(!utiliserCode('faux')); assert.ok(!utiliserCode(null))
 })
@@ -64,4 +66,58 @@ test('on ne valide ni une version non relue, ni son propre travail, sauf si l’
 test('un numéro de tâche ne peut pas modifier le chemin appelé', () => {
   assert.equal(lireNumero('12'), 12)
   for (const v of ['0', '1/../2', '-1', '1e3', '', null]) assert.equal(lireNumero(v), null)
+})
+
+const PC = '127.0.0.1:4823', TEL = '192.168.1.20:4823'
+test('aucun téléphone n’est accepté tant que l’accès n’est pas activé', () => {
+  changerReglages({ port: 4823, telephone: undefined, appareils: [] })
+  assert.ok(!hoteAccepte(TEL)); assert.ok(!memeOrigine(`http://${TEL}`, TEL)); assert.ok(!cookieValide(valeurCookie(), TEL))
+})
+test('un téléphone a son propre jeton, limité à son adresse et retirable', () => {
+  changerReglages({ port: 4823, telephone: { ip: '192.168.1.20' }, appareils: [] })
+  assert.ok(hoteAccepte(TEL)); assert.ok(memeOrigine(`http://${TEL}`, TEL))
+  for (const h of ['192.168.1.21:4823', '192.168.1.20:4824', '192.168.1.20', 'pirate.fr:4823']) assert.ok(!hoteAccepte(h), h)
+  assert.ok(!memeOrigine(`http://${PC}`, TEL)); assert.ok(!memeOrigine(`http://${TEL}`, PC))
+  const jeton = ajouterAppareil('iPhone')!
+  assert.ok(cookieValide(jeton, TEL)); assert.ok(!cookieValide(jeton, PC)); assert.ok(!cookieValide(valeurCookie(), TEL)); assert.ok(!cleValide(`Bearer ${jeton}`))
+  const [a] = lireReglages().appareils!
+  assert.equal(a.nom, 'iPhone'); assert.ok(!JSON.stringify(lireReglages()).includes(jeton)); assert.ok(!cookieValide(a.empreinte, TEL))
+  while (ajouterAppareil('x'));
+  assert.equal(lireReglages().appareils!.length, MAX_APPAREILS)
+  changerReglages({ appareils: lireReglages().appareils!.filter((x) => x.id !== a.id) })
+  assert.ok(!cookieValide(jeton, TEL))
+})
+test('un code de téléphone sert une fois et n’ouvre pas l’ordinateur', () => {
+  const vieux = creerCode('telephone'), c = creerCode('telephone'), pc = creerCode()
+  assert.ok(!utiliserCode(vieux, 'telephone')); assert.ok(!utiliserCode(c)); assert.ok(!utiliserCode(pc, 'telephone'))
+  assert.ok(utiliserCode(c, 'telephone')); assert.ok(!utiliserCode(c, 'telephone'))
+  const d = creerCode('telephone')
+  oublierCodes()
+  assert.ok(!utiliserCode(d, 'telephone')); assert.ok(utiliserCode(pc))
+})
+test('seule une vraie adresse de réseau privé est ouverte', () => {
+  for (const ip of ['192.168.1.20', '10.0.0.4', '172.16.0.9', '172.31.2.2']) assert.ok(estPrivee(ip), ip)
+  for (const ip of ['8.8.8.8', '172.32.0.1', '169.254.1.1', '127.0.0.1', '0.0.0.0', '192.168.1.20.pirate.fr', '100.64.0.1', '']) assert.ok(!estPrivee(ip), ip)
+  const carte = (address: string) => [{ address, family: 'IPv4' as const, internal: false, netmask: '', mac: '', cidr: null }]
+  assert.deepEqual(adressesPrivees({ 'Wi-Fi': carte('192.168.1.20'), 'vEthernet (WSL)': carte('172.29.192.1'), Tailscale: carte('169.254.83.107') }), ['192.168.1.20'])
+})
+test('le relais refuse les visiteurs et les adresses inconnus, et retire les en-têtes de confiance', async () => {
+  let recu: IncomingHttpHeaders | undefined
+  const site = createServer((q, r) => { recu = q.headers; r.end('ok') })
+  await new Promise<void>((ok) => site.listen(0, '127.0.0.1', ok))
+  const vers = (site.address() as { port: number }).port, relais = relayer('192.168.1.20', 4823, vers)
+  let visiteur = '192.168.1.50'
+  relais.prependListener('connection', (s) => Object.defineProperty(s, 'remoteAddress', { get: () => visiteur }))
+  await new Promise<void>((ok) => relais.listen(0, '127.0.0.1', ok))
+  const appel = (host: string) => new Promise<number>((ok, non) => request({ port: (relais.address() as { port: number }).port, host: '127.0.0.1', agent: false,
+    headers: { host, authorization: 'Bearer x', 'x-forwarded-host': PC, 'x-middleware-subrequest': 'proxy', 'next-action': 'a' } }, (r) => { r.resume(); ok(r.statusCode!) }).on('error', non).end())
+  try {
+    assert.equal(await appel(TEL), 200)
+    assert.equal(recu!.host, TEL); assert.equal(recu!['next-action'], 'a')
+    for (const n of ['authorization', 'x-forwarded-host', 'x-middleware-subrequest']) assert.equal(recu![n], undefined, n)
+    recu = undefined
+    assert.equal(await appel(PC), 421); assert.equal(await appel('pirate.fr:4823'), 421)
+    visiteur = '8.8.8.8'
+    assert.equal(await appel(TEL), 421); assert.equal(recu, undefined)
+  } finally { relais.close(); site.close() }
 })

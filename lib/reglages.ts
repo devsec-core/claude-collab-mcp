@@ -8,8 +8,12 @@ import type { Personne } from './config.ts'
 export const base = () => process.env.COLLAB_DOSSIER || join(homedir(), 'ClaudeCollab')
 export const dossierCoffre = () => join(base(), 'coffre')
 
+/** Un téléphone autorisé. Seule l'empreinte de son jeton est gardée. */
+export type Appareil = { id: string; nom: string; empreinte: string; ajoute: string }
 /** Réglages de cet ordinateur, jamais partagés. `cle` protège le site local des autres programmes et des autres sites. */
-export type Reglages = { cle: string; moi?: Personne; projet?: { depot: string | null }; guide?: string; theme?: 'clair' | 'sombre'; port?: number }
+export type Reglages = { cle: string; moi?: Personne; projet?: { depot: string | null }; guide?: string; theme?: 'clair' | 'sombre'; port?: number; vus?: string[]
+  /** Adresse de cet ordinateur sur le réseau où les téléphones sont acceptés. Absente : aucun accès. */
+  telephone?: { ip: string }; appareils?: Appareil[] }
 const chemin = () => join(base(), 'reglages.json')
 
 export function lireReglages(): Reglages {
