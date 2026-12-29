@@ -215,6 +215,7 @@ export class Usine extends Scene {
     c.globalAlpha = 1
     if (!o || !la) return
     c.globalAlpha = o.visible
+    if (!o.buts.length) this.materiel(gesteDe(o.detail), x - 12, y - 30, t, true)
     c.globalAlpha = o.visible
     this.etiquette(o.nom, o.detail, x, y + 25, POSTE - 10)
     c.globalAlpha = 1
@@ -222,6 +223,7 @@ export class Usine extends Scene {
   private chef(n: Noeud, a: Atelier, t: number) {
     const { c, k } = this, { x, y } = CHEF, geste: Geste = n.actif ? gesteDe(n.detail) : 'attendre'
     this.table(x, y + 40, 128, 34)
+    this.materiel(geste, x - 14, y + 40, t, n.actif)
     c.globalAlpha = n.actif ? 1 : 0.6
     this.bras(x, y, Math.PI, geste, t, 1.15)
     c.beginPath(); c.ellipse(x, y - 2, 24, 12, 0, 0, 7); c.fillStyle = k.encre; c.fill()
@@ -252,6 +254,43 @@ export class Usine extends Scene {
     this.cadre(x - l / 2, y - h / 2, l, h, 9, this.k.champ, this.k.trait, 1.5)
   }
 
+  /** L'outil posé sur l'établi dépend de ce que Claude Code vient réellement d'utiliser. */
+  private materiel(g: Geste, x: number, y: number, t: number, vif: boolean) {
+    const { c, k } = this, s = vif ? t / 1000 : 0
+    c.lineCap = 'round'
+    if (g === 'ecrire') {
+      this.cadre(x - 13, y - 13, 26, 26, 3, k.fond, k.bord)
+      const n = (s * 0.9) % 4
+      c.strokeStyle = k.encre; c.lineWidth = 2
+      for (let i = 0; i < 4; i++) { const v = Math.min(1, Math.max(0, n - i)); if (v > 0) { c.beginPath(); c.moveTo(x - 8, y - 7 + i * 5); c.lineTo(x - 8 + 16 * v * (i === 3 ? 0.6 : 1), y - 7 + i * 5); c.stroke() } }
+    } else if (g === 'lire') {
+      this.cadre(x - 19, y - 12, 38, 24, 3, k.fond, k.bord)
+      c.strokeStyle = k.bord; c.lineWidth = 1.5
+      for (const d of [-15, 4]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + d, y - 6 + i * 6); c.lineTo(x + d + 11, y - 6 + i * 6); c.stroke() }
+      const f = Math.cos(((s * 0.5) % 1) * Math.PI) // la page qui tourne
+      c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x + 18 * f, y - 10); c.lineTo(x + 18 * f, y + 10); c.lineTo(x, y + 12); c.closePath(); c.fillStyle = k.gris; c.fill(); c.stroke()
+    } else if (g === 'chercher') {
+      for (let i = 0; i < 4; i++) this.cadre(x - 25 + i * 13, y - 11, 11, 22, 2, k.gris, k.bord)
+      const lx = x - 1 + Math.sin(s * 1.6) * 18
+      c.strokeStyle = k.encre; c.lineWidth = 3
+      c.beginPath(); c.moveTo(lx + 5, y + 5); c.lineTo(lx + 11, y + 11); c.stroke()
+      this.rond(lx, y, 7, undefined, k.encre, 2.5)
+    } else if (g === 'web') {
+      this.rond(x, y, 12, k.fond, k.encre, 2)
+      for (let i = 0; i < 3; i++) { const r = Math.abs(Math.cos(s * 0.9 + i * Math.PI / 3)) * 12; c.beginPath(); c.ellipse(x, y, r, 12, 0, 0, 7); c.strokeStyle = k.bord; c.lineWidth = 1.25; c.stroke() }
+      c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x + 12, y); c.stroke()
+    } else if (g === 'lancer') {
+      this.cadre(x - 26, y - 13, 52, 26, 5, k.gris, k.bord)
+      this.roue(x - 11, y, 9, s * 1.8); this.roue(x + 8, y, 7, -s * 2.3 + 0.3)
+      this.rond(x + 21, y - 7, 2.5, vif && Math.sin(s * 6) > 0 ? k.accent : k.bord)
+    } else if (g === 'confier') this.caisse(x, y, 20)
+  }
+  private roue(x: number, y: number, r: number, a: number) {
+    const { c, k } = this
+    c.strokeStyle = k.encre; c.lineWidth = 3
+    for (let i = 0; i < 4; i++) { const b = a + i * Math.PI / 4; c.beginPath(); c.moveTo(x - Math.cos(b) * r, y - Math.sin(b) * r); c.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); c.stroke() }
+    this.rond(x, y, r * 0.68, k.encre); this.rond(x, y, r * 0.26, k.gris)
+  }
   /** Un colis : une petite carte, comme les tâches du site. */
   private caisse(x: number, y: number, l: number) {
     this.cadre(x - l / 2, y - l / 2 + 1.5, l, l, l * 0.24, this.k.trait)
