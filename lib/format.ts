@@ -22,3 +22,12 @@ export function lireFiche(texte: string): { champs: Record<string, unknown>; cor
   }
   return { champs, corps: m[2].trim() }
 }
+
+const Personne = z.object({ login: z.string().refine(estLogin), id: z.number().int().positive() })
+export const Equipe = z.object({
+  version: z.literal(1), nom: z.string().min(1).max(60),
+  code: z.string().refine(estDepot).nullable(), branche: z.string().regex(/^[\w][\w./-]{0,100}$/).default('main'),
+  createur: z.number().int(), ferme: z.boolean().default(false),
+  membres: z.array(Personne).max(MAX_MEMBRES),
+})
+export type Equipe = z.infer<typeof Equipe>
