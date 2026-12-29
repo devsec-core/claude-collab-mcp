@@ -249,7 +249,7 @@ npm run build    # production build
 npm run paquet   # packages the installer into site/
 ```
 
-Each push is tested on Linux and Windows, and on macOS in a separate run.
+Each push is tested on Linux and Windows, and on macOS once a week.
 
 | Folder | Content |
 |---|---|

@@ -1,9 +1,9 @@
-# Apart from the other systems: GitHub often has no macOS machine free, which is not a failure of the code.
+# Once a week and on demand: GitHub does not always have a macOS machine free for each push.
 name: Tests on macOS
 on:
-  push:
-    branches: [main]
-  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
