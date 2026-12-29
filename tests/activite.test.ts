@@ -40,3 +40,10 @@ test('sans nouvelle, un Claude n’est plus montré au travail', () => {
   assert.equal(claudeActif(s, 11 * 60_000), false)
   assert.equal(claudeActif(appliquer(s, { evenement: 'pause', session: 's' }, 2000), 2001), false)
 })
+test('le suivi se relit et reste léger', () => {
+  const es = Array.from({ length: 200 }, (_, i): Evenement => ({ evenement: 'outil', agent: `agent-${i}`, type: 'é'.repeat(60), outil: 'Edit', dossier: '/p', fichier: `/p/${'d'.repeat(150)}${i}` }))
+  const s = jouer(es), corps = JSON.stringify(s)
+  assert.ok(lireSuivi(corps)!.agents.length > 60)
+  assert.ok(corps.length < 200_000)
+  assert.equal(lireSuivi('{"sessions":{}}'), null)
+})
