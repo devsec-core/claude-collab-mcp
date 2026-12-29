@@ -58,6 +58,8 @@ export async function git(dossier: string | null, args: string[], entree?: strin
   const reglages = {
     'core.hooksPath': join(base(), 'aucun-declencheur'), 'core.symlinks': 'false', 'core.autocrlf': 'false', 'core.fsmonitor': 'false',
     'core.longpaths': 'true', 'core.quotePath': 'false', 'commit.gpgSign': 'false', 'gc.autoDetach': 'false', 'protocol.ext.allow': 'never', 'submodule.recurse': 'false',
+    // Les fichiers autorisés sont listés par « proteger », dans coffre.ts.
+    'core.sparseCheckout': 'true', 'core.sparseCheckoutCone': 'false', 'sparse.expectFilesOutsideOfPatterns': 'true',
   }
   return lancer('git', [
     ...(dossier ? ['-C', dossier] : []), ...Object.entries(reglages).flatMap(([c, v]) => ['-c', `${c}=${v}`]),
