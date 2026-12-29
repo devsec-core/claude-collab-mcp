@@ -49,3 +49,8 @@ test('une équipe a dix personnes au plus', () => {
   const e = (n: number) => ({ version: 1, nom: 'x', code: null, createur: 1, membres: Array.from({ length: n }, (_, i) => ({ id: i + 1, login: `p${i}` })) })
   assert.ok(Equipe.safeParse(e(10)).success); assert.ok(!Equipe.safeParse(e(11)).success)
 })
+test('l’état d’une tâche suit sa réservation et son travail à relire', () => {
+  const t = versTaches([fiche(1), fiche(2, { pris: 'a' }), fiche(3, { pris: 'a' }), fiche(4, { etat: 'finie' }), fiche(5, { etat: 'abandonnee' }), fiche(6)],
+    [pull(3), pull(6, { head: { ref: 'tache/6', sha: 'z', repo: { full_name: 'intrus/r' } } })], 'o/r')
+  assert.deepEqual(t.map((x) => x.etat), ['a-faire', 'en-cours', 'a-valider', 'termine', 'a-faire'])
+})
