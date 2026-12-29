@@ -11,7 +11,7 @@ const noms: Record<Vue, string> = { discussion: 'Discussion', taches: 'Tâches',
 
 const icones: Partial<Record<Vue, string>> = {
   discussion: 'M3 4h12v8.5H8.5L5.5 15v-2.5H3z', taches: 'M2.75 5l1.4 1.4L6.6 4M9.5 5.25h5.75M2.75 12l1.4 1.4L6.6 11M9.5 12.25h5.75',
-  documents: 'M4.75 2.5h5.5l3 3v10h-8.5zM10.25 2.5v3h3', graphe: 'M2.5 15.25v-6l4 2.5v-2.5l4 2.5V3h5v12.25z', claude: 'M2.5 3.5h13v11h-13zM5.5 7l2 2-2 2M9.5 11h3',
+  documents: 'M4.75 2.5h5.5l3 3v10h-8.5zM10.25 2.5v3h3', graphe: 'M7 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M2 13.75a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 13.75a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8.1 5.8L4.9 11.95M9.9 5.8l3.2 6.15M6 13.75h6', claude: 'M2.5 3.5h13v11h-13zM5.5 7l2 2-2 2M9.5 11h3',
 }
 
 /** `attente` : tâches à décider. `total` : tout ce qui attend la personne, écrit dans l'onglet du navigateur. */
