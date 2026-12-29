@@ -21,3 +21,10 @@ export async function lirePulls(depot: string | null, neuf = false): Promise<Pul
 }
 export const lireFichiers = (depot: string, pull: number) =>
   ghListe<{ filename: string; additions: number; deletions: number }>(`repos/${depot}/pulls/${pull}/files`)
+
+/** Prépare la branche d'une tâche. Si elle existe déjà, le travail y reprend. */
+export async function preparerBranche(depot: string, branche: string, n: number) {
+  const { object } = await gh<{ object: { sha: string } }>(`repos/${depot}/git/ref/heads/${branche}`)
+  await gh(`repos/${depot}/git/refs`, 'POST', { ref: `refs/heads/tache/${n}`, sha: object.sha })
+    .catch((e) => { if (!(e instanceof ErreurGitHub && e.status === 422)) throw e })
+}
