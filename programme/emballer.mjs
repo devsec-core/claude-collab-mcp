@@ -4,6 +4,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, re
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { VERSION } from '../lib/config.ts'
+import { licences } from './licences.mjs'
 
 const racine = join(import.meta.dirname, '..'), next = join(racine, '.next'), sortie = join(next, 'paquet'), p = join(sortie, 'package')
 if (!existsSync(join(next, 'standalone', 'server.js'))) throw new Error('Lancez « npm run build » avant.')
@@ -31,7 +32,9 @@ const parcourir = (d) => { for (const f of readdirSync(d)) {
 parcourir(join(p, 'site'))
 for (const f of ['installer.mjs', 'commun.mjs', 'mcp.mjs', 'brancher.mjs']) cpSync(join(import.meta.dirname, f), join(p, f))
 cpSync(join(racine, 'lib', 'declencheurs.json'), join(p, 'declencheurs.json'))
-writeFileSync(join(p, 'package.json'), JSON.stringify({ name: 'claude-collab-mcp', version: VERSION, type: 'module', bin: { 'claude-collab-mcp': 'installer.mjs' }, engines: { node: '>=22' } }, null, 2))
+cpSync(join(racine, 'LICENSE'), join(p, 'LICENSE'))
+writeFileSync(join(p, 'THIRD-PARTY-LICENSES.txt'), licences(racine))
+writeFileSync(join(p, 'package.json'), JSON.stringify({ name: 'claude-collab-mcp', version: VERSION, license: 'SEE LICENSE IN LICENSE', type: 'module', bin: { 'claude-collab-mcp': 'installer.mjs' }, engines: { node: '>=22' } }, null, 2))
 const site = join(racine, 'site')
 for (const f of readdirSync(site)) if (f.endsWith('.tgz')) rmSync(join(site, f))
 const nom = `claude-collab-mcp-${VERSION}.tgz`
