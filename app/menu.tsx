@@ -31,7 +31,7 @@ export function Menu({ moi, depot, vue, ordinateur }: { moi: Personne; depot: st
       <div>
         <a href={`https://github.com/${depot ?? moi.login}`} target="_blank" rel="noreferrer" onClick={fermer}><span>Ouvrir sur GitHub<small>{depot ?? moi.login}</small></span></a>
         <Link href="/equipe" aria-current={ici('equipe')} onClick={fermer}>Équipe</Link>
-        {ordinateur && <Link href="/telephone" aria-current={ici('telephone')} onClick={fermer}>Ouvrir sur mon téléphone</Link>}
+        {ordinateur && <Link href="/telephone" aria-current={ici('telephone')} onClick={fermer}>Ouvrir sur téléphone</Link>}
         <Link href="/guide?tout" onClick={fermer}>Guide</Link>
         <Theme />
       </div>

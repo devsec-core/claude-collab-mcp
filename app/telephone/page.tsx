@@ -17,7 +17,7 @@ export default async function Telephone() {
     <div className="cadre">
       <Entete {...entete} vue="telephone" />
       <main className="page">
-        <h1>Ouvrir sur mon téléphone</h1>
+        <h1>Ouvrir sur téléphone</h1>
         {!ordinateur ? <p>Les téléphones autorisés se gèrent depuis l’ordinateur.</p> : <>
           <p>Votre téléphone affiche ce site directement depuis cet ordinateur. L’ordinateur doit rester allumé, et les deux doivent être sur le même Wi-Fi.</p>
           {deplace && <p role="status" className="avis">L’ordinateur a changé de réseau ou d’adresse : l’accès est fermé. Affichez un nouveau code pour relier de nouveau vos téléphones.</p>}

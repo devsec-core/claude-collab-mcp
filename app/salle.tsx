@@ -265,7 +265,7 @@ function AFaire({ suspens, decisions, voir }: { suspens: ReturnType<typeof enSus
   ]
   if (!l.length) return null
   return (
-    <section className="a-faire" aria-label="À faire par vous">
+    <section className="attentes" aria-label="À faire par vous">
       <div><h2>À faire par vous <span>{l.length}</span></h2>
         {l.length > 1 && <button className="lien" aria-expanded={tout} onClick={() => setTout(!tout)}>{tout ? 'Réduire' : l.length > 2 ? `Voir les ${l.length - 1} autres` : 'Voir l’autre'}</button>}</div>
       <ul>{(tout ? l : l.slice(0, 1)).map((x) => <li key={x.cle}><span>{x.titre}</span>{x.geste}</li>)}</ul>
