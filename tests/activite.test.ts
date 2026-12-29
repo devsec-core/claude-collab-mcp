@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { appliquer, cheminDansProjet, claudeActif, lireSuivi, vide, type Evenement } from '../lib/activite.ts'
+import { construire, gesteDe, journal } from '../lib/graphe.ts'
+
+const jouer = (es: Evenement[], t = 1000) => es.reduce((s, e, i) => appliquer(s, { session: 's', ...e }, t + i), vide())
+const gens = [{ id: 1, login: 'a' }, { id: 2, login: 'b' }]
+
+test('un agent lancé reçoit son nom et son parent, puis rend son travail', () => {
+  let s = jouer([
+    { evenement: 'debut', agent: '${agent_id}' },
+    { evenement: 'delegue', type_demande: 'Explore', description: 'Chercher les pages' },
+    { evenement: 'agent', agent: 'x1', type: 'Explore' },
+    { evenement: 'delegue', agent: 'x1', type: 'Explore', type_demande: 'Plan', description: 'Prévoir' },
+    { evenement: 'agent', agent: 'x2', type: 'Plan' },
+  ])
+  assert.deepEqual(s.agents.map((a) => [a.id, a.nom, a.parent, a.actif]), [['x1', 'Chercher les pages', null, true], ['x2', 'Prévoir', 'x1', true]])
+  const g = construire({ nom: 'Projet', code: 'o/p' }, gens, [], { a: s }, 1010)
+  assert.ok(g.liens.some((l) => l.a === 'agent:1:x1' && l.b === 'agent:1:x2'))
+  s = appliquer(s, { evenement: 'agent_fini', session: 's', agent: 'x2' }, 1020)
+  assert.equal(s.agents[1].actif, false)
+  assert.equal(journal(gens, { a: s })[0].vers, 'agent:1:x1')
+})
