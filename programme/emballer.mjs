@@ -42,6 +42,6 @@ const nom = `claude-collab-mcp-${VERSION}.tgz`
 const t = spawnSync('tar', ['-czf', nom, 'package'], { cwd: sortie, stdio: 'inherit' })
 if (t.status) process.exit(1)
 cpSync(join(sortie, nom), join(site, nom))
-const page = join(site, 'index.html')
-writeFileSync(page, readFileSync(page, 'utf8').replace(/claude-collab-mcp-\d+\.\d+\.\d+\.tgz/g, nom))
+for (const page of [join(site, 'index.html'), join(site, 'en', 'index.html'), join(racine, 'README.md')])
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/claude-collab-mcp-\d+\.\d+\.\d+\.tgz/g, nom))
 console.log(`${nom} : ${(statSync(join(site, nom)).size / 1e6).toFixed(1)} Mo`)
