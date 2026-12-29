@@ -28,3 +28,9 @@ export async function preparerBranche(depot: string, branche: string, n: number)
   await gh(`repos/${depot}/git/refs`, 'POST', { ref: `refs/heads/tache/${n}`, sha: object.sha })
     .catch((e) => { if (!(e instanceof ErreurGitHub && e.status === 422)) throw e })
 }
+/** `sha` : GitHub refuse la fusion si le travail a changé depuis la relecture. */
+export async function fusionner(depot: string, pull: number, sha: string, n: number) {
+  await gh(`repos/${depot}/pulls/${pull}/merge`, 'PUT', { sha, merge_method: 'squash' })
+  vus().delete(depot)
+  await gh(`repos/${depot}/git/refs/heads/tache/${n}`, 'DELETE').catch(() => {}) // déjà supprimée par GitHub
+}
