@@ -1,6 +1,6 @@
 import { ecrire, lire, memoire, Refus, type Contenu } from './coffre.ts'
 import type { Personne } from './config.ts'
-import { lirePulls } from './depot.ts'
+import { erreurPulls, lirePulls } from './depot.ts'
 import { accordDe, ecrireAccord, lireMessages, type Commentaire, type Directive } from './discussion.ts'
 import { nouvelId, texteCommentaire, texteTache } from './format.ts'
 import { ecrireDirective, versTaches, type Fiche, type Tache } from './taches.ts'
@@ -28,7 +28,7 @@ export async function lireEtat() {
   const taches = versTaches(c.taches, await lirePulls(c.equipe.code), c.equipe.code, c.equipe.branche)
   const m = memoire()
   const pulls = taches.map((t) => t.pull && `${t.pull.number}${t.pull.head.sha}${t.pull.draft}`).join()
-  return { version: `${m.version}|${pulls}`, messages: lireMessages(c.discussion, c.equipe.membres), taches, equipe: c.equipe, synchro: { erreur: m.erreur } }
+  return { version: `${m.version}|${pulls}`, messages: lireMessages(c.discussion, c.equipe.membres), taches, equipe: c.equipe, synchro: { erreur: m.erreur ?? erreurPulls(c.equipe.code) } }
 }
 
 export function publier(moi: Personne, body: string) {

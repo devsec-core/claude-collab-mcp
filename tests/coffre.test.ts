@@ -72,6 +72,13 @@ test('hors ligne on lit sans pouvoir réserver, et rien n’est perdu ni à moit
   const docs = readdirSync(join(m.coffre('alice'), 'documents')).filter((f) => f.startsWith('regles'))
   assert.deepEqual(docs.map((f) => readFileSync(join(m.coffre('alice'), 'documents', f), 'utf8').trim()).sort(), ['Version de alice', 'Version de bob'])
 })
+test('si GitHub ne répond pas, le site prévient que les travaux à valider peuvent manquer', async () => {
+  const m = monde(), alice = m.pc('alice')
+  ok(await alice('creer', 'Solo', 'nouveau', 'seul'))
+  assert.equal(ok(await alice('etat')), null)
+  writeFileSync(join(m.D, 'coupure-alice'), '')
+  assert.match(ok(await alice('etat')), /travaux à valider.*injoignable/)
+})
 test('le dossier d’une autre équipe reste inaccessible et equipe.json ne se modifie pas à la main', async () => {
   const m = monde(), alice = m.pc('alice')
   ok(await alice('creer', 'Solo', '', 'seul'))

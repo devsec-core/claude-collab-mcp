@@ -1,8 +1,9 @@
 import { ErreurGitHub, gh, ghListe } from './commandes.ts'
+import { expliquerErreur } from './erreurs.ts'
 import type { Pull } from './taches.ts'
 
 // Travaux à relire du dépôt du code, gardés un moment pour ménager GitHub.
-type Vu = { t: number; pulls: Pull[]; enCours?: Promise<Pull[]> }
+type Vu = { t: number; pulls: Pull[]; enCours?: Promise<Pull[]>; erreur?: string }
 const g = globalThis as { __pulls?: Map<string, Vu> }
 const vus = () => (g.__pulls ??= new Map())
 
@@ -12,12 +13,18 @@ export async function lirePulls(depot: string | null, neuf = false): Promise<Pul
   vus().set(depot, v)
   if (!neuf && Date.now() - v.t < 15_000) return v.pulls
   const p = neuf || !v.enCours ? ghListe<Pull>(`repos/${depot}/pulls?state=open`)
-    .then((l) => { v.pulls = l; return l }).finally(() => { v.t = Date.now(); v.enCours = undefined }) : v.enCours
+    .then((l) => { v.pulls = l; v.erreur = undefined; return l }, (e) => { v.erreur = expliquerErreur(e); throw e })
+   .finally(() => { v.t = Date.now(); v.enCours = undefined }) : v.enCours
   if (neuf) return p
   v.enCours = p
   // La page n'attend GitHub que la première fois. En cas de coupure, on garde la dernière liste.
   if (v.t) { p.catch(() => {}); return v.pulls }
   return p.catch(() => v.pulls)
+}
+/** Sans cette liste, l'état des tâches peut être en retard : il faut le dire. */
+export const erreurPulls = (depot: string | null) => {
+  const e = depot && vus().get(depot)?.erreur
+  return e ? `Les travaux à valider ne sont peut-être pas à jour. ${e}` : null
 }
 export const lireFichiers = (depot: string, pull: number) =>
   ghListe<{ filename: string; additions: number; deletions: number }>(`repos/${depot}/pulls/${pull}/files`)

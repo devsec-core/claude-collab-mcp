@@ -10,11 +10,11 @@ import { Photo } from '../../photo.tsx'
 import { Retour } from '../../retour.tsx'
 
 const noms = { 'a-faire': 'À faire', 'en-cours': 'En cours', 'a-valider': 'À valider', termine: 'Terminé' }
-const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Paris' })
+const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
 
 export default async function Page({ params }: { params: Promise<{ numero: string }> }) {
   const n = lireNumero((await params).numero)
-  const { moi: personne, equipe, taches, attente, seul } = await ouvrirPage()
+  const { moi: personne, equipe, taches, attente, seul, synchro } = await ouvrirPage()
   const t = taches.find((x) => x.numero === n)
   if (!n || !t) notFound()
   const messages = (await lire()).echanges[n] ?? []
@@ -26,6 +26,7 @@ export default async function Page({ params }: { params: Promise<{ numero: strin
       <Entete moi={personne} depot={equipe.code} vue="taches" attente={attente} />
       <main className="page">
         <Retour />
+        {synchro.erreur && <p role="status" className="avis">{synchro.erreur}</p>}
         <h1>{t.titre}</h1>
         <p className="resume">{noms[t.etat]}, {t.responsable ? `confiée à ${t.responsable}` : 'sans responsable'}. Tâche {n}.</p>
         {details
@@ -53,6 +54,7 @@ export default async function Page({ params }: { params: Promise<{ numero: strin
           <section className="validation">
             <h2>Travail à valider</h2>
             <div className="texte">{t.pull.body || 'Aucune explication fournie.'}</div>
+            {!fichiers && <p className="avis">La liste des fichiers modifiés n’a pas pu être lue.</p>}
             {fichiers && <details>
               <summary>Fichiers modifiés ({fichiers.length})</summary>
               <ul>{fichiers.map((f) => <li key={f.filename}>{f.filename} <span>+{f.additions} −{f.deletions}</span></li>)}</ul>

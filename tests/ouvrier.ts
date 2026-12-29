@@ -18,6 +18,7 @@ const gestes: Record<string, () => Promise<unknown>> = {
   accepter: async () => accepter(await quiSuisJe(), Number(a[0]), [{ position: 1, responsable: 'alice' }]),
   proposer: async () => { const { ecrireReponse } = await import('../lib/discussion.ts'); return (await publier(await quiSuisJe(), ecrireReponse({ message: 'x', question: null, directives: [d('p')] }))).id },
   lire: async () => { await (await import('../lib/coffre.ts')).synchroniser(); const c = await lire(); return { taches: c.taches, equipe: c.equipe, textes: (await lireSalon()).map((m) => (m.genre === 'humain' ? m.texte : m.genre)), documents: c.documents, erreur: (await import('../lib/coffre.ts')).memoire().erreur } },
+  etat: async () => (await (await import('../lib/salon.ts')).lireEtat()).synchro.erreur,
   noter: async () => { noter(await quiSuisJe(), { evenement: 'projet', description: a[0] }); await new Promise((r) => setTimeout(r, 2500)) },
   suivis: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return Object.entries(await lireSuivis(await quiSuisJe(), (await lire()).equipe)).map(([l, s]) => [l, s.action]) },
 }
