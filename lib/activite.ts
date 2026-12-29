@@ -109,3 +109,16 @@ export function appliquer(avant: Suivi, e: Evenement, t: number): Suivi {
 export const agentActif = (a: Agent, t: number) => a.actif && t - a.t < 20 * MIN
 export const claudeActif = (s: Suivi, t: number) =>
   Object.values(s.sessions).some((x) => x.actif && t - x.t < 10 * MIN) || (t - s.t < MIN && s.action !== 'A terminé sa réponse')
+
+const Nul = z.string().max(400).nullable(), T = z.number(), Texte = z.string().max(400)
+const Forme = z.object({
+  sessions: z.record(z.string().max(80), z.object({ actif: z.boolean(), t: T })), action: Texte, t: T,
+  agents: z.array(z.object({ id: Texte, session: Texte, type: Texte, nom: Texte, parent: Nul, actif: z.boolean(), action: Texte, debut: T, t: T })).max(2000),
+  delegues: z.array(z.object({ session: Texte, parent: Nul, type: Texte, nom: Texte, t: T })).max(500),
+  fichiers: z.array(z.object({ chemin: Texte, par: Nul, t: T })).max(100),
+  faits: z.array(z.object({ t: T, genre: z.enum(['delegue', 'fini', 'fichier', 'projet']), de: Nul, vers: Nul, texte: Texte })).max(100),
+})
+/** Relit l'activité reçue d'un autre ordinateur, ou null si elle n'a pas la forme attendue. */
+export function lireSuivi(texte: string): Suivi | null {
+  try { return Forme.parse(JSON.parse(texte)) } catch { return null }
+}
