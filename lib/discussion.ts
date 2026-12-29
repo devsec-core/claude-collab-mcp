@@ -31,11 +31,11 @@ export type Accord = z.infer<typeof Accord>
 export type Commentaire = { id: number; body: string; created_at: string; user: { id: number; login: string } | null }
 type Base = { id: number; date: string; auteur: string }
 export type Message =
-  | Base & { genre: 'humain'; texte: string }
+  | Base & { genre: 'humain'; texte: string; question?: number }
   | Base & { genre: 'gerant'; reponse: Reponse }
   | Base & { genre: 'accord'; accord: Accord }
 
-const MARQUE = /<!-- collab:(gerant|accord):([A-Za-z0-9_-]+) -->\s*$/
+const MARQUE = /<!-- collab:(gerant|accord|reponse):([A-Za-z0-9_-]+) -->\s*$/
 const cacher = (genre: string, v: unknown) => `<!-- collab:${genre}:${Buffer.from(JSON.stringify(v)).toString('base64url')} -->`
 
 /** Texte lisible dans le dossier, suivi des données exactes pour le site. */
@@ -51,6 +51,8 @@ export function ecrireAccord(a: Accord) {
   const texte = `Tâches créées : ${a.taches.map((t) => `#${t.numero}`).join(', ')}`
   return `${texte}\n\n${cacher('accord', a)}`
 }
+/** Réponse d'une personne à une question précise : le lien reste, même si d'autres messages arrivent entre-temps. */
+export const ecrireChoix = (texte: string, question: number) => `${texte}\n\n${cacher('reponse', { question })}`
 /** Empêche un message écrit à la main de se faire passer pour le gérant. */
 export const nettoyer = (t: string) => t.replaceAll('<!-- collab:', '<!-- ').trim()
 
@@ -63,12 +65,34 @@ export function lireMessages(cs: Commentaire[], personnes: Personne[]): Message[
     if (!m) return [{ ...base, genre: 'humain', texte: c.body }]
     try {
       const v: unknown = JSON.parse(Buffer.from(m[2], 'base64url').toString())
+      if (m[1] === 'reponse') return [{ ...base, genre: 'humain', texte: c.body.slice(0, m.index).trim(), question: z.object({ question: z.number().int() }).parse(v).question }]
       return m[1] === 'gerant'
         ? [{ ...base, genre: 'gerant', reponse: Reponse.parse(v) }]
         : [{ ...base, genre: 'accord', accord: Accord.parse(v) }]
     } catch { return [] }
   })
 }
+
+/** Ce que devient une question. Un message sans rapport ne la ferme pas ; elle se ferme si le même Claude passe à la suite. */
+export function suiteDe(ms: Message[], id: number): { etat: 'ouverte' | 'passee' } | { etat: 'repondue'; texte: string } {
+  const i = ms.findIndex((m) => m.id === id), q = ms[i]
+  if (q?.genre !== 'gerant' || !q.reponse.question) return { etat: 'passee' }
+  const { choix } = q.reponse.question
+  for (const m of ms.slice(i + 1)) {
+    if (m.genre === 'humain' && (m.question === id || (!m.question && (!choix.length || choix.includes(m.texte))))) return { etat: 'repondue', texte: m.texte }
+    if (m.genre === 'gerant' && m.auteur === q.auteur) return { etat: 'passee' }
+  }
+  return { etat: 'ouverte' }
+}
+/** Questions et propositions des Claude auxquelles personne n'a encore répondu. */
+export const enSuspens = (ms: Message[]) => ms.flatMap((m, i): { id: number; quoi: 'question' | 'proposition'; titre: string }[] => {
+  if (m.genre !== 'gerant') return []
+  const { question, directives } = m.reponse
+  if (question && suiteDe(ms, m.id).etat === 'ouverte') return [{ id: m.id, quoi: 'question', titre: question.texte }]
+  if (directives.length && !accordDe(ms, m.id) && !ms.slice(i + 1).some((x) => x.genre === 'gerant' && x.auteur === m.auteur))
+    return [{ id: m.id, quoi: 'proposition', titre: directives.length > 1 ? `${directives.length} tâches proposées` : `Tâche proposée : ${directives[0].titre}` }]
+  return []
+})
 
 /** Le dernier message humain resté sans réponse, ou null. */
 export function enAttente(ms: Message[]) {
@@ -84,7 +108,10 @@ export const accordDe = (ms: Message[], proposition: number) =>
 export function versTexte(ms: Message[], gardes = 60) {
   return ms.slice(-gardes).flatMap((m) => {
     const tete = `[${m.date}] ${m.genre === 'gerant' ? `Claude de ${m.auteur}` : m.auteur}`
-    if (m.genre === 'humain') return `${tete} : ${m.texte}`
+    if (m.genre === 'humain') {
+      const q = ms.find((x) => x.id === m.question)
+      return `${tete}${q?.genre === 'gerant' && q.reponse.question ? ` répond à « ${q.reponse.question.texte} »` : ''} : ${m.texte}`
+    }
     if (m.genre === 'accord') return `${tete} a créé : ${m.accord.taches.map((t) => `#${t.numero} ${t.titre}`).join(' ; ')}`
     const { message, question, directives } = m.reponse
     return [`${tete} : ${message}`, question && `Question : ${question.texte} (${question.choix.join(' / ')})`,
