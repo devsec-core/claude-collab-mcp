@@ -34,3 +34,9 @@ test('un fichier hors du projet n’est jamais nommé', () => {
   assert.equal(s.fichiers.length, 0)
   assert.doesNotMatch(JSON.stringify(s), /notes/)
 })
+test('sans nouvelle, un Claude n’est plus montré au travail', () => {
+  const s = jouer([{ evenement: 'debut' }])
+  assert.equal(claudeActif(s, 2000), true)
+  assert.equal(claudeActif(s, 11 * 60_000), false)
+  assert.equal(claudeActif(appliquer(s, { evenement: 'pause', session: 's' }, 2000), 2001), false)
+})
