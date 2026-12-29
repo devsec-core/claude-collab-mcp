@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useCallback, useEffect, useId, useRef, useState, useTransition, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { NOM, type Personne } from '../lib/config.ts'
 import type { Accord, Directive, Message } from '../lib/discussion.ts'
 import type { Equipe } from '../lib/format.ts'
@@ -30,9 +30,12 @@ async function appeler(chemin: string, corps?: unknown): Promise<Retour> {
 
 const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const cible = () => (/^#m-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null)
 const PHRASE = `Lis la discussion de ${NOM} et réponds.`
 
-export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro; resume: Resume | null } }) {
+type Panneau = { numero: number; contenu: ReactNode }
+
+export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panneau | null; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro; resume: Resume | null } }) {
   const [messages, setMessages] = useState(initial.messages)
   const [taches, setTaches] = useState(initial.taches)
   const [equipe, setEquipe] = useState(initial.equipe)
@@ -47,6 +50,12 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
   const [nouveau, setNouveau] = useState(false)
   const fil = useRef<HTMLDivElement>(null)
   const saisie = useRef<HTMLTextAreaElement>(null)
+  const [loin, setLoin] = useState(false)
+  // Premier message que la personne n'a pas encore vu : la ligne « Nouveaux messages » se place au-dessus.
+  const [limite, setLimite] = useState<number | null>(initial.resume?.messages[0] ?? null)
+  const suivi = useRef({ ids: new Set(initial.messages.map((m) => m.id)), absent: false, attend: false, vue, haut: 0, dernier: initial.messages.at(-1)?.id })
+  const ouverte = useRef(false)
+  const routeur = useRouter()
   const enBas = useRef(true)
   const premiere = useRef(true)
   const version = useRef(initial.version)
@@ -57,11 +66,16 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
     if (r.synchro) setSynchro(r.synchro)
     if (!r.messages || !r.taches || !r.equipe) return
     version.current = r.version ?? ''
+    const s = suivi.current, neuf = r.messages.find((m) => !s.ids.has(m.id) && (m.genre === 'gerant' || (m.genre === 'humain' && m.auteur !== moi.login)))
+    if (neuf && !s.attend && (s.absent || !enBas.current || s.vue !== 'discussion')) { setLimite(neuf.id); s.attend = true }
+    s.ids = new Set(r.messages.map((m) => m.id))
+    s.absent = false
     setMessages(r.messages)
+    if (ouverte.current) routeur.refresh()
     setTaches(r.taches)
     setEquipe(r.equipe)
     setResume(r.resume ?? null)
-  }, [])
+  }, [moi.login, routeur])
 
   useEffect(() => {
     let occupe = false
@@ -71,20 +85,33 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
       await rafraichir()
       occupe = false
     }, 2500)
-    return () => clearInterval(t)
+    const cache = () => { if (document.hidden) suivi.current.absent = true }
+    document.addEventListener('visibilitychange', cache)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', cache) }
   }, [rafraichir])
 
   const dernierId = messages.at(-1)?.id
   useEffect(() => {
-    const f = fil.current
+    const f = fil.current, s = suivi.current, arrive = s.dernier !== dernierId
+    s.vue = vue
     if (!f || vue !== 'discussion') return
+    s.dernier = dernierId
     // Un lien de la recherche ou du résumé mène à un message précis.
-    const vise = premiere.current && /^#m-\d+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null
+    const vise = premiere.current ? cible() : null
     premiere.current = false
     if (vise) { enBas.current = false; vise.scrollIntoView({ block: 'center' }); return }
-    if (enBas.current) f.scrollTop = f.scrollHeight
-    else setNouveau(true)
+    if (enBas.current) { f.scrollTop = f.scrollHeight; s.attend = false; return }
+    if (arrive) setNouveau(true)
+    else f.scrollTop = s.haut
   }, [dernierId, vue])
+  useEffect(() => {
+    const aller = () => { const m = cible(); if (m) { enBas.current = false; m.scrollIntoView({ block: 'center' }) } }
+    addEventListener('hashchange', aller)
+    return () => removeEventListener('hashchange', aller)
+  }, [])
+
+  const visible = vue === 'taches' && panneau && params.get('tache') === String(panneau.numero) ? panneau : null
+  useEffect(() => { ouverte.current = !!visible }, [visible])
 
   const parole = messages.filter((m) => m.genre !== 'accord').at(-1)
   const sansReponse = parole?.genre === 'humain'
@@ -93,6 +120,8 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
     setEnvoi(true)
     setErreur('')
     enBas.current = true
+    setLimite(null)
+    suivi.current.attend = false
     const r = await appeler('/api/messages', { texte: contenu })
     setEnvoi(false)
     if (!r.message) { setErreur(r.erreur ?? 'Le message n’est pas parti. Réessayez.'); return false }
@@ -123,8 +152,11 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
           voir={(id) => { enBas.current = false; document.getElementById(`m-${id}`)?.scrollIntoView({ block: 'center' }) }} />}
         <div className="fil" ref={fil} tabIndex={0} role="log" aria-label="Discussion" onScroll={(e) => {
           const f = e.currentTarget
-          enBas.current = f.scrollHeight - f.scrollTop - f.clientHeight < 80
-          if (enBas.current) setNouveau(false)
+          const reste = f.scrollHeight - f.scrollTop - f.clientHeight
+          enBas.current = reste < 80
+          suivi.current.haut = f.scrollTop
+          setLoin(reste > 300)
+          if (enBas.current) { setNouveau(false); suivi.current.attend = false }
         }}>
           {messages.length === 0 && (
             <div className="accueil">
@@ -134,7 +166,7 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
           )}
           {messages.map((m, i) => {
             const j = jour.format(new Date(m.date))
-            const separateur = j !== dernierJour && <p className="jour">{j}</p>
+            const separateur = j !== dernierJour && <p className="jour"><span>{j}</span></p>
             dernierJour = j
             if (m.genre === 'accord') {
               return <div key={m.id}>{separateur}<p className="note">{m.auteur} a créé {m.accord.taches.length > 1 ? `${m.accord.taches.length} tâches` : 'une tâche'}</p></div>
@@ -146,6 +178,7 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
             return (
               <div key={m.id}>
                 {separateur}
+                {m.id === limite && <p className="jour neuf"><span>Nouveaux messages</span></p>}
                 <article id={`m-${m.id}`} className={!p ? 'message' : p.id === moi.id ? 'message humain moi' : 'message humain'}>
                     <p className="auteur">{p && <Photo id={p.id} />}<strong>{p?.login ?? `Claude de ${m.auteur}`}</strong> <time dateTime={m.date}>{heure.format(new Date(m.date))}</time></p>
                     {m.genre === 'humain' ? <p className="dit">{m.texte}</p> : (
@@ -175,7 +208,10 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
         </div>
 
         <form className="saisie" onSubmit={soumettre}>
-          {nouveau && <button type="button" className="nouveau" onClick={() => { const f = fil.current; if (f) f.scrollTop = f.scrollHeight }}>Voir les nouveaux messages</button>}
+          {(nouveau || loin) && <button type="button" className="nouveau" onClick={() => { const f = fil.current; if (f) f.scrollTop = f.scrollHeight }}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3v10M3.5 8.5L8 13l4.5-4.5" /></svg>
+            {nouveau ? 'Voir les nouveaux messages' : 'Revenir en bas'}
+          </button>}
           {erreur && <p role="alert" className="erreur">{erreur}</p>}
           <div>
             <textarea ref={saisie} value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={touche}
@@ -188,7 +224,7 @@ export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Me
       </main>
 
       {vue === 'graphe' && <Graphe projet={equipe} personnes={personnes} taches={taches} />}
-      {vue === 'taches' && <Taches taches={taches} decisions={decisions} personnes={personnes} objectif={params.get('objectif')} />}
+      {vue === 'taches' && <Taches taches={taches} decisions={decisions} personnes={personnes} objectif={params.get('objectif')} panneau={visible} />}
     </div>
   )
 }
@@ -319,18 +355,51 @@ function Proposition({ id, directives, personnes, accord, apres }: {
   )
 }
 
-const groupes: [Etat, string][] = [['a-valider', 'À valider'], ['en-cours', 'En cours'], ['a-faire', 'À faire'], ['termine', 'Terminé']]
+const colonnes: [Etat, string][] = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['a-valider', 'À valider'], ['termine', 'Terminé']]
+const RECENTES = 10
 
-function Taches({ taches: toutes, decisions, personnes, objectif }: { taches: Tache[]; decisions: Tache[]; personnes: Personne[]; objectif: string | null }) {
+function Taches({ taches: toutes, decisions, personnes, objectif, panneau }: { taches: Tache[]; decisions: Tache[]; personnes: Personne[]; objectif: string | null; panneau: Panneau | null }) {
   const objectifs = avancements(toutes), choisi = objectifs.find((o) => o.nom === objectif)
   const taches = choisi ? toutes.filter((t) => t.objectif === choisi.nom) : toutes
   const attendent = decisions.filter((t) => taches.includes(t))
-  const ligne = (t: Tache, note?: string) => {
-    const p = personnes.find((x) => x.login === t.responsable)
+  const [anciennes, setAnciennes] = useState(false)
+  const [demandee, setDemandee] = useState<number | null>(null)
+  const [attente, commencer] = useTransition()
+  const routeur = useRouter(), cote = useRef<HTMLElement>(null)
+  const adresse = (tache?: number) => `/?${new URLSearchParams({ vue: 'taches', ...(choisi && { objectif: choisi.nom }), ...(tache && { tache: String(tache) }) })}`
+  const numero = panneau?.numero
+
+  useEffect(() => {
+    if (!numero) return
+    cote.current?.scrollTo(0, 0)
+    cote.current?.querySelector('h2')?.focus({ preventScroll: true })
+  }, [numero])
+  function fermer() {
+    window.history.pushState(null, '', adresse())
+    document.getElementById(`t-${numero}`)?.focus()
+  }
+  const fermeture = useRef(fermer)
+  useEffect(() => { fermeture.current = fermer })
+  useEffect(() => {
+    if (!numero) return
+    // Sur toute la page : après un envoi, plus rien n'a le focus dans le panneau.
+    const clavier = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing && !document.querySelector('dialog[open], .theme[open]')) fermeture.current() }
+    addEventListener('keydown', clavier, true)
+    return () => removeEventListener('keydown', clavier, true)
+  }, [numero])
+  /** Sur grand écran, la tâche s'ouvre à côté de la liste ; sinon, dans sa page. */
+  function ouvrir(e: MouseEvent, n: number) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || !matchMedia('(min-width:1001px)').matches) return
+    e.preventDefault()
+    if (n === numero) return fermer()
+    setDemandee(n)
+    commencer(() => routeur.push(adresse(n), { scroll: false }))
+  }
+  const carte = (t: Tache) => {
+    const p = personnes.find((x) => x.login === t.responsable), note = attendent.includes(t) && (t.question ? 'Répondre à Claude' : 'Relire et valider')
     return (
       <li key={t.numero}>
-        <Link href={`/tache/${t.numero}`}>
-          <i className={`etat ${t.etat}`} aria-hidden="true">{t.etat === 'termine' && <Coche />}</i>
+        <Link id={`t-${t.numero}`} href={`/tache/${t.numero}`} prefetch={false} onClick={(e) => ouvrir(e, t.numero)} aria-current={t.numero === numero || undefined} aria-busy={(attente && demandee === t.numero) || undefined}>
           <span>{t.titre}</span>
           {note && <b>{note}</b>}
           <small>{p && <Photo id={p.id} taille={20} />}{t.responsable ?? 'Sans responsable'}</small>
@@ -338,36 +407,46 @@ function Taches({ taches: toutes, decisions, personnes, objectif }: { taches: Ta
       </li>
     )
   }
-  const reste = taches.filter((t) => !attendent.includes(t))
   return (
-    <main className="taches">
-      <div className="titre">
-        <h1>Tâches</h1>
-        <Link className="bouton secondaire" href="/nouvelle">Ajouter une tâche</Link>
-      </div>
-      {taches.length === 0 && <p className="rien">Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.</p>}
-      {objectifs.length > 0 && (
-        <section className="objectifs">
-          <h2>Objectifs</h2>
-          <ul>{objectifs.map((o) => (
-            <li key={o.nom}><Link href={o === choisi ? '/?vue=taches' : `/?vue=taches&objectif=${encodeURIComponent(o.nom)}`} scroll={false} aria-current={o === choisi || undefined}>
-              <span>{o.nom}</span><small>{o.finies === o.total ? (o.total > 1 ? `Atteint, ${o.total} tâches` : 'Atteint, une tâche') : `${o.finies} sur ${o.total} ${o.total > 1 ? 'tâches finies' : 'tâche finie'}`}</small>
-              <progress value={o.finies} max={o.total} aria-hidden="true" />
-            </Link></li>
-          ))}</ul>
-          {choisi && <Link className="tout" href="/?vue=taches" scroll={false}>Voir toutes les tâches</Link>}
-        </section>
+    <div className={panneau ? 'espace ouvert' : 'espace'}>
+      <main className="taches">
+        <div className="titre">
+          <h1>Tâches</h1>
+          <Link className="bouton secondaire" href="/nouvelle">Ajouter une tâche</Link>
+        </div>
+        {taches.length === 0 && <p className="rien">Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.</p>}
+        {attendent.length > 0 && <p className="attend"><strong>{attendent.length > 1 ? `${attendent.length} tâches vous attendent` : 'Une tâche vous attend'}</strong>
+          {attendent.slice(0, 3).map((t) => <Link key={t.numero} href={`/tache/${t.numero}`} prefetch={false} onClick={(e) => { if (t.numero !== numero) ouvrir(e, t.numero); else e.preventDefault() }}>{t.titre}</Link>)}</p>}
+        {objectifs.length > 0 && (
+          <section className="objectifs">
+            <h2>Objectifs</h2>
+            <ul>{objectifs.map((o) => (
+              <li key={o.nom}><Link href={o === choisi ? '/?vue=taches' : `/?vue=taches&objectif=${encodeURIComponent(o.nom)}`} scroll={false} aria-current={o === choisi || undefined}>
+                <span>{o.nom}</span><small>{o.finies === o.total ? (o.total > 1 ? `Atteint, ${o.total} tâches` : 'Atteint, une tâche') : `${o.finies} sur ${o.total} ${o.total > 1 ? 'tâches finies' : 'tâche finie'}`}</small>
+                <progress value={o.finies} max={o.total} aria-hidden="true" />
+              </Link></li>
+            ))}</ul>
+            {choisi && <Link className="tout" href="/?vue=taches" scroll={false}>Voir toutes les tâches</Link>}
+          </section>
+        )}
+        {taches.length > 0 && <div className="tableau">{colonnes.map(([etat, nom]) => {
+          const l = taches.filter((t) => t.etat === etat).sort((a, b) => Number(attendent.includes(b)) - Number(attendent.includes(a)) || (etat === 'termine' ? b.numero - a.numero : a.numero - b.numero))
+          const montrees = etat === 'termine' && !anciennes ? l.slice(0, RECENTES) : l
+          return (
+            <section key={etat} data-vide={!l.length || undefined}>
+              <h2><i className={`etat ${etat}`} aria-hidden="true">{etat === 'termine' && <Coche />}</i>{nom} <span>{l.length}</span></h2>
+              {l.length ? <ul>{montrees.map(carte)}</ul> : <p className="avis">Aucune tâche</p>}
+              {montrees.length < l.length && <button className="lien" onClick={() => setAnciennes(true)}>Voir les plus anciennes ({l.length - montrees.length})</button>}
+            </section>
+          )
+        })}</div>}
+      </main>
+      {panneau && (
+        <aside ref={cote} className="page panneau" aria-label="Tâche ouverte">
+          <div className="haut"><Link href={`/tache/${panneau.numero}`}>Ouvrir en grand</Link><button className="lien" onClick={fermer}>Fermer</button></div>
+          {panneau.contenu}
+        </aside>
       )}
-      {attendent.length > 0 && (
-        <section className="decisions">
-          <h2>En attente de vous <span>{attendent.length}</span></h2>
-          <ul>{attendent.map((t) => ligne(t, t.question ? 'Répondre à Claude' : 'Relire et valider'))}</ul>
-        </section>
-      )}
-      {groupes.map(([etat, nom]) => {
-        const l = reste.filter((t) => t.etat === etat)
-        return l.length > 0 && <section key={etat}><h2>{nom} <span>{l.length}</span></h2><ul>{l.map((t) => ligne(t))}</ul></section>
-      })}
-    </main>
+    </div>
   )
 }
