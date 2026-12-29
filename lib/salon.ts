@@ -37,3 +37,28 @@ export function publier(moi: Personne, body: string) {
     return { valeur: lireMessages([m], c.equipe.membres)[0], fichiers: { [`discussion/${m.id}.md`]: texteCommentaire(m) } }
   })
 }
+
+export type Choix = { position: number; responsable: string }
+/** Crée les tâches choisies en une seule opération : toutes, ou aucune. */
+function preparer(c: Contenu, directives: Directive[], choix: Choix[]) {
+  const numeros = new Map<number, number>(), fichiers: Record<string, string> = {}
+  let n = Math.max(0, ...c.taches.map((t) => t.numero))
+  for (const [i, d] of directives.entries()) {
+    const ch = choix.find((x) => x.position === i + 1)
+    if (!ch) continue
+    verifier(c, ch.responsable)
+    const avant = [...d.apresTaches, ...d.apresDirectives.flatMap((p) => numeros.get(p) ?? [])]
+    numeros.set(i + 1, ++n)
+    fichiers[cheminTache(n)] = texteTache({
+      numero: n, titre: d.titre.slice(0, 200), responsable: ch.responsable, pris: null, etat: 'ouverte', question: false,
+      texte: ecrireDirective({ ...d, depend: avant.length ? avant.map((x) => `#${x}`).join(', ') : 'rien' }),
+    })
+  }
+  const taches = [...numeros].map(([p, numero]) => ({ numero, titre: directives[p - 1].titre }))
+  if (!taches.length) throw new Refus('Gardez au moins une tâche.')
+  return { taches, fichiers }
+}
+export const creerTaches = (directives: Directive[]) => ecrire('Crée des tâches', (c) => {
+  const { taches, fichiers } = preparer(c, directives, directives.map((d, i) => ({ position: i + 1, responsable: d.responsable })))
+  return { valeur: taches, fichiers }
+})
