@@ -13,12 +13,24 @@ const gestes: Record<string, () => Promise<unknown>> = {
   rejoindre: async () => { const moi = await quiSuisJe(), p = await mesProjets(moi); return rejoindre(moi, a[0] ?? p.invitations[0].depot, a[0] ? undefined : p.invitations[0].id) },
   quitter: async () => quitter(await quiSuisJe()),
   taches: async () => creerTaches(a[0].split(',').map(d)),
-  prendre: async () => { const moi = await quiSuisJe(); return (await changerTache(Number(a[0]), 'Prend', (t) => { if (t.etat !== 'a-faire') throw new Refus('prise'); return { pris: moi.login } })).numero },
+  prendre: async () => { const moi = await quiSuisJe(); return (await changerTache(Number(a[0]), `Prend la tâche ${a[0]}`, (t) => { if (t.etat !== 'a-faire') throw new Refus('prise'); return { pris: moi.login } })).numero },
   publier: async () => { const moi = await quiSuisJe(); for (const t of a[0].split(',')) await publier(moi, t) },
   accepter: async () => accepter(await quiSuisJe(), Number(a[0]), [{ position: 1, responsable: 'alice' }]),
   proposer: async () => { const { ecrireReponse } = await import('../lib/discussion.ts'); return (await publier(await quiSuisJe(), ecrireReponse({ message: 'x', question: null, directives: [d('p')] }))).id },
   lire: async () => { await (await import('../lib/coffre.ts')).synchroniser(); const c = await lire(); return { taches: c.taches, equipe: c.equipe, textes: (await lireSalon()).map((m) => (m.genre === 'humain' ? m.texte : m.genre)), documents: c.documents, erreur: (await import('../lib/coffre.ts')).memoire().erreur } },
   etat: async () => (await (await import('../lib/salon.ts')).lireEtat()).synchro.erreur,
+  terminer: async () => (await changerTache(Number(a[0]), `Termine la tâche ${a[0]}`, () => ({ etat: 'finie', pris: null }))).etat,
+  objectif: async () => { const { changerObjectif } = await import('../lib/salon.ts'); await changerObjectif(Number(a[0]), a[1]); return (await lire()).taches.map((t) => t.objectif) },
+  document: async () => { const { ecrireDocument } = await import('../lib/salon.ts'); await ecrireDocument(a[0], a[1], a[2] || null) },
+  empreinte: async () => { const { empreinte } = await import('../lib/salon.ts'); await (await import('../lib/coffre.ts')).synchroniser(); return empreinte((await lire()).documents.find((d) => d.nom === a[0])!.texte) },
+  historique: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return (await (await import('../lib/historique.ts')).lireHistorique(Number(a[0])))!.map((h) => h.texte) },
+  visiter: async () => {
+    const v = await import('../lib/visite.ts'), moi = await quiSuisJe()
+    await (await import('../lib/coffre.ts')).synchroniser(); await v.visiter(Date.now() + Number(a[0]) * 60_000)
+    const r = (await v.avecResume(moi, { version: '1', messages: await lireSalon() })).resume
+    if (a[1] === 'fermer') v.fermerResume()
+    return r && { finies: r.finies, messages: r.messages.length }
+  },
   noter: async () => { noter(await quiSuisJe(), { evenement: 'projet', description: a[0] }); await new Promise((r) => setTimeout(r, 2500)) },
   suivis: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return Object.entries(await lireSuivis(await quiSuisJe(), (await lire()).equipe)).map(([l, s]) => [l, s.action]) },
 }
