@@ -62,3 +62,11 @@ export const creerTaches = (directives: Directive[]) => ecrire('Crée des tâche
   const { taches, fichiers } = preparer(c, directives, directives.map((d, i) => ({ position: i + 1, responsable: d.responsable })))
   return { valeur: taches, fichiers }
 })
+export const accepter = (moi: Personne, proposition: number, choix: Choix[]) => ecrire('Accepte des tâches', (c) => {
+  const messages = lireMessages(c.discussion, c.equipe.membres), source = messages.find((m) => m.id === proposition)
+  if (source?.genre !== 'gerant') throw new Refus('Cette proposition n’existe plus.')
+  if (accordDe(messages, proposition)) throw new Refus('Ces tâches ont déjà été créées.')
+  const { taches, fichiers } = preparer(c, source.reponse.directives, choix)
+  const m = commentaire(c.discussion, moi, ecrireAccord({ proposition, etat: 'fait', taches }))
+  return { valeur: taches, fichiers: { ...fichiers, [`discussion/${m.id}.md`]: texteCommentaire(m) } }
+})
