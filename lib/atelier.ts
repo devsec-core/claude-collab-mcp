@@ -31,6 +31,11 @@ export const allee = (r: number) => PREMIER + ALLEE + r * RANG
 export const CHEF: Lieu = { x: MARGE + POSTE / 2, y: 40 }
 export const CIRCUIT = { gauche: COULOIR, haut: HAUT }
 
+const cle = (c: Case) => `${c.ou}:${c.x}:${c.y}`
+const comptoir: Case = { ou: 'haut', x: 2, y: 0 }
+const devant = (p: Place): Case => ({ ou: 'allee', x: p.c * 3 + 2, y: (p.r + 1) * 3 })
+const memes = (a: Case, b: Case) => cle(a) === cle(b)
+
 export class Atelier {
   readonly gens = new Map<string, Ouvrier>()
   colonnes = 0
@@ -59,5 +64,13 @@ export class Atelier {
       id, ...infos, place, etat: direct ? 'assis' : 'dehors', sort: false, charge: false, buts: direct ? [] : ['parent', 'place'],
       de: null, vers: null, part: siege(place), fait: 0, pause: 0, angle: 0, pas: 0, visible: 0, ...siege(place),
     })
+  }
+  /** Pas d'établi tant que les murs ne sont pas arrivés jusque-là. */
+  bati(p: Place) { const s = siege(p); return s.x + POSTE / 2 + MARGE <= this.l + 1 && s.y + ALLEE + SEUIL <= this.h + 1 }
+
+  lieu(c: Case): Lieu {
+    const x = c.ou === 'gauche' || c.ou === 'entree' ? COULOIR : c.ou === 'droite' || c.ou === 'sortie' ? this.l - COULOIR : MARGE + (c.x - 0.5) * (POSTE / 3)
+    if (c.ou === 'entree' || c.ou === 'sortie') return { x, y: this.h - 4 }
+    return { x, y: c.y <= 3 ? HAUT + (allee(0) - HAUT) * c.y / 3 : allee(0) + RANG * (c.y - 3) / 3 }
   }
 }
