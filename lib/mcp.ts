@@ -168,5 +168,14 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     return `Tâche #${n} modifiée.`
   }))
 
+  s.registerTool('commenter_tache', { title: 'Écrire sur une tâche', annotations: ecriture,
+    inputSchema: { numero, texte: z.string().min(1).max(10_000), question: z.boolean().default(false).describe('Vrai si une personne doit répondre avant de continuer.') },
+    description: 'Ajoute un message à une tâche : résultat, information pour l’équipe, ou question.' },
+  ({ numero: n, texte, question }) => repondre(async () => {
+    const t = await changerTache(n, `Écrit sur la tâche ${n}`, () => (question ? { question: true } : {}), { moi: personne, body: nettoyer(texte) })
+    faire(`${question ? 'pose une question sur' : 'écrit sur'} la tâche : ${t.titre}`, n)
+    return question ? 'Question envoyée. Attendez la réponse.' : 'Message ajouté.'
+  }))
+
   return s
 }
