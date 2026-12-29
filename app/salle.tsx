@@ -136,3 +136,41 @@ function Proposition({ id, directives, personnes, accord, apres }: {
     </div>
   )
 }
+
+const groupes: [Etat, string][] = [['a-valider', 'À valider'], ['en-cours', 'En cours'], ['a-faire', 'À faire'], ['termine', 'Terminé']]
+
+function Taches({ taches, decisions, personnes }: { taches: Tache[]; decisions: Tache[]; personnes: Personne[] }) {
+  const ligne = (t: Tache, note?: string) => {
+    const p = personnes.find((x) => x.login === t.responsable)
+    return (
+      <li key={t.numero}>
+        <Link href={`/tache/${t.numero}`}>
+          <i className={`etat ${t.etat}`} aria-hidden="true">{t.etat === 'termine' && <Coche />}</i>
+          <span>{t.titre}</span>
+          {note && <b>{note}</b>}
+          <small>{p && <Photo id={p.id} taille={20} />}{t.responsable ?? 'Sans responsable'}</small>
+        </Link>
+      </li>
+    )
+  }
+  const reste = taches.filter((t) => !decisions.includes(t))
+  return (
+    <main className="taches">
+      <div className="titre">
+        <h1>Tâches</h1>
+        <Link className="bouton secondaire" href="/nouvelle">Ajouter une tâche</Link>
+      </div>
+      {taches.length === 0 && <p className="rien">Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.</p>}
+      {decisions.length > 0 && (
+        <section className="decisions">
+          <h2>En attente de vous <span>{decisions.length}</span></h2>
+          <ul>{decisions.map((t) => ligne(t, t.question ? 'Répondre à Claude' : 'Relire et valider'))}</ul>
+        </section>
+      )}
+      {groupes.map(([etat, nom]) => {
+        const l = reste.filter((t) => t.etat === etat)
+        return l.length > 0 && <section key={etat}><h2>{nom} <span>{l.length}</span></h2><ul>{l.map((t) => ligne(t))}</ul></section>
+      })}
+    </main>
+  )
+}
