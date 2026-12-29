@@ -67,6 +67,14 @@ export abstract class Scene {
     this.toile.width = this.l * d
     this.toile.height = this.h * d
   }
+  protected chargerPhotos(personnes: number[]) {
+    for (const id of personnes) if (!this.photos.has(id)) {
+      const i = new Image()
+      i.src = `https://avatars.githubusercontent.com/u/${id}?s=104`
+      this.photos.set(id, i)
+    }
+  }
+
   protected echelle(b: Bornes) {
     return Math.min(1.5, Math.max(0.1, Math.min((this.l - 24) / (b.x1 - b.x0), (this.h - HAUT - BAS) / (b.y1 - b.y0))))
   }
@@ -120,4 +128,10 @@ export abstract class Scene {
     c.fillText(s, x, y)
   }
   protected large(s: string, px: number, gras: number) { this.c.font = `${gras} ${px}px ${this.police}`; return this.c.measureText(s).width }
+  protected portrait(personne: number, x: number, y: number, r: number) {
+    const { c } = this, i = this.photos.get(personne)
+    this.rond(x, y, r, this.k.gris)
+    if (!i?.complete || !i.naturalWidth) return
+    c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.drawImage(i, x - r, y - r, r * 2, r * 2); c.restore()
+  }
 }
