@@ -14,3 +14,7 @@ export type Tache = {
   numero: number; titre: string; texte: string; etat: Etat
   responsable: string | null; question: boolean; pull: Pull | null
 }
+
+export function lireNumero(v: unknown): number | null {
+  return typeof v === 'string' && /^[1-9]\d{0,8}$/.test(v) ? Number(v) : null
+}
