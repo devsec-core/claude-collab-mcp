@@ -56,3 +56,10 @@ export async function confier(_: Retour, f: FormData): Promise<Retour> {
     return `Tâche confiée à ${responsable}.`
   })
 }
+
+export async function repondre(_: Retour, f: FormData): Promise<Retour> {
+  const moi = await exigerSession()
+  const n = lireNumero(f.get('numero')), body = nettoyer(texte(f, 'message', 10_000))
+  if (!n || !body) return { erreur: 'Écrivez un message.' }
+  return essayer(async () => { await changerTache(n, `Écrit sur la tâche ${n}`, () => ({ question: false }), { moi, body }); return 'Message envoyé.' })
+}
