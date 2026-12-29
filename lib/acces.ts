@@ -18,3 +18,17 @@ export const preuve = (defi: string) => createHmac('sha256', lireReglages().cle)
 /** `localhost` est refusé : son cookie serait envoyé aux autres sites en développement sur l'ordinateur. Refuse les autres noms de domaine qui mèneraient à cet ordinateur. */
 export const hoteLocal = (h: string | null) => !!h && /^127\.0\.0\.1:\d{2,5}$/.test(h)
 export const memeOrigine = (origine: string | null, hote: string | null) => hoteLocal(hote) && origine === `http://${hote}`
+
+// Codes d'ouverture : valables une minute et une seule fois.
+const g = globalThis as { __codes?: Map<string, number> }
+const codes = () => (g.__codes ??= new Map())
+export function creerCode() {
+  const c = randomBytes(24).toString('base64url')
+  codes().set(c, Date.now() + 60_000)
+  return c
+}
+export function utiliserCode(c: string | null) {
+  const fin = c ? codes().get(c) : undefined
+  if (c) codes().delete(c)
+  return !!fin && fin > Date.now()
+}
