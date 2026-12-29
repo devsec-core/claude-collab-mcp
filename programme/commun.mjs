@@ -6,6 +6,9 @@ import { createServer } from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
+// Windows cherche un programme d'abord dans le dossier courant : un « git.exe » déposé dans un projet serait lancé.
+process.env.NoDefaultCurrentDirectoryInExePath = '1'
+
 export const base = process.env.COLLAB_DOSSIER || join(homedir(), 'ClaudeCollab')
 export const application = join(base, 'application')
 const chemin = join(base, 'reglages.json')
@@ -28,7 +31,7 @@ const adresse = (port, suite) => `http://127.0.0.1:${port}${suite}`
 async function estNous(port, cle) {
   const defi = randomBytes(32).toString('base64url')
   try {
-    const { preuve } = await (await fetch(adresse(port, `/api/preuve?defi=${defi}`), { signal: AbortSignal.timeout(4000), redirect: 'error' })).json()
+    const { preuve } = await (await fetch(adresse(port, `/api/preuve?defi=${defi}`), { signal: AbortSignal.timeout(15_000), redirect: 'error' })).json()
     const a = Buffer.from(String(preuve)), b = Buffer.from(createHmac('sha256', cle).update(`defi:${defi}`).digest('base64url'))
     return a.length === b.length && timingSafeEqual(a, b)
   } catch { return false }
