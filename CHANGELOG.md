@@ -3,6 +3,14 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.5.0
+
+- The app, the guide, the installer and what Claude reads are available in English and French. Choose
+  in the menu under your photo. A new install follows the language of your computer; an existing one
+  stays in French until you change it.
+- The choice applies to your computer only. Task sheets are still stored the same way, so people on
+  different languages, or still on 1.4, can share a project.
+
 ## 1.4.2
 
 - The factory shows the real number of finished tasks. It stopped counting at 12.

@@ -31,11 +31,8 @@ starts, so the others work on something else.** People follow along on a local w
 - **No server to host.** The program runs on each person's computer.
 - **Your data stays yours.** Plain text files in a local folder, synced through a private GitHub
   repository that you own.
-
-> [!NOTE]
-> The app and Claude's instructions are in French for now. Your tasks, messages and documents can be
-> in any language. Want an English version? Say so in
-> [Discussions](https://github.com/devsec-core/claude-collab-mcp/discussions).
+- **In English or French.** Each person picks their language. Teammates can use different ones on the
+  same project.
 
 ## Contents
 
@@ -54,15 +51,15 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app/en/):
 
 ```sh
-npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.4.2.tgz
+npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.5.0.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its
 [release](https://github.com/devsec-core/claude-collab-mcp/releases), if you want to check it first.
 
 **2. Create or join a project.** Pick a name and, if you want, the GitHub repository that holds
-your code. Choose *En équipe* (team) to sync through a private GitHub repository, or *Seul* (solo)
-to keep everything on this computer. Teammates are invited from the *Équipe* page.
+your code. Choose *As a team* to sync through a private GitHub repository, or *On your own*
+to keep everything on this computer. Teammates are invited from the *Team* page.
 
 **3. Connect Claude Code.** From your working copy of the code repository, run:
 
@@ -154,7 +151,8 @@ database and no analytics.
 
 ## MCP tools
 
-The server exposes 13 tools. Their names are in French, like the rest of the interface.
+The server exposes 13 tools. Their names are in French so that existing setups keep working.
+Their descriptions and answers follow the language you chose.
 
 | Tool | What it does |
 |---|---|
@@ -216,7 +214,7 @@ Known limitations:
 **Does it cost anything?** No. It uses the Claude Code subscription each person already has, and a
 free private GitHub repository. Work done by Claude counts towards your usual usage limits.
 
-**Can I use it alone?** Yes. Choose *Seul*: nothing leaves your computer, and you approve your own
+**Can I use it alone?** Yes. Choose *On your own*: nothing leaves your computer, and you approve your own
 work.
 
 **Do I need a GitHub repository for my code?** No, but task branches and pull requests need one.
