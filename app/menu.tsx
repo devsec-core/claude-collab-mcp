@@ -1,0 +1,40 @@
+'use client'
+import Link from 'next/link'
+import { useEffect, useRef } from 'react'
+import type { Personne } from '../lib/config.ts'
+import type { Vue } from './entete.tsx'
+import { Photo } from './photo.tsx'
+import { Theme } from './theme.tsx'
+
+/** Le compte, le dépôt et les réglages, réunis sous la photo. */
+export function Menu({ moi, depot, vue, ordinateur }: { moi: Personne; depot: string | null; vue?: Vue; ordinateur: boolean }) {
+  const boite = useRef<HTMLDetailsElement>(null)
+  const fermer = () => { if (boite.current) boite.current.open = false }
+  useEffect(() => {
+    const dehors = (e: Event) => {
+      const b = boite.current
+      if (!b?.open) return
+      if (e instanceof KeyboardEvent) { if (e.key === 'Escape') { b.open = false; b.querySelector('summary')?.focus() } } else if (!b.contains(e.target as Node)) b.open = false
+    }
+    addEventListener('pointerdown', dehors)
+    addEventListener('keydown', dehors)
+    return () => { removeEventListener('pointerdown', dehors); removeEventListener('keydown', dehors) }
+  }, [])
+  const ici = (v: Vue) => (vue === v ? 'page' : undefined)
+  return (
+    <details ref={boite} className="menu">
+      <summary title="Compte et réglages">
+        <Photo id={moi.id} taille={32} />
+        <span><strong>{moi.login}</strong><small>{depot ?? 'Compte GitHub'}</small></span>
+        <span className="masque">Compte et réglages</span>
+      </summary>
+      <div>
+        <a href={`https://github.com/${depot ?? moi.login}`} target="_blank" rel="noreferrer" onClick={fermer}><span>Ouvrir sur GitHub<small>{depot ?? moi.login}</small></span></a>
+        <Link href="/equipe" aria-current={ici('equipe')} onClick={fermer}>Équipe</Link>
+        {ordinateur && <Link href="/telephone" aria-current={ici('telephone')} onClick={fermer}>Ouvrir sur mon téléphone</Link>}
+        <Link href="/guide?tout" onClick={fermer}>Guide</Link>
+        <Theme />
+      </div>
+    </details>
+  )
+}

@@ -6,10 +6,10 @@ import { Formulaire } from '../../formulaire.tsx'
 import { Retour } from '../../retour.tsx'
 
 export default async function Page() {
-  const { moi, equipe, attente } = await ouvrirPage()
+  const { entete } = await ouvrirPage()
   return (
     <div className="cadre">
-      <Entete moi={moi} depot={equipe.code} vue="documents" attente={attente} />
+      <Entete {...entete} vue="documents" titre="Nouveau document" />
       <main className="page large">
         <Retour vers="/documents" nom="Tous les documents" />
         <h1>Ajouter un document</h1>

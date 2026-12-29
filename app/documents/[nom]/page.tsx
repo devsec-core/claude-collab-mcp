@@ -7,11 +7,11 @@ import { Texte } from '../../texte.tsx'
 import { ouvrirDocument } from '../ouvrir.ts'
 
 export default async function Page({ params }: { params: Promise<{ nom: string }> }) {
-  const { moi, equipe, attente } = await ouvrirPage()
+  const { entete } = await ouvrirPage()
   const d = await ouvrirDocument(params)
   return (
     <div className="cadre">
-      <Entete moi={moi} depot={equipe.code} vue="documents" attente={attente} />
+      <Entete {...entete} vue="documents" titre={titreDocument(d.nom)} />
       <main className="page">
         <Retour vers="/documents" nom="Tous les documents" />
         <div className="titre"><h1>{titreDocument(d.nom)}</h1><Link className="bouton secondaire" href={`/documents/${encodeURIComponent(d.nom)}/modifier`}>Modifier</Link></div>

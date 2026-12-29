@@ -3,20 +3,23 @@ import { MAX_MEMBRES, NOM } from '../../lib/config.ts'
 import { expliquerErreur } from '../../lib/erreurs.ts'
 import { mesProjets, verifierOutils } from '../../lib/projet.ts'
 import { base, lireReglages } from '../../lib/reglages.ts'
-import { navigateurAutorise } from '../../lib/session.ts'
+import { navigateurAutorise, surOrdinateur } from '../../lib/session.ts'
 import { creerProjet, rejoindre } from '../actions.ts'
 import { Copier } from '../copier.tsx'
 import { Formulaire } from '../formulaire.tsx'
+import { Logo } from '../logo.tsx'
 import { Photo } from '../photo.tsx'
 
 export const dynamic = 'force-dynamic'
 
 export default async function Bienvenue() {
-  if (!await navigateurAutorise()) redirect('/ferme')
+  if (!await navigateurAutorise() || !await surOrdinateur()) redirect('/ferme')
   if (lireReglages().projet) redirect('/')
   const o = await verifierOutils()
   if (!o.git || !o.gh || !o.moi) return (
     <main className="page depart">
+      <title>{NOM}</title>
+      <Logo taille={40} />
       <h1>Avant de commencer</h1>
       <p>{NOM} utilise deux outils gratuits, déjà connus de Claude Code. Il ne voit jamais votre mot de passe.</p>
       <ol className="outils">
@@ -36,6 +39,8 @@ export default async function Bienvenue() {
     ...p.accessibles.map((a) => ({ id: 0, depot: a.depot, par: a.depot.split('/')[0], nom: a.equipe.nom }))]
   return (
     <main className="page depart">
+      <title>{NOM}</title>
+      <Logo taille={40} />
       <p className="identite"><Photo id={o.moi.id} taille={28} />{o.moi.login}</p>
       {p.mien ? <>
         <h1>Reprendre votre projet</h1>

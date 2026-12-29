@@ -3,37 +3,40 @@ import { lireInvitations } from '../../lib/projet.ts'
 import { dossierCoffre, lireReglages } from '../../lib/reglages.ts'
 import { ouvrirPage } from '../../lib/session.ts'
 import { annulerInvitation, inviter, quitter, retirer } from '../actions.ts'
+import { Astuce } from '../astuce.tsx'
 import { Copier } from '../copier.tsx'
 import { Entete } from '../entete.tsx'
 import { Formulaire } from '../formulaire.tsx'
 import { Photo } from '../photo.tsx'
 
 export default async function Equipe() {
-  const { moi, equipe, attente, seul } = await ouvrirPage()
+  const { entete, moi, equipe, seul, astuces } = await ouvrirPage(), { ordinateur } = entete
   const chef = equipe.createur === moi.id, depot = lireReglages().projet?.depot
   const invites = chef ? await lireInvitations() : []
   const places = MAX_MEMBRES - equipe.membres.length - invites.length
   const dossier = dossierCoffre()
   return (
     <div className="cadre">
-      <Entete moi={moi} depot={equipe.code} vue="equipe" attente={attente} />
+      <Entete {...entete} vue="equipe" />
       <main className="page">
         <h1>{equipe.nom}</h1>
         <p className="resume">{equipe.membres.length} Claude sur {MAX_MEMBRES}. Chaque personne vient avec le sien.</p>
+        <Astuce etape={astuces.equipe} />
         <section>
           <h2>Équipe</h2>
           <ul className="membres">
             {equipe.membres.map((p) => (
               <li key={p.id}><Photo id={p.id} taille={32} /><span><strong>{p.login}</strong><small>{p.id === equipe.createur ? 'A créé le projet' : 'Membre'}</small></span>
-                {chef && p.id !== moi.id && <Formulaire action={retirer} bouton="Retirer" enCours="Retrait" principal={false}><input type="hidden" name="id" value={p.id} /></Formulaire>}</li>
+                {ordinateur && chef && p.id !== moi.id && <Formulaire action={retirer} bouton="Retirer" enCours="Retrait" principal={false}><input type="hidden" name="id" value={p.id} /></Formulaire>}</li>
             ))}
             {invites.map((i) => (
               <li key={`i${i.id}`}><i className="absent" /><span><strong>{i.login}</strong><small>Invitation envoyée</small></span>
-                <Formulaire action={annulerInvitation} bouton="Annuler" enCours="Envoi" principal={false}><input type="hidden" name="id" value={i.id} /></Formulaire></li>
+                {ordinateur && <Formulaire action={annulerInvitation} bouton="Annuler" enCours="Envoi" principal={false}><input type="hidden" name="id" value={i.id} /></Formulaire>}</li>
             ))}
           </ul>
         </section>
-        {chef && (
+        {!ordinateur && <p className="avis">Pour inviter quelqu’un ou quitter le projet, utilisez l’ordinateur.</p>}
+        {ordinateur && chef && (
           <section>
             <h2>Inviter quelqu’un</h2>
             {places > 0 ? (
@@ -51,13 +54,13 @@ export default async function Equipe() {
           <p>{depot ? <>Ce dossier est partagé par le dépôt privé <a href={`https://github.com/${depot}`} target="_blank" rel="noreferrer">{depot}</a>.</> : 'Ce dossier n’est pas partagé.'}</p>
           <p className="avis">Version {VERSION}. La commande de mise à jour est sur le <a href={ADRESSE} target="_blank" rel="noreferrer">site public</a>.</p>
         </section>
-        <section>
+        {ordinateur && <section>
           <h2>{chef ? 'Fermer le projet' : 'Quitter le projet'}</h2>
           <p>{chef && !seul ? 'Le projet se ferme pour toute l’équipe. ' : ''}Rien n’est effacé : le dossier est renommé et les dépôts GitHub restent en place. Vous pourrez ensuite créer ou rejoindre un autre projet.</p>
           <Formulaire action={quitter} bouton={chef ? 'Fermer le projet' : 'Quitter le projet'} enCours="Envoi" danger>
             <label className="case"><input type="checkbox" name="sur" value="oui" required /><span>{chef ? 'Je veux fermer ce projet' : 'Je veux quitter ce projet'}</span></label>
           </Formulaire>
-        </section>
+        </section>}
       </main>
     </div>
   )

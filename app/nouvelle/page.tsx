@@ -8,10 +8,10 @@ import { Photo } from '../photo.tsx'
 import { Retour } from '../retour.tsx'
 
 export default async function Nouvelle() {
-  const { moi: personne, equipe, taches, attente } = await ouvrirPage()
+  const { entete, moi: personne, equipe, taches } = await ouvrirPage()
   return (
     <div className="cadre">
-      <Entete moi={personne} depot={equipe.code} vue="taches" attente={attente} />
+      <Entete {...entete} vue="taches" titre="Nouvelle tâche" />
       <main className="page">
         <Retour />
         <h1>Ajouter une tâche</h1>

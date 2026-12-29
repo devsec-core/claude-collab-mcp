@@ -7,10 +7,14 @@ import { fusionner, lirePulls } from '../lib/depot.ts'
 import { nettoyer } from '../lib/discussion.ts'
 import { expliquerErreur } from '../lib/erreurs.ts'
 import * as projet from '../lib/projet.ts'
-import { changerReglages } from '../lib/reglages.ts'
+import { changerReglages, lireReglages } from '../lib/reglages.ts'
 import { changerObjectif, changerTache, creerTaches, ecrireDocument } from '../lib/salon.ts'
-import { exigerSession, navigateurAutorise } from '../lib/session.ts'
+import { exigerOrdinateur, exigerSession, navigateurAutorise, surOrdinateur } from '../lib/session.ts'
 import { nomDeDocument } from '../lib/format.ts'
+import qrcode from 'qrcode-generator'
+import { creerCode } from '../lib/acces.ts'
+import { dejaLues, etapesDepuis, guide } from '../lib/guide.ts'
+import { accorder, activer, desactiver } from '../lib/telephone.ts'
 import { oublierSuivi } from '../lib/suivi.ts'
 import { fermerResume } from '../lib/visite.ts'
 import { lireNumero, pullDe, refusValidation } from '../lib/taches.ts'
@@ -149,7 +153,7 @@ export async function fermerVisite() {
 // Projet et équipe
 
 async function moiSansProjet() {
-  if (!await navigateurAutorise()) redirect('/ferme')
+  if (!await navigateurAutorise() || !await surOrdinateur()) redirect('/ferme')
   return projet.quiSuisJe()
 }
 export async function creerProjet(_: Retour, f: FormData): Promise<Retour> {
@@ -166,21 +170,21 @@ export async function rejoindre(_: Retour, f: FormData): Promise<Retour> {
   redirect('/')
 }
 export async function inviter(_: Retour, f: FormData): Promise<Retour> {
-  const moi = await exigerSession(), login = texte(f, 'login', 40).replace(/^@/, '')
+  const moi = await exigerOrdinateur(), login = texte(f, 'login', 40).replace(/^@/, '')
   return essayer(async () => { await projet.inviter(moi, login, f.get('acces') === 'oui'); return `Invitation envoyée à ${login} par GitHub.` })
 }
 export async function annulerInvitation(_: Retour, f: FormData): Promise<Retour> {
-  const moi = await exigerSession(), id = lireNumero(f.get('id'))
+  const moi = await exigerOrdinateur(), id = lireNumero(f.get('id'))
   return id ? essayer(async () => { await projet.annulerInvitation(moi, id) }) : { erreur: 'Rechargez la page.' }
 }
 export async function retirer(_: Retour, f: FormData): Promise<Retour> {
-  const moi = await exigerSession(), id = lireNumero(f.get('id'))
+  const moi = await exigerOrdinateur(), id = lireNumero(f.get('id'))
   return id ? essayer(() => projet.retirer(moi, id)) : { erreur: 'Rechargez la page.' }
 }
 export async function quitter(_: Retour, f: FormData): Promise<Retour> {
-  const moi = await exigerSession()
+  const moi = await exigerOrdinateur()
   if (f.get('sur') !== 'oui') return { erreur: 'Cochez la case pour confirmer.' }
-  const r = await essayer(async () => { await projet.quitter(moi); oublierSuivi() })
+  const r = await essayer(async () => { await projet.quitter(moi); await desactiver(); oublierSuivi() })
   if (r.erreur) return r
   redirect('/bienvenue')
 }
@@ -190,6 +194,37 @@ export async function choisirTheme(v: string) {
 }
 export async function terminerGuide() {
   await exigerSession()
-  changerReglages({ guide: VERSION })
+  const r = lireReglages()
+  changerReglages({ guide: VERSION, vus: [...new Set([...dejaLues(r), ...etapesDepuis(r.guide).map((e) => e.id)])] })
   redirect('/')
+}
+/** Une explication lue sur une page ne revient plus. */
+export async function lireAstuce(id: string) {
+  await exigerSession()
+  if (guide.some((e) => e.id === id)) changerReglages({ vus: [...new Set([...dejaLues(lireReglages()), id])] })
+}
+
+// Téléphones
+
+export async function relierTelephone(): Promise<{ erreur: string } | { dessin: string; cote: number; adresse: string; duree: number }> {
+  await exigerOrdinateur()
+  const erreur = await activer()
+  if (erreur) return { erreur }
+  const { telephone, port } = lireReglages(), adresse = `http://${telephone!.ip}:${port}/relier?code=${creerCode('telephone')}`
+  const q = qrcode(0, 'M')
+  q.addData(adresse)
+  q.make()
+  const n = q.getModuleCount(), marge = 4
+  let dessin = ''
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) dessin += `M${x + marge} ${y + marge}h1v1h-1z`
+  return { dessin, cote: n + marge * 2, adresse, duree: 5 * 60_000 }
+}
+export async function retirerTelephone(_: Retour, f: FormData): Promise<Retour> {
+  await exigerOrdinateur()
+  const id = f.get('id')
+  return essayer(async () => { changerReglages({ appareils: (lireReglages().appareils ?? []).filter((a) => a.id !== id) }); await accorder() })
+}
+export async function couperTelephone(_: Retour, _f: FormData): Promise<Retour> {
+  await exigerOrdinateur()
+  return essayer(desactiver)
 }

@@ -9,11 +9,11 @@ import { Retour } from '../../../retour.tsx'
 import { ouvrirDocument } from '../../ouvrir.ts'
 
 export default async function Page({ params }: { params: Promise<{ nom: string }> }) {
-  const { moi, equipe, attente } = await ouvrirPage()
+  const { entete } = await ouvrirPage()
   const d = await ouvrirDocument(params), titre = titreDocument(d.nom)
   return (
     <div className="cadre">
-      <Entete moi={moi} depot={equipe.code} vue="documents" attente={attente} />
+      <Entete {...entete} vue="documents" titre={`Modifier ${titre}`} />
       <main className="page large">
         <Retour vers={`/documents/${encodeURIComponent(d.nom)}`} nom="Annuler" />
         <h1>Modifier {titre}</h1>
