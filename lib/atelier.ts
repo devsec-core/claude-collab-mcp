@@ -1,0 +1,32 @@
+/**
+ * Les déplacements dans un atelier, sans aucun dessin.
+ *
+ * Tout le monde suit le même circuit à sens unique : on monte à gauche, on passe devant le bureau
+ * du Claude, on descend à droite, et chaque allée ramène vers la gauche. Le circuit est découpé en
+ * cases d'une personne. On n'avance que vers une case libre, donc personne ne se rentre dedans.
+ */
+export type Lieu = { x: number; y: number }
+export type Place = { c: number; r: number }
+type Case = { ou: 'entree' | 'gauche' | 'haut' | 'droite' | 'allee' | 'sortie'; x: number; y: number }
+type But = 'parent' | 'place' | 'porte'
+export type Ouvrier = Lieu & {
+  id: string; nom: string; detail: string; parent: string; place: Place | null
+  etat: 'dehors' | 'assis' | 'marche'; sort: boolean; charge: boolean; buts: But[]
+  de: Case | null; vers: Case | 'siege' | null; part: Lieu; fait: number; pause: number
+  angle: number; pas: number; visible: number
+}
+
+export const POSTE = 144, RANG = 140, MARGE = 60
+const COULOIR = 30, HAUT = 132, PREMIER = 205, ALLEE = 70, SEUIL = 46
+const VITESSE = 3.4, PAUSE = 24
+/** Bien moins que le plus petit tour du circuit (26 cases) : la file ne peut pas se bloquer. */
+export const MARCHEURS = 10
+/** Au-delà, les suivants apparaissent à leur place : la vue ne doit pas retarder sur le travail. */
+const FILE = 12
+
+export const largeurPour = (colonnes: number) => MARGE * 2 + colonnes * POSTE
+export const hauteurPour = (rangees: number) => PREMIER + ALLEE + SEUIL + (rangees - 1) * RANG
+export const siege = (p: Place): Lieu => ({ x: MARGE + (p.c + 0.5) * POSTE, y: PREMIER + p.r * RANG })
+export const allee = (r: number) => PREMIER + ALLEE + r * RANG
+export const CHEF: Lieu = { x: MARGE + POSTE / 2, y: 40 }
+export const CIRCUIT = { gauche: COULOIR, haut: HAUT }
