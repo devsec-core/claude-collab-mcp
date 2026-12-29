@@ -20,3 +20,9 @@ export const Reponse = z.object({
 })
 export type Reponse = z.infer<typeof Reponse>
 export type Directive = Reponse['directives'][number]
+
+const Accord = z.object({
+  proposition: z.number().int(), etat: z.literal('fait'),
+  taches: z.array(z.object({ numero: z.number().int(), titre: z.string() })),
+})
+export type Accord = z.infer<typeof Accord>
