@@ -134,4 +134,13 @@ export abstract class Scene {
     if (!i?.complete || !i.naturalWidth) return
     c.save(); c.beginPath(); c.arc(x, y, r, 0, 7); c.clip(); c.drawImage(i, x - r, y - r, r * 2, r * 2); c.restore()
   }
+  /** La même icône d'état que dans la liste des tâches. */
+  protected pastille(x: number, y: number, r: number, etat: Etat) {
+    const { c, k } = this
+    const couleur = etat === 'termine' ? k.vert : etat === 'a-valider' ? k.accent : etat === 'en-cours' ? k.encre : k.bord
+    this.rond(x, y, r, etat === 'termine' ? k.vert : k.champ, couleur, r * 0.22)
+    if (etat === 'en-cours') { c.beginPath(); c.arc(x, y, r, Math.PI / 2, Math.PI * 1.5); c.fillStyle = couleur; c.fill() }
+    if (etat === 'a-valider') this.rond(x, y, r * 0.42, couleur)
+    if (etat === 'termine') { c.beginPath(); c.moveTo(x - r * 0.42, y); c.lineTo(x - r * 0.1, y + r * 0.34); c.lineTo(x + r * 0.45, y - r * 0.32); c.strokeStyle = k.sur; c.lineWidth = r * 0.24; c.stroke() }
+  }
 }
