@@ -38,6 +38,10 @@ test('sans nouvelle, un Claude n’est plus montré au travail', () => {
   const s = jouer([{ evenement: 'debut' }])
   assert.equal(claudeActif(s, 2000), true)
   assert.equal(claudeActif(s, 11 * 60_000), false)
+  const vu = (t: number) => construire({ nom: 'p', code: null }, gens, [], { a: s }, t).noeuds.find((n) => n.id === 'claude:1')!.detail
+  assert.equal(vu(60_000), 'Lit la demande')
+  assert.equal(vu(5 * 60_000 + 1000), 'Lit la demande, sans nouvelle depuis 5 min')
+  assert.equal(gesteDe(vu(5 * 60_000 + 1000)), 'attendre')
   assert.equal(claudeActif(appliquer(s, { evenement: 'pause', session: 's' }, 2000), 2001), false)
 })
 test('le suivi se relit et reste léger', () => {
