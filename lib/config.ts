@@ -1,6 +1,8 @@
 export type Personne = { login: string; id: number }
 
 export const NOM = 'Claude Collab Mcp'
+/** Site public, sans aucune donnée : présentation et installation. */
+export const ADRESSE = 'https://claude-collab-mcp.vercel.app'
 /** À augmenter à chaque nouvelle fonctionnalité, avec une étape dans guide.ts. */
 export const VERSION = '1.0.0'
 /** Un Claude par personne : dix personnes font dix Claude. Leurs agents ne sont pas limités. */
