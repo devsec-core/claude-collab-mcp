@@ -9,6 +9,8 @@ the app explains it the next time you open it.
   each make 240 different characters, and each Claude has its own color.
 - They walk around the desks instead of through them, and sit down behind them.
 - The factory stays smooth with hundreds of agents.
+- Large teams send far fewer updates to GitHub. The live view of ten active people can lag by up to
+  two minutes, instead of pushing ten times more often than GitHub recommends.
 
 ## 1.5.0
 

@@ -8,11 +8,19 @@ import type { Equipe } from './format.ts'
 // Mon activité s'affiche tout de suite chez moi. Elle part aux autres par petits groupes, sur une
 // référence Git à mon nom, remplacée à chaque fois : elle ne grossit pas l'historique du projet.
 // Dans un projet à une seule personne, la référence reste sur l'ordinateur : elle garde les statistiques.
-const ECART = 10_000, ECART_URGENT = 4000, ECART_SEUL = 60_000
+const ECART = 10_000, ECART_URGENT = 4000, ECART_SEUL = 60_000, ACTIF = 5 * 60_000
+
+/** Attente entre deux envois. GitHub conseille six envois par minute et par dépôt : l'équipe se les partage. */
+export const attenteEnvoi = (urgent: boolean, actifs: number) => (urgent ? ECART_URGENT : ECART) * Math.max(1, actifs)
+/** Personnes dont l'activité est arrivée il y a moins de cinq minutes. */
+async function compterActifs(d: string) {
+  const r = await git(d, ['for-each-ref', '--format=%(committerdate:unix)', 'refs/activite'])
+  return r.out.split('\n').filter((x) => x && Date.now() - Number(x) * 1000 < ACTIF).length
+}
 const partage = () => !!lireReglages().projet?.depot
-type Mien = { suivi?: Suivi; ouverture?: Promise<Suivi>; derniere: number; minuterie?: NodeJS.Timeout; prevue: number; lus: Map<string, Suivi | null>; attente: [number, Evenement][] }
+type Mien = { suivi?: Suivi; ouverture?: Promise<Suivi>; derniere: number; actifs: number; minuterie?: NodeJS.Timeout; prevue: number; lus: Map<string, Suivi | null>; attente: [number, Evenement][] }
 const g = globalThis as { __suivi?: Mien }
-const mien = (): Mien => (g.__suivi ??= { derniere: 0, prevue: Infinity, lus: new Map(), attente: [] })
+const mien = (): Mien => (g.__suivi ??= { derniere: 0, actifs: 1, prevue: Infinity, lus: new Map(), attente: [] })
 const ref = (id: number) => `refs/activite/${id}`
 
 async function relire(id: number) {
@@ -35,7 +43,7 @@ export function noter(moi: Personne, e: Evenement) {
   m.attente.push([t, e])
   void charger(moi.id).catch(() => {})
   if (!lireReglages().projet) return
-  const quand = Math.max(t, m.derniere + (!partage() ? ECART_SEUL : ['outil', 'echec', 'debut'].includes(e.evenement) ? ECART : ECART_URGENT))
+  const quand = Math.max(t, m.derniere + (!partage() ? ECART_SEUL : attenteEnvoi(!['outil', 'echec', 'debut'].includes(e.evenement), m.actifs)))
   if (m.minuterie && m.prevue <= quand) return
   clearTimeout(m.minuterie)
   m.prevue = quand
@@ -51,6 +59,7 @@ async function envoyer(moi: Personne) {
     const arbre = (await gitOk(d, ['mktree'], `100644 blob ${blob}\tsuivi.json\n`)).trim()
     const c = (await gitOk(d, ['-c', `user.name=${moi.login}`, '-c', `user.email=${moi.id}+${moi.login}@users.noreply.github.com`, 'commit-tree', arbre, '-m', 'Activité'])).trim()
     await gitOk(d, ['update-ref', ref(moi.id), c])
+    m.actifs = await compterActifs(d)
     if (partage()) await gitOk(d, ['push', '--quiet', '--force', 'origin', `${c}:${ref(moi.id)}`])
   } catch { m.derniere = Date.now() + 30_000 } // réseau coupé : le prochain événement renverra tout
   m.derniere = Math.max(m.derniere, Date.now())
