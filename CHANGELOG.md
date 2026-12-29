@@ -1,0 +1,40 @@
+# Changelog
+
+Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
+the app explains it the next time you open it.
+
+## 1.4.2
+
+- The factory shows the real number of finished tasks. It stopped counting at 12.
+- The public website is available in English.
+
+## 1.4.1
+
+- File types written in capitals, such as `File.URL`, are now filtered on systems that tell capitals
+  apart.
+- Softer links, and a background instead of an underline in the menu.
+
+## 1.4.0
+
+- Statistics: finished tasks, task duration, working time, successful actions and what each Claude
+  spends its actions on.
+
+## 1.3.0
+
+- A list of what is waiting for you.
+- Follow the project from your phone, over your home Wi-Fi.
+
+## 1.2.0
+
+- Task board with all tasks at a glance.
+- Command palette and keyboard shortcuts.
+
+## 1.1.0
+
+- Documents: rules and notes in Markdown.
+- Goals that group tasks.
+- Search, history and a summary of what changed since your last visit.
+
+## 1.0.0
+
+- Tasks, discussion, invitations, live view and the MCP server.
