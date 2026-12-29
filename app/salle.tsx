@@ -30,6 +30,158 @@ const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-dig
 const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Paris' })
 const PHRASE = `Lis la discussion de ${NOM} et réponds.`
 
+export function Salle({ moi, initial }: { moi: Personne; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro } }) {
+  const [messages, setMessages] = useState(initial.messages)
+  const [taches, setTaches] = useState(initial.taches)
+  const [equipe, setEquipe] = useState(initial.equipe)
+  const [synchro, setSynchro] = useState(initial.synchro)
+  const personnes = equipe.membres, seul = personnes.length === 1
+  const [texte, setTexte] = useState('')
+  const [erreur, setErreur] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const demandee = useSearchParams().get('vue')
+  const vue = demandee === 'taches' || demandee === 'graphe' ? demandee : 'discussion'
+  const [nouveau, setNouveau] = useState(false)
+  const fil = useRef<HTMLDivElement>(null)
+  const saisie = useRef<HTMLTextAreaElement>(null)
+  const enBas = useRef(true)
+  const version = useRef(initial.version)
+
+  const rafraichir = useCallback(async () => {
+    // Le site ne renvoie le contenu que s'il a changé.
+    const r = await appeler(`/api/discussion?${new URLSearchParams({ version: version.current })}`)
+    if (r.synchro) setSynchro(r.synchro)
+    if (!r.messages || !r.taches || !r.equipe) return
+    version.current = r.version ?? ''
+    setMessages(r.messages)
+    setTaches(r.taches)
+    setEquipe(r.equipe)
+  }, [])
+
+  useEffect(() => {
+    let occupe = false
+    const t = setInterval(async () => {
+      if (document.hidden || occupe) return
+      occupe = true
+      await rafraichir()
+      occupe = false
+    }, 2500)
+    return () => clearInterval(t)
+  }, [rafraichir])
+
+  const dernierId = messages.at(-1)?.id
+  useEffect(() => {
+    const f = fil.current
+    if (!f) return
+    if (enBas.current) f.scrollTop = f.scrollHeight
+    else setNouveau(true)
+  }, [dernierId, vue])
+
+  const parole = messages.filter((m) => m.genre !== 'accord').at(-1)
+  const sansReponse = parole?.genre === 'humain'
+  async function envoyer(contenu: string) {
+    if (!contenu.trim() || envoi) return false
+    setEnvoi(true)
+    setErreur('')
+    enBas.current = true
+    const r = await appeler('/api/messages', { texte: contenu })
+    setEnvoi(false)
+    if (!r.message) { setErreur(r.erreur ?? 'Le message n’est pas parti. Réessayez.'); return false }
+    await rafraichir()
+    return true
+  }
+
+  async function soumettre(e?: FormEvent) {
+    e?.preventDefault()
+    if (await envoyer(texte)) setTexte('')
+    saisie.current?.focus()
+  }
+  function touche(e: KeyboardEvent) {
+    // Sur téléphone, Entrée va à la ligne.
+    if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches && !e.nativeEvent.isComposing) { e.preventDefault(); void soumettre() }
+  }
+
+  const decisions = taches.filter((t) => attendUneDecision(t, moi.id, seul))
+  let dernierJour = ''
+
+  return (
+    <div className="cadre salle">
+      <Entete moi={moi} depot={equipe.code} vue={vue} attente={decisions.length} choisir={(a) => window.history.pushState(null, '', a)} />
+
+      {synchro.erreur && <p role="status" className="synchro">{synchro.erreur}</p>}
+      <main className="discussion" hidden={vue !== 'discussion'}>
+        <div className="fil" ref={fil} tabIndex={0} role="log" aria-label="Discussion" onScroll={(e) => {
+          const f = e.currentTarget
+          enBas.current = f.scrollHeight - f.scrollTop - f.clientHeight < 80
+          if (enBas.current) setNouveau(false)
+        }}>
+          {messages.length === 0 && (
+            <div className="accueil">
+              <h1>Que voulez-vous faire avancer ?</h1>
+              <p>Écrivez-le ici : toute l’équipe le voit, et vos Claude aussi. Vous pouvez également en parler directement à votre Claude.</p>
+            </div>
+          )}
+          {messages.map((m, i) => {
+            const j = jour.format(new Date(m.date))
+            const separateur = j !== dernierJour && <p className="jour">{j}</p>
+            dernierJour = j
+            if (m.genre === 'accord') {
+              return <div key={m.id}>{separateur}<p className="note">{m.auteur} a créé {m.accord.taches.length > 1 ? `${m.accord.taches.length} tâches` : 'une tâche'}</p></div>
+            }
+            const p = m.genre === 'humain' ? personnes.find((x) => x.login === m.auteur) : undefined
+            const accord = messages.find((a) => a.genre === 'accord' && a.accord.proposition === m.id)
+            const suite = messages.slice(i + 1).find((x) => x.genre === 'humain')
+            const reponse = suite?.genre === 'humain' ? suite.texte : undefined
+            return (
+              <div key={m.id}>
+                {separateur}
+                <article className={!p ? 'message' : p.id === moi.id ? 'message humain moi' : 'message humain'}>
+                    <p className="auteur">{p && <Photo id={p.id} />}<strong>{p?.login ?? `Claude de ${m.auteur}`}</strong> <time dateTime={m.date}>{heure.format(new Date(m.date))}</time></p>
+                    {m.genre === 'humain' ? <p className="dit">{m.texte}</p> : (
+                      <>
+                        {m.reponse.message && <p className="dit">{m.reponse.message}</p>}
+                        {m.reponse.directives.length > 0 && (
+                          <Proposition id={m.id} directives={m.reponse.directives} personnes={personnes}
+                            accord={accord?.genre === 'accord' ? accord.accord : undefined}
+                            apres={(e) => { setErreur(e ?? ''); return rafraichir() }} />
+                        )}
+                        {m.reponse.question && (
+                          <Question question={m.reponse.question} reponse={reponse} occupe={envoi} repondre={envoyer} />
+                        )}
+                      </>
+                    )}
+                </article>
+              </div>
+            )
+          })}
+          {sansReponse && (
+            <div className="invite">
+              <p>Aucun Claude n’a encore répondu. Dites au vôtre : « {PHRASE} »</p>
+              <Copier texte={PHRASE} nom="Copier la phrase" />
+              <Link href="/claude">Brancher mon Claude</Link>
+            </div>
+          )}
+        </div>
+
+        <form className="saisie" onSubmit={soumettre}>
+          {nouveau && <button type="button" className="nouveau" onClick={() => { const f = fil.current; if (f) f.scrollTop = f.scrollHeight }}>Voir les nouveaux messages</button>}
+          {erreur && <p role="alert" className="erreur">{erreur}</p>}
+          <div>
+            <textarea ref={saisie} value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={touche}
+              rows={1} maxLength={10000} aria-label="Message" placeholder="Écrire un message" />
+            <button className="envoyer" disabled={envoi || !texte.trim()} aria-label="Envoyer">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" /></svg>
+            </button>
+          </div>
+        </form>
+      </main>
+
+      {vue === 'graphe' && <Graphe projet={equipe} personnes={personnes} taches={taches} />}
+      {vue === 'taches' && <Taches taches={taches} decisions={decisions} personnes={personnes} />}
+    </div>
+  )
+}
+
 function Question({ question, reponse, occupe, repondre }: {
   question: { texte: string; choix: string[] }; reponse?: string; occupe: boolean; repondre: (texte: string) => Promise<boolean>
 }) {
