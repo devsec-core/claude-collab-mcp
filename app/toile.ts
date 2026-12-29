@@ -131,9 +131,37 @@ export class Toile extends Scene {
       c.save()
       c.globalAlpha = p.taille * (voisins && !voisins.has(p.id) ? 0.3 : 1)
       c.translate(p.x, p.y); c.scale(p.taille, p.taille)
+      this.carte(p)
       c.restore()
     }
     const s = this.points.get(this.survol ?? '')
     if (s && (s.l < 30 || s.genre === 'fichier')) this.bulle(s.genre === 'fichier' ? s.detail : s.nom, s.x, s.y - s.h / 2 - 6)
+  }
+  private carte(p: Point) {
+    const { k, etroit } = this, x = -p.l / 2, y = -p.h / 2, choisi = p.id === this.choisi
+    const bord = choisi ? k.encre : k.trait, trait = choisi ? 2 : 1.25
+    if (p.genre === 'projet') { this.cadre(x, y, p.l, p.h, 10, k.encre, choisi ? k.accent : undefined, 2); return this.ecrire(p.nom, 0, 1, 14, 650, k.sur, p.l - 28) }
+    if (p.genre === 'fichier') {
+      this.cadre(x, y, p.l, p.h, etroit ? 3 : 7, k.gris, choisi ? k.encre : etroit ? k.bord : undefined, trait)
+      if (!etroit) this.ecrire(p.nom, 0, 0.5, 12.5, 500, k.doux, p.l - 16)
+      return
+    }
+    if (p.genre === 'tache') {
+      if (p.l < 30) { this.pastille(0, 0, 10, p.etat!); if (choisi) this.rond(0, 0, 15, undefined, k.encre, 2); return }
+      this.cadre(x, y, p.l, p.h, 10, k.champ, bord, trait)
+      this.pastille(x + 17, 0, 7, p.etat!)
+      return this.ecrire(p.nom, x + 31, 0.5, 13, 500, k.encre, p.l - 40, 'left')
+    }
+    const claude = p.genre === 'claude'
+    this.cadre(x, y, p.l, p.h, claude ? p.h / 2 : 12, k.champ, choisi || p.actif && claude ? k.encre : bord, trait)
+    const g = claude ? x + p.h : x + (p.actif ? 24 : 24)
+    if (claude) {
+      this.portrait(p.personne!, x + p.h / 2, 0, p.h / 2 - 6)
+      if (p.actif) this.rond(x + p.h - 11, p.h / 2 - 10, 5, k.vert, k.champ, 2)
+    } else this.rond(x + 13, etroit ? 0 : -9, 4, p.actif ? k.vert : k.bord)
+    const max = p.l - (g - x) - (claude ? 14 : 10)
+    if (etroit) return this.ecrire(claude ? p.nom.replace('Claude de ', '') : p.nom, g, 0.5, claude ? 15 : 14, claude ? 650 : 600, p.actif ? k.encre : k.doux, max + 6, 'left')
+    this.ecrire(p.nom, g, -9, claude ? 14 : 13, 650, p.actif || claude ? k.encre : k.doux, max, 'left')
+    this.ecrire(p.detail, g, 10, claude ? 13 : 12.5, 450, k.doux, max, 'left')
   }
 }
