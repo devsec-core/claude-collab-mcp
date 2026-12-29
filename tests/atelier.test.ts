@@ -38,3 +38,24 @@ test('douze agents arrivent ensemble, s’assoient et repartent sans se toucher'
   while (a.gens.size && t++ < 20000) { a.avancer(); verifier(a) }
   assert.equal(a.gens.size, 0, 'tout le monde est parti')
 })
+
+test('arrivées, départs, reprises et agrandissements au hasard : aucun contact, aucun blocage', () => {
+  for (let g = 1; g <= 12; g++) {
+    const h = hasard(g), a = new Atelier()
+    let n = 0
+    agrandir(a, 3)
+    for (let t = 0; t < 6000; t++) {
+      if (h() < 0.012) {
+        const libres = [...a.gens.values()]
+        agrandir(a, h() < 0.1 ? Math.min(6, a.colonnes + 1) : a.colonnes, 1)
+        a.accueillir(`a${n++}`, infos(h() < 0.3 && libres.length ? libres[Math.floor(h() * libres.length)].id : 'claude:1'), false)
+      }
+      const l = [...a.gens.values()], o: Ouvrier | undefined = l[Math.floor(h() * l.length)]
+      if (o && h() < 0.01) a.renvoyer(o)
+      else if (o?.sort && h() < 0.02) { agrandir(a, a.colonnes, 1); a.rappeler(o) }
+      a.avancer(); verifier(a)
+    }
+    for (let t = 0; t < 12000 && !fini(a); t++) { a.avancer(); verifier(a) }
+    assert.ok(fini(a), `graine ${g} : quelqu’un reste bloqué`)
+  }
+})
