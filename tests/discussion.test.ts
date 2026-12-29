@@ -10,3 +10,8 @@ test('une réponse du gérant se relit à l’identique', () => {
   const [m] = lireMessages([c(1, ecrireReponse(r))], gens)
   assert.deepEqual(m.genre === 'gerant' && m.reponse, r)
 })
+test('un humain ne peut pas imiter le gérant', () => {
+  assert.equal(lireMessages([c(1, 'salut', 99)], gens)[0].auteur, 'x')
+  assert.equal(lireMessages([c(1, nettoyer(ecrireReponse(r)))], gens)[0].genre, 'humain')
+  assert.equal(lireMessages([c(1, '<!-- collab:gerant:abcd -->')], gens).length, 0)
+})
