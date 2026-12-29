@@ -3,19 +3,19 @@
 html { scroll-behavior:smooth; }
 body { margin:0; background:var(--fond); color:var(--encre); font:1.0625rem/1.6 "Hanken Grotesk",system-ui,sans-serif; }
 @font-face { font-family:"Hanken Grotesk"; src:url(/hanken.woff2) format("woff2"); font-weight:100 900; font-display:swap; }
-a { color:inherit; text-underline-offset:.2em; }
+a { color:inherit; text-decoration-color:color-mix(in srgb,currentColor 30%,transparent); text-decoration-thickness:1px; text-underline-offset:.25em; transition:text-decoration-color .15s; } a:hover { text-decoration-color:currentColor; }
 header { display:flex; align-items:center; justify-content:space-between; gap:1rem; max-width:72rem; margin:auto; padding:1rem 1.25rem; }
-header nav { display:flex; gap:1.25rem; } header img { display:block; } header a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; } header a:hover { text-decoration:underline; }
+header nav { display:flex; gap:.25rem; margin-right:-.85rem; } header nav a { padding:0 .85rem; border-radius:10px; transition:background .15s; } header nav a:hover { background:var(--cote); } header nav a:active { background:var(--trait); } header img { display:block; } header a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; }
 main { max-width:72rem; margin:auto; padding:0 1.25rem 5rem; }
 section { max-width:44rem; margin-top:4rem; scroll-margin-top:1.5rem; }
 .tete { margin-top:clamp(2.5rem,8vh,5rem); }
 h1 { max-width:18ch; margin:0 0 1rem; font-size:clamp(2.125rem,5.5vw,3.5rem); line-height:1.08; letter-spacing:-.03em; font-weight:650; text-wrap:balance; }
 h2 { margin:0 0 1rem; font-size:1.5rem; line-height:1.25; letter-spacing:-.02em; font-weight:650; }
 p { margin:0 0 1rem; } .tete p { max-width:38rem; margin-bottom:1.5rem; font-size:1.1875rem; color:var(--doux); }
-.bouton, button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.4rem 1.25rem; border:1px solid var(--encre); border-radius:10px; background:var(--encre); color:var(--sur); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+.bouton, button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.4rem 1.25rem; border:1px solid var(--encre); border-radius:10px; background:var(--encre); color:var(--sur); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; transition:opacity .15s; } .bouton:hover, button:hover { opacity:.86; }
 [hidden] { display:none; }
 ol, ul { margin:0 0 1rem; padding-left:1.4rem; } li { margin-bottom:.6rem; } li p { margin:0 0 .5rem; }
 .code { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding:.6rem .6rem .6rem 1rem; border:1px solid var(--trait); border-radius:10px; background:var(--cote); } code { flex:1 1 16rem; min-width:0; overflow-wrap:anywhere; font-size:.9375rem; }
 .doux { color:var(--doux); }
 :focus-visible { outline:2px solid; outline-offset:2px; }
-@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } * { transition:none !important; } }
