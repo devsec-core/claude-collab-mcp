@@ -44,3 +44,12 @@ export async function gh<T>(chemin: string, method = 'GET', corps?: unknown): Pr
   }
   return (r.out.trim() ? JSON.parse(r.out) : null) as T
 }
+export async function ghListe<T>(chemin: string): Promise<T[]> {
+  const tout: T[] = []
+  for (let page = 1; page <= 10; page++) {
+    const lot = await gh<T[]>(`${chemin}${chemin.includes('?') ? '&' : '?'}per_page=100&page=${page}`)
+    tout.push(...lot)
+    if (lot.length < 100) break
+  }
+  return tout
+}
