@@ -76,6 +76,15 @@ export class Atelier {
     if (o.vers === 'siege') o.buts.unshift('place') // il finit de s'asseoir avant de repartir
     else if (o.etat === 'marche' && o.de) o.place = null
   }
+  /** Un agent qui partait reprend du travail. */
+  rappeler(o: Ouvrier) {
+    if (!o.sort) return
+    o.sort = false; o.charge = false; o.pause = 0
+    if (o.etat === 'assis') { o.buts = []; return }
+    o.place ??= this.placeLibre()
+    o.buts = ['place']
+  }
+
   /** Pas d'établi tant que les murs ne sont pas arrivés jusque-là. */
   bati(p: Place) { const s = siege(p); return s.x + POSTE / 2 + MARGE <= this.l + 1 && s.y + ALLEE + SEUIL <= this.h + 1 }
 
