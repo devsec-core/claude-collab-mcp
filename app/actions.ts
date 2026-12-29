@@ -10,7 +10,7 @@ import * as projet from '../lib/projet.ts'
 import { changerReglages } from '../lib/reglages.ts'
 import { changerObjectif, changerTache, creerTaches, ecrireDocument } from '../lib/salon.ts'
 import { exigerSession, navigateurAutorise } from '../lib/session.ts'
-import { nomDeFichier } from '../lib/format.ts'
+import { nomDeDocument } from '../lib/format.ts'
 import { oublierSuivi } from '../lib/suivi.ts'
 import { fermerResume } from '../lib/visite.ts'
 import { lireNumero, pullDe, refusValidation } from '../lib/taches.ts'
@@ -125,8 +125,8 @@ export async function terminer(_: Retour, f: FormData): Promise<Retour> {
 
 export async function creerDocument(_: Retour, f: FormData): Promise<Retour> {
   await exigerSession()
-  const court = nomDeFichier(texte(f, 'nom', 60).replace(/\.md$/, '')), nom = `${court}.md`
-  if (!court) return { erreur: 'Donnez un nom avec des lettres ou des chiffres.' }
+  const nom = nomDeDocument(texte(f, 'nom', 60))
+  if (!nom) return { erreur: 'Ce nom ne peut pas être utilisé. Choisissez-en un avec des lettres ou des chiffres.' }
   const r = await essayer(() => ecrireDocument(nom, texte(f, 'texte', 200_000), null))
   if (r.erreur) return r
   redirect(`/documents/${encodeURIComponent(nom)}`)
@@ -183,6 +183,10 @@ export async function quitter(_: Retour, f: FormData): Promise<Retour> {
   const r = await essayer(async () => { await projet.quitter(moi); oublierSuivi() })
   if (r.erreur) return r
   redirect('/bienvenue')
+}
+export async function choisirTheme(v: string) {
+  await exigerSession()
+  changerReglages({ theme: v === 'clair' || v === 'sombre' ? v : undefined })
 }
 export async function terminerGuide() {
   await exigerSession()

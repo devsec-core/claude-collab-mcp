@@ -24,6 +24,7 @@ export abstract class Scene {
   private tenu: { id: string | null; x: number; y: number; bouge: boolean } | null = null
   private doigts = new Map<number, Lieu>()
   private readonly taille: ResizeObserver
+  private readonly theme = new MutationObserver(() => this.lireCouleurs())
   private readonly fin = new AbortController()
   choisi: string | null = null
 
@@ -32,6 +33,7 @@ export abstract class Scene {
     this.lireCouleurs()
     const signal = this.fin.signal
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.lireCouleurs(), { signal })
+    this.theme.observe(document.documentElement, { attributeFilter: ['data-theme'] })
     this.taille = new ResizeObserver(() => { this.ajuster(); this.disposer() })
     toile.addEventListener('pointerdown', (e) => this.appui(e), { signal })
     toile.addEventListener('pointermove', (e) => this.glisse(e), { signal })
@@ -41,7 +43,7 @@ export abstract class Scene {
     this.ajuster()
   }
   demarrer() { this.taille.observe(this.toile); this.image = requestAnimationFrame(this.boucle) }
-  arreter() { cancelAnimationFrame(this.image); this.taille.disconnect(); this.fin.abort() }
+  arreter() { cancelAnimationFrame(this.image); this.taille.disconnect(); this.theme.disconnect(); this.fin.abort() }
 
   abstract donner(noeuds: Noeud[], liens: Lien[], personnes: number[]): void
   /** Un vrai événement va d'un élément à un autre. */

@@ -9,7 +9,7 @@ export const base = () => process.env.COLLAB_DOSSIER || join(homedir(), 'ClaudeC
 export const dossierCoffre = () => join(base(), 'coffre')
 
 /** Réglages de cet ordinateur, jamais partagés. `cle` protège le site local des autres programmes et des autres sites. */
-export type Reglages = { cle: string; moi?: Personne; projet?: { depot: string | null }; guide?: string; port?: number }
+export type Reglages = { cle: string; moi?: Personne; projet?: { depot: string | null }; guide?: string; theme?: 'clair' | 'sombre'; port?: number }
 const chemin = () => join(base(), 'reglages.json')
 
 export function lireReglages(): Reglages {
