@@ -88,5 +88,9 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     description: 'Donne le lien du site sur cet ordinateur, valable une minute et une seule fois.' },
   () => ({ content: [{ type: 'text' as const, text: `http://127.0.0.1:${port}/ouvrir?code=${creerCode()}` }] }))
 
+  s.registerTool('lire_discussion', { title: 'Lire la discussion', annotations: lecture,
+    description: 'Les derniers messages échangés sur le site par l’équipe et ses Claude.' },
+  () => repondre(async () => versTexte(await lireSalon()) || 'La discussion est vide.'))
+
   return s
 }
