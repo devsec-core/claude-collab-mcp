@@ -12,7 +12,9 @@ test('chaque outil de Claude et chaque écran est expliqué dans le guide', () =
   assert.deepEqual(guide.flatMap((e) => e.vues).sort(), vues)
 })
 test('la version suit la dernière nouveauté du guide', () => {
-  assert.equal(guide.map((e) => e.version).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1), VERSION)
+  // Le dernier chiffre est celui des corrections, qui n'ont pas d'étape dans le guide.
+  const serie = (v: string) => v.split('.').slice(0, 2).join('.')
+  assert.equal(serie(guide.map((e) => e.version).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1)!), serie(VERSION))
 })
 test('quatre étapes la première fois, puis seulement les nouveautés', () => {
   assert.deepEqual(etapesDepuis(undefined).map((e) => e.id), ['coffre', 'claude', 'discussion', 'taches'])

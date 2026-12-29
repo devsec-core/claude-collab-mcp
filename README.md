@@ -43,7 +43,7 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app):
 
 ```sh
-npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.4.0.tgz
+npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.4.1.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its
@@ -192,7 +192,7 @@ npm run paquet   # packages the installer into site/
 
 **Adding a feature:** add a step to `lib/guide.ts` with a new version number, and set the same
 number as `VERSION` in `lib/config.ts`. People see the new step the next time they open the
-website. `npm test` fails if a screen or an MCP tool is missing from the guide.
+website. A fix only raises the last number and needs no step. `npm test` fails if a screen or an MCP tool is missing from the guide.
 
 **Releasing:** run `npm run build` then `npm run paquet`, update the version in the install command
 above, and deploy the `site/` folder.
