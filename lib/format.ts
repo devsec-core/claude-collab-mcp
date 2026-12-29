@@ -55,3 +55,7 @@ export function lireCommentaire(id: number, texte: string): Commentaire | null {
   if (!f || !estLogin(auteur) || typeof compte !== 'number' || typeof date !== 'string' || Number.isNaN(Date.parse(date))) return null
   return { id, body: f.corps, created_at: date, user: { id: compte, login: auteur } }
 }
+
+/** Numéro croissant, même si l'horloge d'un ordinateur est en retard. */
+export const nouvelId = (l: { id: number }[]) =>
+  Math.max(Date.now() * 1000 + Math.floor(Math.random() * 1000), ...l.slice(-1).map((c) => c.id + 1))
