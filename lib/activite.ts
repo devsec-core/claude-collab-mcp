@@ -34,3 +34,73 @@ export function cheminDansProjet(fichier: string, dossier: string) {
   if (f.toLowerCase().startsWith(`${d.toLowerCase()}/`)) return f.slice(d.length + 1)
   return /^([a-z]:|\/|~)/i.test(f) ? '' : f
 }
+
+export function appliquer(avant: Suivi, e: Evenement, t: number): Suivi {
+  const s = structuredClone(avant)
+  const session = net(e.session, 64), id = net(e.agent, 64), type = net(e.type, 60), description = net(e.description)
+  const nomDe = (a?: Agent) => a?.nom || a?.type || 'agent'
+  const fait = (genre: Fait['genre'], de: string | null, vers: string | null, texte: string) => s.faits.push({ t, genre, de, vers, texte })
+
+  // Tout événement d'un agent le fait apparaître : une annonce perdue se répare toute seule.
+  let agent = id ? s.agents.find((a) => a.id === id) : undefined
+  if (id && !agent && e.evenement !== 'agent_fini') {
+    const i = s.delegues.findIndex((d) => d.session === session && d.type === type)
+    const d = i >= 0 ? s.delegues.splice(i, 1)[0] : undefined
+    agent = { id, session, type, nom: d?.nom ?? '', parent: d?.parent ?? null, actif: true, action: '', debut: t, t }
+    s.agents.push(agent)
+    fait('delegue', agent.parent, id, `lance un agent : ${nomDe(agent)}`)
+  }
+  if (agent) { agent.t = t; if (e.evenement === 'agent' || e.evenement === 'outil') agent.actif = true }
+  if (session && e.evenement !== 'fin') s.sessions[session] = { actif: e.evenement !== 'pause' && (id ? s.sessions[session]?.actif ?? true : true), t }
+  const agir = (texte: string) => { if (agent) agent.action = texte; else { s.action = texte; s.t = t } }
+
+  switch (e.evenement) {
+    case 'debut': agir('Lit la demande'); break
+    case 'pause': s.action = 'A terminé sa réponse'; s.t = t; break
+    case 'fin':
+      delete s.sessions[session]
+      for (const a of s.agents) if (a.session === session && a.actif) { a.actif = false; a.t = t }
+      break
+    case 'delegue':
+      s.delegues.push({ session, parent: id || null, type: net(e.type_demande, 60) || 'general-purpose', nom: description, t })
+      agir(`Confie un travail : ${description || 'agent'}`)
+      break
+    case 'lien': { // Claude Code donne ici l'identifiant exact de l'agent créé : on corrige le nom et le parent.
+      const a = s.agents.find((x) => x.id === net(e.agent_cree, 64))
+      if (!a) break
+      a.nom = description || a.nom
+      a.parent = id || null
+      const f = s.faits.find((x) => x.genre === 'delegue' && x.vers === a.id)
+      if (f) { f.de = a.parent; f.texte = `lance un agent : ${nomDe(a)}` }
+      break
+    }
+    case 'agent_fini':
+      if (agent?.actif) { agent.actif = false; agent.action = 'Travail rendu'; fait('fini', id, agent.parent, `a reçu le travail de l’agent : ${nomDe(agent)}`) }
+      break
+    case 'outil': {
+      const outil = net(e.outil), chemin = cheminDansProjet(net(e.fichier, 400), net(e.dossier, 400)).slice(0, 160)
+      if (/^(Edit|Write|NotebookEdit)$/.test(outil)) {
+        agir(chemin ? `Modifie ${chemin}` : 'Modifie un fichier')
+        if (chemin) {
+          const recent = s.fichiers.find((f) => f.chemin === chemin && f.par === (id || null))
+          if (!recent || t - recent.t > MIN) fait('fichier', id || null, `/${chemin}`, `modifie ${chemin}`)
+          s.fichiers = [...s.fichiers.filter((f) => f !== recent), { chemin, par: id || null, t }]
+        }
+      } else if (outil === 'Read') agir(chemin ? `Lit ${chemin}` : 'Lit un fichier')
+      else if (/^(Grep|Glob)$/.test(outil)) agir('Cherche dans le code')
+      else if (/^(Bash|PowerShell)$/.test(outil)) agir(description || 'Lance une commande')
+      else if (/^Web/.test(outil)) agir('Cherche sur le web')
+      break
+    }
+    case 'projet':
+      agir(description.charAt(0).toUpperCase() + description.slice(1))
+      for (const v of e.vers?.length ? e.vers.slice(0, 12) : [null]) fait('projet', null, v, description)
+  }
+
+  s.sessions = Object.fromEntries(Object.entries(s.sessions).filter(([, x]) => t - x.t < 60 * MIN).slice(-10))
+  s.agents = s.agents.filter((a) => t - a.t < (a.actif ? 60 : 10) * MIN).slice(-2000)
+  s.delegues = s.delegues.filter((d) => t - d.t < 2 * MIN).slice(-200)
+  s.fichiers = s.fichiers.filter((f) => t - f.t < 15 * MIN).slice(-30)
+  s.faits = s.faits.slice(-40)
+  return s
+}
