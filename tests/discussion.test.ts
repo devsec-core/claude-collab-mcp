@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { accordDe, ecrireAccord, ecrireReponse, enAttente, lireMessages, nettoyer, versTexte, type Commentaire, type Reponse } from '../lib/discussion.ts'
+
+const gens = [{ id: 1, login: 'a' }, { id: 2, login: 'b' }]
+const c = (id: number, body: string, qui = 1): Commentaire => ({ id, body, created_at: '2026-12-29T10:00:00Z', user: { id: qui, login: 'x' } })
+const r: Reponse = { message: 'Très bien --> ok', question: { texte: 'Laquelle ?', choix: ['A', 'B'] }, directives: [] }
+
+test('une réponse du gérant se relit à l’identique', () => {
+  const [m] = lireMessages([c(1, ecrireReponse(r))], gens)
+  assert.deepEqual(m.genre === 'gerant' && m.reponse, r)
+})
