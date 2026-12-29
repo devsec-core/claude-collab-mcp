@@ -1,0 +1,24 @@
+// Joue une personne sur son ordinateur, dans son propre processus. Utilisé par coffre.test.ts.
+import { creerProjet, inviter, mesProjets, quiSuisJe, quitter, rejoindre } from '../lib/projet.ts'
+import { lire } from '../lib/coffre.ts'
+import { accepter, changerTache, creerTaches, lireSalon, publier } from '../lib/salon.ts'
+import { Refus } from '../lib/coffre.ts'
+import { lireSuivis, noter } from '../lib/suivi.ts'
+
+const [geste, ...a] = process.argv.slice(2)
+const d = (titre: string) => ({ titre, resultat: 'ok', zone: `${titre}/`, verification: '', consignes: '', responsable: a[1] ?? 'alice', apresDirectives: [], apresTaches: [] })
+const gestes: Record<string, () => Promise<unknown>> = {
+  creer: async () => creerProjet(await quiSuisJe(), { nom: a[0], code: a[1] || null, seul: a[2] === 'seul' }),
+  inviter: async () => inviter(await quiSuisJe(), a[0], true),
+  rejoindre: async () => { const moi = await quiSuisJe(), p = await mesProjets(moi); return rejoindre(moi, a[0] ?? p.invitations[0].depot, a[0] ? undefined : p.invitations[0].id) },
+  quitter: async () => quitter(await quiSuisJe()),
+  taches: async () => creerTaches(a[0].split(',').map(d)),
+  prendre: async () => { const moi = await quiSuisJe(); return (await changerTache(Number(a[0]), 'Prend', (t) => { if (t.etat !== 'a-faire') throw new Refus('prise'); return { pris: moi.login } })).numero },
+  publier: async () => { const moi = await quiSuisJe(); for (const t of a[0].split(',')) await publier(moi, t) },
+  accepter: async () => accepter(await quiSuisJe(), Number(a[0]), [{ position: 1, responsable: 'alice' }]),
+  proposer: async () => { const { ecrireReponse } = await import('../lib/discussion.ts'); return (await publier(await quiSuisJe(), ecrireReponse({ message: 'x', question: null, directives: [d('p')] }))).id },
+  lire: async () => { await (await import('../lib/coffre.ts')).synchroniser(); const c = await lire(); return { taches: c.taches, equipe: c.equipe, textes: (await lireSalon()).map((m) => (m.genre === 'humain' ? m.texte : m.genre)), documents: c.documents, erreur: (await import('../lib/coffre.ts')).memoire().erreur } },
+  noter: async () => { noter(await quiSuisJe(), { evenement: 'projet', description: a[0] }); await new Promise((r) => setTimeout(r, 2500)) },
+  suivis: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return Object.entries(await lireSuivis(await quiSuisJe(), (await lire()).equipe)).map(([l, s]) => [l, s.action]) },
+}
+gestes[geste]().then((v) => ({ ok: v ?? null }), (e: Error) => ({ refus: e.message })).then((v) => { process.stdout.write(JSON.stringify(v)); process.exit(0) })
