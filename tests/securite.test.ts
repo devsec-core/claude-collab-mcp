@@ -31,3 +31,9 @@ test('la clé, le cookie et le code d’ouverture ne se remplacent pas', () => {
   const c = creerCode()
   assert.ok(utiliserCode(c)); assert.ok(!utiliserCode(c)); assert.ok(!utiliserCode('faux')); assert.ok(!utiliserCode(null))
 })
+test('les noms venus de l’extérieur ne deviennent ni option ni chemin', () => {
+  for (const v of ['--upload-pack=x/y', 'a/..', 'a/b/c', '../b', 'a b/c', 5]) assert.ok(!estDepot(v), String(v))
+  assert.ok(estDepot('alice/site-de-recettes'))
+  for (const v of ['-a', 'a/b', 'a..', '']) assert.ok(!estLogin(v))
+  assert.equal(nomDeFichier('../../Règles du Projet.md'), 'regles-du-projet-md')
+})
