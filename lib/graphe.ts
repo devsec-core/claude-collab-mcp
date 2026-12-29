@@ -1,0 +1,54 @@
+import { agentActif, claudeActif, type Fait, type Suivi } from './activite.ts'
+import type { Personne } from './config.ts'
+import { dependances, type Etat, type Tache } from './taches.ts'
+
+export type Noeud = {
+  id: string; genre: 'projet' | 'claude' | 'agent' | 'tache' | 'fichier'; nom: string; detail: string; actif: boolean
+  personne?: number; etat?: Etat; adresse?: string
+}
+export type Lien = { a: string; b: string; genre: 'appartient' | 'travaille' | 'confiee' | 'delegue' | 'modifie' | 'attend' }
+export type Suivis = Record<string, Suivi>
+
+const etats: Record<Etat, string> = { 'a-faire': 'À faire', 'en-cours': 'En cours', 'a-valider': 'À valider', termine: 'Terminée' }
+
+/** Identifiant de nœud d'un acteur ou d'une cible d'événement. */
+export function noeudDe(p: Personne, cible: string | null) {
+  if (cible === null) return `claude:${p.id}`
+  if (cible.startsWith('#')) return `tache:${cible.slice(1)}`
+  return cible.startsWith('/') ? `fichier:${cible.slice(1)}` : `agent:${p.id}:${cible}`
+}
+
+export function construire(projet: { nom: string; code: string | null }, personnes: Personne[], taches: Tache[], suivis: Suivis, t: number) {
+  const noeuds: Noeud[] = [{ id: 'projet', genre: 'projet', nom: projet.nom, detail: 'Le projet', actif: false, adresse: projet.code ? `https://github.com/${projet.code}` : undefined }]
+  const liens: Lien[] = []
+  const finies = taches.filter((x) => x.etat === 'termine').sort((a, b) => b.numero - a.numero).slice(0, 12)
+  const visibles = [...taches.filter((x) => x.etat !== 'termine'), ...finies]
+  for (const x of visibles) {
+    const id = `tache:${x.numero}`
+    noeuds.push({ id, genre: 'tache', nom: x.titre, detail: `${etats[x.etat]}${x.responsable ? `, ${x.responsable}` : ''}`, actif: false, etat: x.etat, adresse: `/tache/${x.numero}` })
+    const p = personnes.find((y) => y.login === x.responsable)
+    if (!p || x.etat === 'termine') liens.push({ a: 'projet', b: id, genre: 'appartient' })
+    else liens.push({ a: `claude:${p.id}`, b: id, genre: x.etat === 'en-cours' ? 'travaille' : 'confiee' })
+    if (x.etat !== 'termine') for (const d of dependances(x.texte)) if (visibles.some((y) => y.numero === d)) liens.push({ a: `tache:${d}`, b: id, genre: 'attend' })
+  }
+  for (const p of personnes) {
+    const s = suivis[p.login], moi = `claude:${p.id}`
+    const actif = !!s && claudeActif(s, t)
+    noeuds.push({ id: moi, genre: 'claude', nom: `Claude de ${p.login}`, detail: !s ? 'Aucune activité reçue' : actif ? s.action || 'Travaille' : 'En pause', actif, personne: p.id })
+    liens.push({ a: 'projet', b: moi, genre: 'appartient' })
+    if (!s) continue
+    const agents = s.agents.filter((a) => agentActif(a, t) || (!a.actif && t - a.t < 5 * 60_000))
+    const auteur = (id: string | null) => (id && agents.some((a) => a.id === id) ? noeudDe(p, id) : moi)
+    for (const a of agents) {
+      const vit = agentActif(a, t)
+      noeuds.push({ id: noeudDe(p, a.id), genre: 'agent', nom: a.nom || a.type || 'Agent', detail: a.action || 'Démarre', actif: vit, personne: p.id })
+      liens.push({ a: auteur(a.parent === a.id ? null : a.parent), b: noeudDe(p, a.id), genre: 'delegue' })
+    }
+    for (const f of s.fichiers.filter((x) => t - x.t < 10 * 60_000)) {
+      const id = `fichier:${f.chemin}`
+      if (!noeuds.some((n) => n.id === id)) noeuds.push({ id, genre: 'fichier', nom: f.chemin.split('/').pop() ?? f.chemin, detail: f.chemin, actif: false })
+      if (!liens.some((l) => l.a === auteur(f.par) && l.b === id)) liens.push({ a: auteur(f.par), b: id, genre: 'modifie' })
+    }
+  }
+  return { noeuds, liens }
+}
