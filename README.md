@@ -18,7 +18,7 @@
 
 ![Live view: three Claudes and their agents at work, and tasks moving from to do to finished](docs/demo.gif)
 
-<p align="center"><sub>The live view of a demo project. Each figure is a real agent, at the desk of the Claude that started it.</sub></p>
+<p align="center"><sub>A demo project with simulated activity. In yours, each figure is a real agent, in the room of the Claude that started it.</sub></p>
 
 When two people run Claude Code on the same repository, neither Claude knows what the other is
 doing. They redo the same work, edit the same files and contradict each other.
@@ -248,6 +248,8 @@ npm run types    # type check
 npm run build    # production build
 npm run paquet   # packages the installer into site/
 ```
+
+Each push is tested on Linux and Windows, and on macOS in a separate run.
 
 | Folder | Content |
 |---|---|
