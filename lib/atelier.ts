@@ -89,4 +89,77 @@ export class Atelier {
     return c.y < bas ? { ...c, y: c.y + 1 } : { ou: 'sortie', x: 0, y: 0 }
   }
 
+  /** Un soixantième de seconde. */
+  avancer() {
+    const l = largeurPour(this.colonnes), h = hauteurPour(this.rangees)
+    const vers = (a: number, b: number) => (Math.abs(b - a) < 0.5 ? b : a + (b - a) * 0.09)
+    const avant = this.l
+    this.l = vers(this.l, l); this.h = vers(this.h, h)
+    const pose = this.h === h // on ne passe pas une porte qui se déplace
+
+    // Le couloir de droite suit le mur, avec ceux qui y marchent.
+    for (const o of this.gens.values()) if (o.etat === 'marche' && (o.de?.ou === 'droite' || o.de?.ou === 'sortie')) { o.x += this.l - avant; o.part.x += this.l - avant }
+
+    const prises = new Set<string>()
+    let marcheurs = 0
+    for (const o of this.gens.values()) if (o.etat === 'marche') {
+      marcheurs++
+      if (o.de && (!o.vers || o.fait < (o.de.ou === 'entree' ? 1 : 0.5))) prises.add(cle(o.de))
+      if (o.vers && o.vers !== 'siege') prises.add(cle(o.vers))
+    }
+    const partir = (o: Ouvrier, c: Case) => {
+      if (prises.has(cle(c))) return false
+      prises.add(cle(c)); o.vers = c; o.fait = 0; o.part = { x: o.x, y: o.y }
+      return true
+    }
+    const tourner = (o: Ouvrier, but: number) => { o.angle += Math.atan2(Math.sin(but - o.angle), Math.cos(but - o.angle)) * 0.22 }
+
+    for (const o of this.gens.values()) {
+      if (o.etat === 'dehors') {
+        const c: Case = { ou: 'entree', x: 0, y: 0 }
+        if (!pose || marcheurs >= MARCHEURS || prises.has(cle(c))) continue
+        prises.add(cle(c)); marcheurs++
+        Object.assign(o, this.lieu(c), { etat: 'marche', de: c, vers: null, angle: 0, visible: 0 })
+        continue
+      }
+      if (o.etat === 'assis') {
+        const adieu = o.sort && !o.buts.length
+        o.visible += ((adieu ? 0 : 1) - o.visible) * 0.12
+        if (adieu && o.visible < 0.03) { this.gens.delete(o.id); continue }
+        if (!o.buts.length) { tourner(o, 0); continue }
+        if (marcheurs < MARCHEURS && partir(o, devant(o.place!))) { marcheurs++; o.etat = 'marche'; o.de = null }
+        continue
+      }
+      const dehors = o.de?.ou === 'sortie' && !o.vers
+      o.visible += ((dehors ? 0 : 1) - o.visible) * 0.15
+      if (dehors) {
+        if (o.visible > 0.03) continue
+        if (o.sort) this.gens.delete(o.id)
+        else Object.assign(o, { etat: 'dehors', de: null })
+        continue
+      }
+      if (o.vers) {
+        const but = o.vers === 'siege' ? siege(o.place!) : this.lieu(o.vers), dx = but.x - o.part.x, dy = but.y - o.part.y
+        o.fait = Math.min(1, o.fait + VITESSE / Math.max(1, Math.hypot(dx, dy)))
+        o.x = o.part.x + dx * o.fait; o.y = o.part.y + dy * o.fait; o.pas += VITESSE
+        tourner(o, Math.atan2(dx, -dy))
+        if (o.fait < 1) continue
+        if (o.vers === 'siege') { Object.assign(o, { etat: 'assis', de: null, vers: null, charge: false }); o.buts.shift(); continue }
+        if (!o.de && o.sort) o.place = null // l'établi n'est libre qu'une fois quitté
+        o.de = o.vers; o.vers = null
+        if (o.de.ou === 'sortie') continue
+      } else if (o.de) Object.assign(o, this.lieu(o.de))
+      if (o.pause > 0) {
+        tourner(o, 0)
+        if (--o.pause) continue
+        o.charge = !o.sort // il repart avec sa mission, ou dépose le travail fini
+        o.buts.shift()
+      } else if (memes(o.de!, this.cible(o))) {
+        if (o.buts[0] === 'parent') { o.pause = PAUSE; continue }
+        if (o.buts[0] === 'place') { o.vers = 'siege'; o.fait = 0; o.part = { x: o.x, y: o.y }; continue }
+      }
+      const suite = this.suite(o.de!, this.cible(o))
+      if (pose || suite.ou !== 'sortie') partir(o, suite)
+    }
+  }
 }
