@@ -14,3 +14,7 @@ export const cleValide = (entete: string | null) => !!entete?.startsWith('Bearer
 
 /** Prouve aux petits programmes de l'ordinateur qu'ils parlent au vrai site, avant qu'ils n'envoient la clé. */
 export const preuve = (defi: string) => createHmac('sha256', lireReglages().cle).update(`defi:${defi}`).digest('base64url')
+
+/** `localhost` est refusé : son cookie serait envoyé aux autres sites en développement sur l'ordinateur. Refuse les autres noms de domaine qui mèneraient à cet ordinateur. */
+export const hoteLocal = (h: string | null) => !!h && /^127\.0\.0\.1:\d{2,5}$/.test(h)
+export const memeOrigine = (origine: string | null, hote: string | null) => hoteLocal(hote) && origine === `http://${hote}`
