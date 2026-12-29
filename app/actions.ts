@@ -135,3 +135,7 @@ export async function inviter(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerSession(), login = texte(f, 'login', 40).replace(/^@/, '')
   return essayer(async () => { await projet.inviter(moi, login, f.get('acces') === 'oui'); return `Invitation envoyée à ${login} par GitHub.` })
 }
+export async function annulerInvitation(_: Retour, f: FormData): Promise<Retour> {
+  const moi = await exigerSession(), id = lireNumero(f.get('id'))
+  return id ? essayer(async () => { await projet.annulerInvitation(moi, id) }) : { erreur: 'Rechargez la page.' }
+}
