@@ -59,3 +59,11 @@ test('arrivées, départs, reprises et agrandissements au hasard : aucun contact
     assert.ok(fini(a), `graine ${g} : quelqu’un reste bloqué`)
   }
 })
+
+test('une foule soudaine ne fait pas attendre la vue', () => {
+  const a = new Atelier()
+  agrandir(a, 8, 200)
+  for (let i = 0; i < 200; i++) a.accueillir(`a${i}`, infos(), false)
+  for (let t = 0; t < 60; t++) a.avancer()
+  assert.ok([...a.gens.values()].filter((o) => o.etat === 'assis').length >= 188)
+})
