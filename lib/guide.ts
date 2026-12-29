@@ -47,6 +47,9 @@ export const guide: Etape[] = [
   { id: 'telephone', page: 'equipe', version: '1.3.0', titre: 'Suivez le projet depuis votre téléphone', vues: ['telephone'], outils: [],
     texte: ['Le menu de votre photo permet d’ouvrir le projet sur un téléphone, avec un code à scanner. Votre ordinateur doit rester allumé, sur le même Wi-Fi.', 'C’est désactivé au départ. Vous pouvez retirer un téléphone à tout moment.'],
     lien: { nom: 'Ouvrir cette page', adresse: '/telephone' } },
+  { id: 'statistiques', page: 'graphe', version: '1.4.0', titre: 'Mesurez le travail des Claude', vues: [], outils: [],
+    texte: ['Dans « Graphique », « Statistiques » montre les tâches finies, le temps de travail, les actions réussies et ce que fait chaque Claude.', 'Si votre Claude était déjà branché, renvoyez-lui la phrase de la page « Mon Claude » pour mesurer aussi ses échecs.'],
+    lien: { nom: 'Ouvrir le graphique', adresse: '/?vue=graphe' } },
 ]
 
 const nombre = (v: string) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0)
