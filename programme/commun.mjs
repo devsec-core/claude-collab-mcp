@@ -74,3 +74,7 @@ export async function arreterSite() {
   await appeler(port, '/api/systeme', '{"action":"arreter"}').catch(() => {})
   for (let i = 0; i < 50 && await siteOuvert(); i++) await new Promise((r) => setTimeout(r, 100))
 }
+export async function lienOuverture(port) {
+  const { code } = await (await appeler(port, '/api/systeme', '{"action":"ouvrir"}')).json()
+  return adresse(port, `/ouvrir?code=${code}`)
+}
