@@ -216,6 +216,7 @@ export class Usine extends Scene {
     if (!o || !la) return
     c.globalAlpha = o.visible
     if (!o.buts.length) this.materiel(gesteDe(o.detail), x - 12, y - 30, t, true)
+    this.papiers(o.id, x + 32, y - 30)
     c.globalAlpha = o.visible
     this.etiquette(o.nom, o.detail, x, y + 25, POSTE - 10)
     c.globalAlpha = 1
@@ -224,6 +225,7 @@ export class Usine extends Scene {
     const { c, k } = this, { x, y } = CHEF, geste: Geste = n.actif ? gesteDe(n.detail) : 'attendre'
     this.table(x, y + 40, 128, 34)
     this.materiel(geste, x - 14, y + 40, t, n.actif)
+    this.papiers(n.id, x + 46, y + 40)
     c.globalAlpha = n.actif ? 1 : 0.6
     this.bras(x, y, Math.PI, geste, t, 1.15)
     c.beginPath(); c.ellipse(x, y - 2, 24, 12, 0, 0, 7); c.fillStyle = k.encre; c.fill()
@@ -296,6 +298,19 @@ export class Usine extends Scene {
     this.cadre(x - l / 2, y - l / 2 + 1.5, l, l, l * 0.24, this.k.trait)
     this.cadre(x - l / 2, y - l / 2, l, l, l * 0.24, this.k.champ, this.k.encre, 1.5)
   }
+  private papiers(auteur: string, x: number, y: number) {
+    const { c, k } = this, ici = performance.now();
+    (this.feuilles.get(auteur) ?? []).forEach((n, i) => {
+      const px = x + (i % 2) * 7 - 3, py = y - 6 + i * 4, neuf = (ici - (this.neuves.get(n.id) ?? -1e9)) / 900
+      const g = neuf >= 0 && neuf < 1 ? 1 + Math.sin(neuf * Math.PI) * 0.7 : 1
+      c.save(); c.translate(px, py); c.rotate((i - 1.5) * 0.12); c.scale(g, g)
+      this.cadre(-7, -9, 14, 18, 2, k.fond, neuf >= 0 && neuf < 1 ? k.accent : k.bord, 1.25)
+      c.strokeStyle = k.bord; c.beginPath(); c.moveTo(-4, -4); c.lineTo(4, -4); c.moveTo(-4, 0); c.lineTo(4, 0); c.stroke()
+      c.restore()
+      this.viser(n.id, n.detail, px, py, 7)
+    })
+  }
+
   private bras(x: number, y: number, angle: number, g: Geste, t: number, taille = 1) {
     const { c, k } = this, s = t / 1000
     const [gx, gy, dx, dy] = g === 'ecrire' ? [-6, -21, 5 + Math.sin(s * 9) * 5, -21] : g === 'chercher' ? [-9, -18, Math.sin(s * 1.6) * 14 + 4, -20]
