@@ -27,3 +27,20 @@ function lancer(prog: string, args: string[], entree?: string, delai = 60_000): 
     p.stdin?.end(entree ?? '')
   })
 }
+
+// Remplaçables pour les tests seulement.
+const faux = () => process.env.COLLAB_GH
+export const adresseGit = (depot: string) => `${process.env.COLLAB_GIT_URL || 'https://github.com'}/${depot}.git`
+
+export async function gh<T>(chemin: string, method = 'GET', corps?: unknown): Promise<T> {
+  const args = ['api', chemin, '--method', method, '-H', 'Accept: application/vnd.github+json', ...(corps === undefined ? [] : ['--input', '-'])]
+  const f = faux()
+  const r = await (f ? lancer(process.execPath, [f, ...args], corps === undefined ? undefined : JSON.stringify(corps)) : lancer('gh', args, corps === undefined ? undefined : JSON.stringify(corps)))
+  if (r.code) {
+    const m = /HTTP (\d{3})/.exec(r.err)
+    if (m) throw new ErreurGitHub(Number(m[1]))
+    if (/gh auth login|not logged/i.test(r.err)) throw new ErreurGitHub(401)
+    throw new HorsLigne()
+  }
+  return (r.out.trim() ? JSON.parse(r.out) : null) as T
+}
