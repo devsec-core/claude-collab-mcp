@@ -65,6 +65,17 @@ export class Atelier {
       de: null, vers: null, part: siege(place), fait: 0, pause: 0, angle: 0, pas: 0, visible: 0, ...siege(place),
     })
   }
+  /** Le travail fini est rapporté à celui qui l'a demandé, puis l'agent s'en va. */
+  renvoyer(o: Ouvrier) {
+    if (o.sort) return
+    o.sort = true
+    if (o.etat === 'dehors') { this.gens.delete(o.id); return }
+    const presses = [...this.gens.values()].filter((x) => x.etat === 'assis' && x.buts.length).length
+    if (o.etat === 'assis' && presses >= FILE) { o.buts = []; return }
+    Object.assign(o, { charge: true, pause: 0, buts: ['parent', 'porte'] })
+    if (o.vers === 'siege') o.buts.unshift('place') // il finit de s'asseoir avant de repartir
+    else if (o.etat === 'marche' && o.de) o.place = null
+  }
   /** Pas d'établi tant que les murs ne sont pas arrivés jusque-là. */
   bati(p: Place) { const s = siege(p); return s.x + POSTE / 2 + MARGE <= this.l + 1 && s.y + ALLEE + SEUIL <= this.h + 1 }
 
