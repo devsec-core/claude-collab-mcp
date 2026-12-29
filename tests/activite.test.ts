@@ -54,3 +54,8 @@ test('cent agents au travail restent tous visibles', () => {
   assert.ok(corps.length < 200_000)
   assert.equal(construire({ nom: 'P', code: null }, gens, [], { a: lireSuivi(corps)! }, 1300).noeuds.filter((n) => n.genre === 'agent' && n.actif).length, 100)
 })
+test('chaque geste de l’usine vient de l’action signalée', () => {
+  const geste = (outil: string, o = {}) => gesteDe(jouer([{ evenement: 'outil', outil, dossier: '/p', ...o }]).action)
+  assert.deepEqual(['Edit', 'Read', 'Grep', 'WebSearch', 'Bash'].map((x) => geste(x, { fichier: '/p/a.ts' })), ['ecrire', 'lire', 'chercher', 'web', 'lancer'])
+  assert.equal(gesteDe(jouer([{ evenement: 'debut' }, { evenement: 'pause' }]).action), 'attendre')
+})
