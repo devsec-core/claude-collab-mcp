@@ -119,3 +119,35 @@ export async function creerProjet(moi: Personne, o: { nom: string; code: string 
     } finally { oublier() }
   })
 }
+
+/** Ouvre un projet sur cet ordinateur. Le rejoindre compte pour une des dix places. */
+export async function rejoindre(moi: Personne, depot: string, invitation?: number) {
+  if (!estDepot(depot)) throw new Refus('Projet inconnu.')
+  if (lireReglages().projet || existsSync(dossierCoffre())) await exigerLibre(moi, false)
+  const { mien, accessibles, invitations } = await mesProjets(moi)
+  if (mien && mien.depot.toLowerCase() !== depot.toLowerCase()) throw new Refus(`Vous faites déjà partie de « ${mien.equipe.nom} ». Une personne ne peut avoir qu’un projet.`)
+  const pareil = (x: { depot: string }) => x.depot.toLowerCase() === depot.toLowerCase()
+  if (invitation ? !invitations.some((i) => i.id === invitation && pareil(i)) : !(mien || accessibles.some(pareil))) throw new Refus('Ce projet ne vous est pas ouvert. Demandez une invitation.')
+  if (invitation) await gh(`user/repository_invitations/${invitation}`, 'PATCH')
+  await verrou(async () => {
+    try { await gitOk(null, ['clone', '--quiet', '--no-tags', '--branch', 'main', adresseGit(depot), dossierCoffre()]); await lireEquipe() }
+    catch (e) { await rm(dossierCoffre(), { recursive: true, force: true }); throw e }
+    changerReglages({ moi, projet: { depot } })
+    oublier()
+  })
+  try {
+    const code = await ecrire('Rejoint le projet', (c) => {
+      const e = c.equipe
+      if (e.ferme) throw new Refus('Ce projet est fermé.')
+      if (e.membres.some((p) => p.id === moi.id)) return { valeur: e.code, fichiers: { 'equipe.json': enJson({ ...e, membres: e.membres.map((p) => (p.id === moi.id ? moi : p)) }) } }
+      if (e.membres.length >= MAX_MEMBRES) throw new Refus(`Ce projet a déjà ses ${MAX_MEMBRES} Claude.`)
+      return { valeur: e.code, fichiers: { 'equipe.json': enJson({ ...e, membres: [...e.membres, moi] }) } }
+    })
+    // L'accès au code arrive par une seconde invitation, pour le même projet.
+    const i = code && (await ghListe<Invitation>('user/repository_invitations').catch(() => [])).find((x) => x.repository.full_name.toLowerCase() === code.toLowerCase())
+    if (i) await gh(`user/repository_invitations/${i.id}`, 'PATCH').catch(() => {})
+  } catch (e) {
+    await verrou(async () => { changerReglages({ projet: undefined }); await rm(dossierCoffre(), { recursive: true, force: true }); oublier() })
+    throw e
+  }
+}
