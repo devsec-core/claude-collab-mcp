@@ -1,0 +1,13 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { lireReglages } from './reglages.ts'
+
+export const COOKIE = 'claude-collab'
+/** Le navigateur reçoit une valeur dérivée : elle ne permet pas de se faire passer pour Claude. */
+export const valeurCookie = () => createHash('sha256').update(`navigateur:${lireReglages().cle}`).digest('base64url')
+
+const egal = (a: string, b: string) => {
+  const [x, y] = [a, b].map((v) => createHash('sha256').update(v).digest())
+  return timingSafeEqual(x, y)
+}
+export const cookieValide = (v: string | undefined) => !!v && egal(v, valeurCookie())
+export const cleValide = (entete: string | null) => !!entete?.startsWith('Bearer ') && egal(entete.slice(7), lireReglages().cle)
