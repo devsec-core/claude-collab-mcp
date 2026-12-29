@@ -26,3 +26,23 @@ const Accord = z.object({
   taches: z.array(z.object({ numero: z.number().int(), titre: z.string() })),
 })
 export type Accord = z.infer<typeof Accord>
+
+export type Commentaire = { id: number; body: string; created_at: string; user: { id: number; login: string } | null }
+type Base = { id: number; date: string; auteur: string }
+export type Message =
+  | Base & { genre: 'humain'; texte: string }
+  | Base & { genre: 'gerant'; reponse: Reponse }
+  | Base & { genre: 'accord'; accord: Accord }
+
+const MARQUE = /<!-- collab:(gerant|accord):([A-Za-z0-9_-]+) -->\s*$/
+const cacher = (genre: string, v: unknown) => `<!-- collab:${genre}:${Buffer.from(JSON.stringify(v)).toString('base64url')} -->`
+
+/** Texte lisible dans le dossier, suivi des données exactes pour le site. */
+export function ecrireReponse(r: Reponse) {
+  return [
+    r.message,
+    r.question && [r.question.texte, ...r.question.choix.map((c) => `- ${c}`)].join('\n'),
+    r.directives.length && ['Tâches proposées :', ...r.directives.map((d, i) => `${i + 1}. ${d.titre} (${d.responsable})`)].join('\n'),
+    cacher('gerant', r),
+  ].filter(Boolean).join('\n\n')
+}
