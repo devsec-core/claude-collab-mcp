@@ -131,3 +131,7 @@ export async function rejoindre(_: Retour, f: FormData): Promise<Retour> {
   if (r.erreur) return r
   redirect('/')
 }
+export async function inviter(_: Retour, f: FormData): Promise<Retour> {
+  const moi = await exigerSession(), login = texte(f, 'login', 40).replace(/^@/, '')
+  return essayer(async () => { await projet.inviter(moi, login, f.get('acces') === 'oui'); return `Invitation envoyée à ${login} par GitHub.` })
+}
