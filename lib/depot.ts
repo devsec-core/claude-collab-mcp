@@ -19,3 +19,5 @@ export async function lirePulls(depot: string | null, neuf = false): Promise<Pul
   if (v.t) { p.catch(() => {}); return v.pulls }
   return p.catch(() => v.pulls)
 }
+export const lireFichiers = (depot: string, pull: number) =>
+  ghListe<{ filename: string; additions: number; deletions: number }>(`repos/${depot}/pulls/${pull}/files`)
