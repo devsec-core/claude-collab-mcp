@@ -33,6 +33,10 @@ export abstract class Scene {
     const signal = this.fin.signal
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.lireCouleurs(), { signal })
     this.taille = new ResizeObserver(() => { this.ajuster(); this.disposer() })
+    toile.addEventListener('pointerdown', (e) => this.appui(e), { signal })
+    toile.addEventListener('pointermove', (e) => this.glisse(e), { signal })
+    toile.addEventListener('pointerleave', () => { this.survol = null }, { signal })
+    for (const t of ['pointerup', 'pointercancel'] as const) toile.addEventListener(t, (e) => this.lache(e), { signal })
     toile.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomer(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY) }, { signal, passive: false })
     this.ajuster()
   }
@@ -157,4 +161,33 @@ export abstract class Scene {
     this.ecrire(s, x, y - h / 2, px, 600, this.k.sur, l + 1)
   }
 
+  private lieu(e: PointerEvent): Lieu {
+    return { x: (e.offsetX - this.l / 2 - this.vue.x) / this.vue.z, y: (e.offsetY - this.h / 2 - this.vue.y) / this.vue.z }
+  }
+  private appui(e: PointerEvent) {
+    this.toile.setPointerCapture(e.pointerId)
+    this.doigts.set(e.pointerId, { x: e.offsetX, y: e.offsetY })
+    this.tenu = this.doigts.size > 1 ? null : { id: this.sous(this.lieu(e)), x: e.offsetX, y: e.offsetY, bouge: false }
+  }
+  private glisse(e: PointerEvent) {
+    const avant = this.doigts.get(e.pointerId), ici = { x: e.offsetX, y: e.offsetY }
+    if (!avant) { this.survol = this.sous(this.lieu(e)); this.toile.style.cursor = this.survol ? 'pointer' : 'grab'; return }
+    if (this.doigts.size === 2) {
+      const autre = [...this.doigts].find(([id]) => id !== e.pointerId)![1]
+      const ecart = (p: Lieu) => Math.hypot(p.x - autre.x, p.y - autre.y) || 1
+      this.zoomer(ecart(ici) / ecart(avant), (ici.x + autre.x) / 2, (ici.y + autre.y) / 2)
+    } else if (this.tenu) {
+      if (Math.hypot(ici.x - this.tenu.x, ici.y - this.tenu.y) > 4) this.tenu.bouge = true
+      if (this.tenu.bouge) {
+        this.libre = true
+        if (!this.tenu.id || !this.tirer(this.tenu.id, this.lieu(e))) { this.vue.x += ici.x - avant.x; this.vue.y += ici.y - avant.y }
+      }
+    }
+    this.doigts.set(e.pointerId, ici)
+  }
+  private lache(e: PointerEvent) {
+    if (this.tenu && !this.tenu.bouge && e.type === 'pointerup') this.choisir(this.tenu.id)
+    this.doigts.delete(e.pointerId)
+    this.tenu = null
+  }
 }
