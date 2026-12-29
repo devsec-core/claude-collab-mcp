@@ -53,3 +53,18 @@ async function envoyer(moi: Personne) {
   m.derniere = Math.max(m.derniere, Date.now())
 }
 export const oublierSuivi = () => { clearTimeout(g.__suivi?.minuterie); g.__suivi = undefined }
+
+export async function lireSuivis(moi: Personne, equipe: Equipe) {
+  const suivis: Record<string, Suivi> = {}, m = mien()
+  const refs = new Map((await git(dossierCoffre(), ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/activite'])).out.split('\n').map((l) => l.split(' ') as [string, string]))
+  await Promise.all(equipe.membres.map(async (p) => {
+    if (p.id === moi.id) { const s = await charger(p.id); if (s.t) suivis[p.login] = s; return }
+    const sha = refs.get(ref(p.id))
+    if (!sha) return
+    const cle = `${p.id}:${sha}`
+    if (!m.lus.has(cle)) { for (const c of m.lus.keys()) if (c.startsWith(`${p.id}:`)) m.lus.delete(c); m.lus.set(cle, await relire(p.id)) }
+    const s = m.lus.get(cle)
+    if (s) suivis[p.login] = s
+  }))
+  return suivis
+}
