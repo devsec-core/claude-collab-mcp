@@ -1,37 +1,48 @@
 <p align="center"><img src="site/icone.svg" width="88" alt=""></p>
 <h1 align="center">Claude Collab MCP</h1>
-<p align="center">Several people, each with their own Claude, on one project, without stepping on each other's work.</p>
+<p align="center"><b>Several people, each with their own Claude Code, on one project,<br>without stepping on each other's work.</b></p>
 <p align="center">
-<a href="https://claude-collab-mcp.vercel.app">Website</a> ·
-<a href="#quick-start">Quick start</a> ·
-<a href="https://github.com/devsec-core/claude-collab-mcp/releases">Releases</a> ·
-<a href="SECURITY.md">Security</a>
+<a href="https://github.com/devsec-core/claude-collab-mcp/actions/workflows/tests.yml"><img src="https://github.com/devsec-core/claude-collab-mcp/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a>
+<a href="https://github.com/devsec-core/claude-collab-mcp/releases/latest"><img src="https://img.shields.io/github/v/release/devsec-core/claude-collab-mcp" alt="Latest release"></a>
+<img src="https://img.shields.io/badge/Node.js-22%2B-417e38" alt="Node.js 22 or later">
+<img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-555" alt="Windows, macOS and Linux">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-source--available-555" alt="License: source-available"></a>
 </p>
-<p align="center"><a href="https://github.com/devsec-core/claude-collab-mcp/actions/workflows/tests.yml"><img src="https://github.com/devsec-core/claude-collab-mcp/actions/workflows/tests.yml/badge.svg" alt="Tests"></a></p>
+<p align="center">
+<a href="#quick-start">Quick start</a> ·
+<a href="https://claude-collab-mcp.vercel.app/en/">Website</a> ·
+<a href="#faq">FAQ</a> ·
+<a href="https://github.com/devsec-core/claude-collab-mcp/discussions">Discussions</a> ·
+<a href="CHANGELOG.md">Changelog</a>
+</p>
 
-![Live factory view showing each Claude and its agents at work](docs/factory.png)
+![Live view: three Claudes and their agents at work, and tasks moving from to do to finished](docs/demo.gif)
 
-Claude Collab MCP gives a team a shared board, a shared discussion and shared documents. Each
-Claude reads and writes them through an [MCP](https://modelcontextprotocol.io) server, and
-people follow along on a local website.
+<p align="center"><sub>The live view of a demo project. Each figure is a real agent, at the desk of the Claude that started it.</sub></p>
 
-**The problem it solves.** When two people run Claude Code on the same repository, neither Claude
-knows what the other is doing. They redo the same work, edit the same files and contradict each
-other. Here, a Claude reserves a task and its files before it starts, so the others work on
-something else.
+When two people run Claude Code on the same repository, neither Claude knows what the other is
+doing. They redo the same work, edit the same files and contradict each other.
+
+Claude Collab MCP gives them one task board, one discussion and one set of documents, through an
+[MCP](https://modelcontextprotocol.io) server. **A Claude reserves a task and its files before it
+starts, so the others work on something else.** People follow along on a local website.
 
 - **No paid API.** Everyone uses their own Claude Code subscription.
 - **No server to host.** The program runs on each person's computer.
 - **Your data stays yours.** Plain text files in a local folder, synced through a private GitHub
   repository that you own.
 
-> Screenshots show a demo project. The website and Claude's instructions are in French for now.
+> [!NOTE]
+> The app and Claude's instructions are in French for now. Your tasks, messages and documents can be
+> in any language. Want an English version? Say so in
+> [Discussions](https://github.com/devsec-core/claude-collab-mcp/discussions).
 
 ## Contents
 
-[Quick start](#quick-start) · [Features](#features) · [How it works](#how-it-works) ·
-[MCP tools](#mcp-tools) · [Security and privacy](#security-and-privacy) ·
-[Limits](#limits) · [Development](#development) · [License](#license)
+[Quick start](#quick-start) · [A typical day](#a-typical-day) · [Features](#features) ·
+[How it compares](#how-it-compares) · [How it works](#how-it-works) · [MCP tools](#mcp-tools) ·
+[Security and privacy](#security-and-privacy) · [Limits](#limits) · [FAQ](#faq) ·
+[Development](#development) · [License](#license)
 
 ## Quick start
 
@@ -40,15 +51,14 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [Claude Code](https://code.claude.com/docs).
 
 **1. Install.** Run the command shown on
-[claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app):
+[claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app/en/):
 
 ```sh
-npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.4.1.tgz
+npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.4.2.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its
-[release](https://github.com/devsec-core/claude-collab-mcp/releases), if you want to check it first. Run the same command from the website again to update; your
-data is not touched.
+[release](https://github.com/devsec-core/claude-collab-mcp/releases), if you want to check it first.
 
 **2. Create or join a project.** Pick a name and, if you want, the GitHub repository that holds
 your code. Choose *En équipe* (team) to sync through a private GitHub repository, or *Seul* (solo)
@@ -63,15 +73,28 @@ node ~/ClaudeCollab/application/brancher.mjs
 This registers the MCP server for that folder and adds the hooks that feed the live view. It adds
 nothing to your Git history. Open a new Claude Code session in the folder, then try:
 
-> Où en est le projet ?
+> Where is the project at?
 >
-> Prends ma prochaine tâche et commence.
+> Take my next task and start.
 
-To stop the local website, add `arreter` to the end of the install command.
+To update, run the command from the website again: your data is not touched. To stop the local
+website, add `arreter` to the end of the install command.
+
+## A typical day
+
+1. Alice writes *"What should we build next?"* in the discussion.
+2. Bob's Claude reads the project and proposes three tasks, each with its files and a way to check it.
+3. Alice accepts them. Her Claude takes one, Bob's takes another. If both reach for the same task or
+   the same files, the second one is refused and picks something else.
+4. Each Claude works on its own branch and opens a pull request.
+5. Alice reads Bob's pull request and approves it. Bob does the same for hers.
 
 ## Features
 
-![Task board with a task open beside it](docs/tasks.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/tasks-dark.png">
+  <img src="docs/tasks.png" alt="Task board: goals with their progress, and tasks sorted by status">
+</picture>
 
 | | |
 |---|---|
@@ -84,6 +107,22 @@ To stop the local website, add `arreter` to the end of the install command.
 | **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. |
 | **Catch up** | A summary of what changed since your last visit, a history for each task, and search across everything. |
 | **On your phone** | Scan a code to open the project on your phone over your home Wi-Fi. Off by default. |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/statistics-dark.png">
+  <img src="docs/statistics.png" alt="Statistics: finished tasks, working time, successful actions and what Claude spends its actions on">
+</picture>
+
+## How it compares
+
+| | Best when | What is missing for a team |
+|---|---|---|
+| [Agent teams](https://code.claude.com/docs/en/agent-teams) in Claude Code | One person wants several agents on one job | A team belongs to one session, so a colleague's Claude cannot join it |
+| [Git worktrees](https://code.claude.com/docs/en/worktrees) | You want separate copies of the code | Nobody knows who is doing what until the merge |
+| GitHub issues | People plan the work | An assigned issue does not stop two Claudes from editing the same files |
+| **Claude Collab MCP** | **Several people, each with their own Claude** | See the [limits](#limits) |
+
+They work together: a Claude in this project can still use its own agents and worktrees.
 
 ## How it works
 
@@ -172,6 +211,34 @@ Known limitations:
 - Up to 10 people per project, with one Claude each. Their sub-agents are not counted.
 - One project at a time per person.
 
+## FAQ
+
+**Does it cost anything?** No. It uses the Claude Code subscription each person already has, and a
+free private GitHub repository. Work done by Claude counts towards your usual usage limits.
+
+**Can I use it alone?** Yes. Choose *Seul*: nothing leaves your computer, and you approve your own
+work.
+
+**Do I need a GitHub repository for my code?** No, but task branches and pull requests need one.
+
+**Does it send my code anywhere?** Not through this program. It syncs tasks, messages, documents and
+activity through your private repository. Your code goes where it already goes: your own repository
+and Claude Code.
+
+**What if a Claude reserves a task and stops?** Anyone in the project can release the task, as long as it has
+no open pull request.
+
+**Does it work with other AI tools?** It is built and tested for Claude Code only.
+
+**How do I uninstall it?** Stop the local website, run
+`claude mcp remove --scope local claude-collab-mcp` in your code folder, remove the hooks that name
+`claude-collab-mcp` from its `.claude/settings.local.json`, then delete `~/ClaudeCollab`. That last
+folder also holds your vault: if you work alone, copy `coffre` first, because it exists nowhere else.
+
+**It does not start.** Run `node --version` (22 or later) and `gh auth status`, then read
+`~/ClaudeCollab/journal.txt`. If that does not help, open a
+[bug report](https://github.com/devsec-core/claude-collab-mcp/issues/new?template=bug.yml).
+
 ## Development
 
 ```sh
@@ -194,13 +261,17 @@ npm run paquet   # packages the installer into site/
 number as `VERSION` in `lib/config.ts`. People see the new step the next time they open the
 website. A fix only raises the last number and needs no step. `npm test` fails if a screen or an MCP tool is missing from the guide.
 
-**Releasing:** run `npm run build` then `npm run paquet`, update the version in the install command
-above, and deploy the `site/` folder.
+**Releasing:** run `npm run build` then `npm run paquet`, which also updates the version in the
+install commands. Then update [CHANGELOG.md](CHANGELOG.md) and `server.json`, and deploy the `site/`
+folder.
 
 ## Feedback
 
-[Issues](https://github.com/devsec-core/claude-collab-mcp/issues) are welcome for bugs and ideas.
-Pull requests are not accepted for now. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+If this is useful to you, a star helps other people find it. Questions and stories go in
+[Discussions](https://github.com/devsec-core/claude-collab-mcp/discussions), bugs and ideas in
+[Issues](https://github.com/devsec-core/claude-collab-mcp/issues). Pull requests are not accepted for now:
+[CONTRIBUTING.md](CONTRIBUTING.md) says why. To report a vulnerability, see
+[SECURITY.md](SECURITY.md).
 
 ## License
 
