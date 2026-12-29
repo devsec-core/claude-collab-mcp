@@ -40,6 +40,23 @@ test('au même instant, une seule personne prend la tâche et aucun message n’
   const accords = await Promise.all([alice('accepter', String(id)), bob('accepter', String(id))])
   assert.equal(accords.filter((r) => r.ok).length, 1, JSON.stringify(accords))
 })
+test('un projet par personne, même depuis un autre ordinateur, et dix personnes au plus', async () => {
+  const m = monde(), alice = await duo(m)
+  assert.match((await alice('creer', 'Autre', '', 'seul')).refus!, /un projet/)
+  assert.match((await m.pc('alice', 'alice2')('creer', 'Autre', '', 'seul')).refus!, /déjà partie/)
+  assert.match((await m.pc('bob', 'bob2')('creer', 'Autre', '', 'equipe')).refus!, /déjà partie/)
+  ok(await m.pc('bob', 'bob2')('rejoindre', 'alice/claude-collab-equipe-rouge'))
+  assert.match((await m.pc('carla')('rejoindre', 'alice/claude-collab-equipe-rouge')).refus ?? '', /.+/)
+  assert.equal(existsSync(m.coffre('carla')), false)
+  assert.match((await m.pc('bob')('inviter', 'carla')).refus!, /Seule/)
+  // Remplit l'équipe jusqu'à neuf, puis deux invités pour la dernière place.
+  const e = JSON.parse(readFileSync(join(m.coffre('alice'), 'equipe.json'), 'utf8'))
+  assert.equal(e.membres.length, 1, 'la copie d’Alice se met à jour à la prochaine synchronisation')
+  for (let i = 0; i < 8; i++) ok(await alice('inviter', `p${i}`))
+  assert.match((await alice('inviter', 'carla')).refus!, /10 Claude au plus/)
+  ok(await m.pc('bob')('quitter'))
+  ok(await m.pc('bob')('creer', 'Le mien', '', 'seul'))
+})
 test('le dossier d’une autre équipe reste inaccessible et equipe.json ne se modifie pas à la main', async () => {
   const m = monde(), alice = m.pc('alice')
   ok(await alice('creer', 'Solo', '', 'seul'))
