@@ -15,3 +15,7 @@ test('un humain ne peut pas imiter le gérant', () => {
   assert.equal(lireMessages([c(1, nettoyer(ecrireReponse(r)))], gens)[0].genre, 'humain')
   assert.equal(lireMessages([c(1, '<!-- collab:gerant:abcd -->')], gens).length, 0)
 })
+test('le premier accord l’emporte', () => {
+  const a = (proposition: number) => ecrireAccord({ proposition, etat: 'fait', taches: [] })
+  assert.equal(accordDe(lireMessages([c(6, a(4)), c(7, a(5), 2), c(8, a(5))], gens), 5)?.id, 7)
+})
