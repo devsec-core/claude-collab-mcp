@@ -17,3 +17,10 @@ export async function exigerSession(): Promise<Personne> {
   if (!lireReglages().projet) redirect('/bienvenue')
   return quiSuisJe()
 }
+/** Pour les pages : la personne, et ce que montre l'en-tête. */
+export async function ouvrirPage() {
+  const moi = await exigerSession()
+  const etat = await lireEtat()
+  const seul = etat.equipe.membres.length === 1
+  return { moi, ...etat, seul, attente: etat.taches.filter((t) => attendUneDecision(t, moi.id, seul)).length }
+}
