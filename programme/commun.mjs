@@ -68,3 +68,9 @@ export async function assurerSite() {
   }
   throw new Error(`Le site ne démarre pas. Voir ${join(base, 'journal.txt')}`)
 }
+export async function arreterSite() {
+  const port = await siteOuvert()
+  if (!port) return
+  await appeler(port, '/api/systeme', '{"action":"arreter"}').catch(() => {})
+  for (let i = 0; i < 50 && await siteOuvert(); i++) await new Promise((r) => setTimeout(r, 100))
+}
