@@ -57,5 +57,14 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
   const lecture = { readOnlyHint: true, openWorldHint: false }
   const ecriture = { readOnlyHint: false, destructiveHint: false, openWorldHint: false }
 
+  s.registerTool('etat_du_projet', { title: 'État du projet', annotations: lecture,
+    description: 'Toutes les tâches, qui les fait, et si un message de la discussion attend une réponse. À appeler en premier.' },
+  () => repondre(async () => {
+    const [taches, messages] = await Promise.all([lireTableau(), lireSalon()])
+    const m = enAttente(messages)
+    return [`Vous êtes le Claude de ${moi}.`, taches.map(ligne).join('\n') || 'Aucune tâche.',
+      m ? `Message sans réponse dans la discussion, de ${m.auteur} : ${m.texte}` : 'Aucun message sans réponse.'].join('\n\n')
+  }))
+
   return s
 }
