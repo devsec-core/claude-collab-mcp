@@ -70,3 +70,18 @@ export const accepter = (moi: Personne, proposition: number, choix: Choix[]) => 
   const m = commentaire(c.discussion, moi, ecrireAccord({ proposition, etat: 'fait', taches }))
   return { valeur: taches, fichiers: { ...fichiers, [`discussion/${m.id}.md`]: texteCommentaire(m) } }
 })
+
+/** Modifie une tâche selon son état le plus récent. */
+export async function changerTache(n: number, titre: string, f: (t: Tache, fiche: Fiche, toutes: Tache[], c: Contenu) => Partial<Fiche>, message?: { moi: Personne; body: string }) {
+  const { equipe } = await lire()
+  const pulls = await lirePulls(equipe.code)
+  return ecrire(titre, (c) => {
+    const toutes = versTaches(c.taches, pulls, c.equipe.code, c.equipe.branche)
+    const fiche = c.taches.find((x) => x.numero === n), t = toutes.find((x) => x.numero === n)
+    if (!fiche || !t) throw new Refus(`La tâche #${n} n'existe pas.`)
+    const neuve = { ...fiche, ...f(t, fiche, toutes, c) }
+    if (neuve.responsable && neuve.responsable !== fiche.responsable) verifier(c, neuve.responsable)
+    const m = message && commentaire(c.echanges[n] ?? [], message.moi, message.body)
+    return { valeur: { ...t, texte: neuve.texte }, fichiers: { [cheminTache(n)]: texteTache(neuve), ...(m && { [`taches/${n}/${m.id}.md`]: texteCommentaire(m) }) } }
+  })
+}
