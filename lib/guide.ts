@@ -31,8 +31,13 @@ export const guide: Etape[] = [
     texte: ['Donnez un même objectif à plusieurs tâches, comme « Page d’accueil prête ». La page « Tâches » montre combien sont finies.', 'L’objectif se choisit en créant la tâche, ou plus tard dans sa page. Votre Claude peut aussi les ranger.'],
     lien: { nom: 'Ouvrir les tâches', adresse: '/?vue=taches' } },
   { id: 'retrouver', version: '1.1.0', titre: 'Retrouvez ce qui s’est passé', vues: ['recherche'], outils: [],
-    texte: ['Après une absence, la discussion affiche les nouveaux messages et les tâches finies depuis votre dernière visite.', 'La loupe cherche dans les tâches, les messages et les documents. En bas de chaque tâche, l’historique dit qui l’a créée, prise et validée.'],
+    texte: ['Après une absence, la discussion affiche les nouveaux messages et les tâches finies depuis votre dernière visite.', 'La recherche regarde dans les tâches, les messages et les documents. En bas de chaque tâche, l’historique dit qui l’a créée, prise et validée.'],
     lien: { nom: 'Ouvrir la recherche', adresse: '/recherche' } },
+  { id: 'tableau', version: '1.2.0', titre: 'Voyez toutes les tâches d’un coup d’œil', vues: [], outils: [],
+    texte: ['Les tâches sont rangées en colonnes, de « À faire » à « Terminé ». Sur grand écran, une tâche s’ouvre à côté de la liste.', 'Dans l’usine, touchez un employé pour voir sa tâche en cours et l’ouvrir.'],
+    lien: { nom: 'Ouvrir les tâches', adresse: '/?vue=taches' } },
+  { id: 'confort', version: '1.2.0', titre: 'Allez plus vite', vues: [], outils: [],
+    texte: ['Ctrl + K, ou ⌘ + K sur Mac, ouvre la recherche depuis n’importe quelle page. Les résultats arrivent pendant que vous écrivez.', 'Un document s’affiche mis en forme pendant que vous l’écrivez. Le bouton rond, à côté de « Guide », choisit le thème clair ou sombre.'] },
 ]
 
 const nombre = (v: string) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0)
