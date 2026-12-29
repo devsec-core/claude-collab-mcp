@@ -156,5 +156,17 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     return `Tâche #${n} libérée.`
   }))
 
+  s.registerTool('modifier_tache', { title: 'Modifier une tâche', annotations: { ...ecriture, idempotentHint: true },
+    inputSchema: { numero, texte: z.string().min(1).max(20_000).describe('Le texte complet, avec les lignes « Résultat : », « Zone : », « Dépend de : » et « Vérification : ».') },
+    description: 'Remplace le texte d’une tâche à faire. Lisez-la d’abord et gardez le résultat demandé.' },
+  ({ numero: n, texte }) => repondre(async () => {
+    const t = await changerTache(n, `Précise la tâche ${n}`, (t) => {
+      if (t.etat !== 'a-faire') throw new Refus(`La tâche #${n} est ${etats[t.etat]} : écrivez plutôt un commentaire.`)
+      return { texte }
+    })
+    faire(`précise la tâche : ${t.titre}`, n)
+    return `Tâche #${n} modifiée.`
+  }))
+
   return s
 }
