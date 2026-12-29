@@ -22,6 +22,15 @@ export async function lireTableau(neuf = false) {
   const { equipe, taches } = await lire()
   return versTaches(taches, await lirePulls(equipe.code, neuf), equipe.code, equipe.branche)
 }
+/** Tout ce que montre une page, avec une marque de version pour ne renvoyer que les changements. */
+export async function lireEtat() {
+  const c = await lire()
+  const taches = versTaches(c.taches, await lirePulls(c.equipe.code), c.equipe.code, c.equipe.branche)
+  const m = memoire()
+  const pulls = taches.map((t) => t.pull && `${t.pull.number}${t.pull.head.sha}${t.pull.draft}`).join()
+  return { version: `${m.version}|${pulls}`, messages: lireMessages(c.discussion, c.equipe.membres), taches, equipe: c.equipe, synchro: { erreur: m.erreur } }
+}
+
 export function publier(moi: Personne, body: string) {
   return ecrire('Écrit dans la discussion', (c) => {
     const m = commentaire(c.discussion, moi, body)
