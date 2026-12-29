@@ -47,4 +47,17 @@ export class Atelier {
     this.colonnes = colonnes; this.rangees = rangees
     if (direct) { this.l = largeurPour(colonnes); this.h = hauteurPour(rangees) }
   }
+  private placeLibre(): Place {
+    const prises = new Set(this.places().map((p) => `${p.c}:${p.r}`))
+    for (let r = 0; ; r++) for (let c = 0; c < this.colonnes; c++) if (!prises.has(`${c}:${r}`)) return { c, r }
+  }
+  /** Fait venir un agent. `direct` : il est déjà au travail quand on ouvre la page. */
+  accueillir(id: string, infos: { nom: string; detail: string; parent: string }, direct: boolean) {
+    const place = this.placeLibre()
+    direct ||= [...this.gens.values()].filter((o) => o.etat === 'dehors').length >= FILE
+    this.gens.set(id, {
+      id, ...infos, place, etat: direct ? 'assis' : 'dehors', sort: false, charge: false, buts: direct ? [] : ['parent', 'place'],
+      de: null, vers: null, part: siege(place), fait: 0, pause: 0, angle: 0, pas: 0, visible: 0, ...siege(place),
+    })
+  }
 }
