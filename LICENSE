@@ -1,0 +1,41 @@
+Claude Collab MCP License
+Copyright (c) 2026 devsec-core. All rights reserved.
+
+This project is source-available. It is NOT open source.
+
+1. Ownership
+   The source code, design, logo, texts and documentation in this repository
+   ("the Software") belong to devsec-core. No ownership is transferred to you.
+
+2. What you may do, free of charge
+   a. Read the source code, including to review its security.
+   b. Install the official, unmodified version of the Software and use it, alone
+      or with your team, for personal or professional projects.
+   What you create while using the Software belongs to you.
+
+3. What you may not do without prior written permission from devsec-core
+   a. Copy, republish, redistribute, sell, rent or sublicense the Software, in
+      whole or in part.
+   b. Modify the Software or create derivative works from it.
+   c. Reuse its code, design, logo or texts in another project or product.
+   d. Offer the Software, or a service based on it, to others under this name or
+      any other name.
+   e. Remove or change this notice.
+
+4. GitHub
+   Viewing and forking this repository through GitHub's own features is allowed
+   only as far as GitHub's Terms of Service require. A fork grants no other right.
+
+5. Third-party components
+   Libraries and fonts included with the Software remain under their own
+   licenses, which this license does not limit.
+
+6. Termination
+   Your permission ends automatically if you break these terms.
+
+7. No warranty
+   The Software is provided "as is", without warranty of any kind. To the extent
+   allowed by law, devsec-core is not liable for any damage resulting from its use.
+
+To ask for permission, open an issue:
+https://github.com/devsec-core/claude-collab-mcp/issues
