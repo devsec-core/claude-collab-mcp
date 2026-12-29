@@ -139,3 +139,7 @@ export async function annulerInvitation(_: Retour, f: FormData): Promise<Retour>
   const moi = await exigerSession(), id = lireNumero(f.get('id'))
   return id ? essayer(async () => { await projet.annulerInvitation(moi, id) }) : { erreur: 'Rechargez la page.' }
 }
+export async function retirer(_: Retour, f: FormData): Promise<Retour> {
+  const moi = await exigerSession(), id = lireNumero(f.get('id'))
+  return id ? essayer(() => projet.retirer(moi, id)) : { erreur: 'Rechargez la page.' }
+}
