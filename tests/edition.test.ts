@@ -36,12 +36,19 @@ test('le nom d’un document reste lisible et sans danger', () => {
   assert.ok(!memeDocument('Règles.md', 'Règles 2.md'))
   assert.ok(!memeDocument('日本 1.md', '中国 1.md'))
 })
+const tache = (numero: number, responsable: string, etat: Tache['etat']): Tache => ({ numero, titre: `T${numero}`, texte: '', etat, responsable, question: false, pull: null, objectif: null })
 test('un employé mène à la tâche en cours de son Claude, jamais à celle d’un autre', () => {
-  const tache = (numero: number, responsable: string, etat: Tache['etat']): Tache => ({ numero, titre: `T${numero}`, texte: '', etat, responsable, question: false, pull: null, objectif: null })
   const { noeuds, liens } = construire({ nom: 'x', code: null }, [{ id: 1, login: 'alice' }, { id: 2, login: 'bob' }], [tache(1, 'alice', 'en-cours'), tache(2, 'alice', 'a-faire'), tache(3, 'bob', 'a-faire')], {}, 0)
   const de = (id: string) => tachesDe(noeuds.find((n) => n.id === id)!, noeuds, liens).map((n) => n.nom)
   assert.deepEqual(de('claude:1'), ['T1'])
   assert.deepEqual(de('claude:2'), [])
   assert.deepEqual(de('tache:1'), [])
   assert.deepEqual(tachesDe({ id: 'agent:1:x', genre: 'agent', nom: '', detail: '', actif: true, personne: 1 }, noeuds, liens).map((n) => n.nom), ['T1'])
+})
+
+test('les tâches finies non dessinées restent comptées', () => {
+  const taches = Array.from({ length: 31 }, (_, i) => tache(i + 1, 'alice', 'termine'))
+  const { noeuds, anciennes } = construire({ nom: 'x', code: null }, [{ id: 1, login: 'alice' }], taches, {}, 0)
+  assert.equal(noeuds.filter((n) => n.genre === 'tache').length, 12)
+  assert.equal(anciennes, 19)
 })

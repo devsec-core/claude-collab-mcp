@@ -25,8 +25,8 @@ export function noeudDe(p: Personne, cible: string | null) {
 export function construire(projet: { nom: string; code: string | null }, personnes: Personne[], taches: Tache[], suivis: Suivis, t: number) {
   const noeuds: Noeud[] = [{ id: 'projet', genre: 'projet', nom: projet.nom, detail: 'Le projet', actif: false, adresse: projet.code ? `https://github.com/${projet.code}` : undefined }]
   const liens: Lien[] = []
-  const finies = taches.filter((x) => x.etat === 'termine').sort((a, b) => b.numero - a.numero).slice(0, 12)
-  const visibles = [...taches.filter((x) => x.etat !== 'termine'), ...finies]
+  const finies = taches.filter((x) => x.etat === 'termine').sort((a, b) => b.numero - a.numero)
+  const visibles = [...taches.filter((x) => x.etat !== 'termine'), ...finies.slice(0, 12)]
   for (const x of visibles) {
     const id = `tache:${x.numero}`
     noeuds.push({ id, genre: 'tache', nom: x.titre, detail: `${etats[x.etat]}${x.responsable ? `, ${x.responsable}` : ''}`, actif: false, etat: x.etat, adresse: `/tache/${x.numero}` })
@@ -54,7 +54,8 @@ export function construire(projet: { nom: string; code: string | null }, personn
       if (!liens.some((l) => l.a === auteur(f.par) && l.b === id)) liens.push({ a: auteur(f.par), b: id, genre: 'modifie' })
     }
   }
-  return { noeuds, liens }
+  /** `anciennes` : tâches finies qui ne sont pas dessinées, mais qui comptent. */
+  return { noeuds, liens, anciennes: Math.max(0, finies.length - 12) }
 }
 
 /** Les événements de tous les Claude, du plus récent au plus ancien. */

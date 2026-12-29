@@ -68,12 +68,12 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
     return () => { fini = true; clearTimeout(attente) }
   }, [direct])
 
-  const { noeuds, liens } = useMemo(() => construire(projet, personnes, taches, recu?.suivis ?? {}, recu?.maintenant ?? 0), [projet, personnes, taches, recu])
+  const { noeuds, liens, anciennes } = useMemo(() => construire(projet, personnes, taches, recu?.suivis ?? {}, recu?.maintenant ?? 0), [projet, personnes, taches, recu])
   const faits = useMemo(() => journal(personnes, recu?.suivis ?? {}), [personnes, recu])
 
   useEffect(() => {
     if (!recu) return
-    toile.current?.donner(noeuds, liens, personnes.map((p) => p.id))
+    toile.current?.donner(noeuds, liens, personnes.map((p) => p.id), anciennes)
     // Seuls les événements arrivés depuis la dernière lecture voyagent sur le graphique.
     const neufs = vus.current ? faits.filter((f) => !vus.current!.has(f.cle)).reverse() : []
     vus.current = new Set(faits.map((f) => f.cle))

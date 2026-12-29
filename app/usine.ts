@@ -27,7 +27,9 @@ export class Usine extends Scene {
   private ligne = 1
   private surplus: number[] = [0, 0, 0, 0]
 
-  donner(noeuds: Noeud[], liens: Lien[], personnes: number[]) {
+  private anciennes = 0
+  donner(noeuds: Noeud[], liens: Lien[], personnes: number[], anciennes: number) {
+    this.anciennes = anciennes
     this.chargerPhotos(personnes)
     this.chefs = noeuds.filter((n) => n.genre === 'claude')
     this.projet = noeuds.find((n) => n.genre === 'projet') ?? null
@@ -364,7 +366,7 @@ export class Usine extends Scene {
       c.restore()
       this.cadre(q.x, q.y, q.l, q.h, 14, undefined, k.trait, 1.5)
       this.pastille(q.x + 18, q.y + 18, 6.5, etat)
-      const compte = this.surplus[i] ? `${n - this.surplus[i]} sur ${n}` : String(n), place = q.l - 32 - this.large(compte, px, 450) - 20
+      const total = n + (etat === 'termine' ? this.anciennes : 0), vues = n - this.surplus[i], compte = vues < total ? `${vues} sur ${total}` : String(total), place = q.l - 32 - this.large(compte, px, 450) - 20
       this.ecrire(nom, q.x + 32, q.y + 19, px, 600, k.encre, place, 'left')
       this.ecrire(compte, q.x + q.l - 13, q.y + 19, px, 450, k.doux, Infinity, 'right')
     })
