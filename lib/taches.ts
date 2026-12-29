@@ -67,3 +67,15 @@ export function rubriques(texte: string) {
   }
   return l.map((r) => ({ ...r, valeur: r.valeur.trim() })).filter((r) => r.valeur)
 }
+
+const chemins = (texte: string) =>
+  (/^Zone\s*:\s*(.+)$/m.exec(texte)?.[1] ?? '').split(/[,;\s]+/).map((c) => c.replace(/^\.?\//, '').replace(/\/?\*.*$/, '').replace(/\/$/, '')).filter((c) => /[./\w]/.test(c))
+
+/** Vrai si la zone n'est pas encore écrite. */
+export const zoneInconnue = (texte: string) => !chemins(texte).length || /^Zone\s*:.*à préciser/m.test(texte)
+
+/** Vrai si deux tâches risquent de modifier les mêmes fichiers. */
+export function zonesCroisees(a: string, b: string) {
+  if (zoneInconnue(a) || zoneInconnue(b)) return true
+  return chemins(a).some((x) => chemins(b).some((y) => x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`)))
+}
