@@ -59,3 +59,6 @@ export function lireCommentaire(id: number, texte: string): Commentaire | null {
 /** Numéro croissant, même si l'horloge d'un ordinateur est en retard. */
 export const nouvelId = (l: { id: number }[]) =>
   Math.max(Date.now() * 1000 + Math.floor(Math.random() * 1000), ...l.slice(-1).map((c) => c.id + 1))
+
+export const nomDeFichier = (v: string) =>
+  v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
