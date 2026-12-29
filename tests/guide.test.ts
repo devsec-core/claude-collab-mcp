@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { VERSION } from '../lib/config.ts'
+import { etapesDepuis, guide } from '../lib/guide.ts'
+
+const lire = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
+test('chaque outil de Claude et chaque écran est expliqué dans le guide', () => {
+  const outils = [...lire('lib/mcp.ts').matchAll(/registerTool\('(\w+)'/g)].map((m) => m[1]).sort()
+  assert.deepEqual(guide.flatMap((e) => e.outils).sort(), outils)
+  const vues = /type Vue = ([^\n]+)/.exec(lire('app/entete.tsx'))![1].match(/\w+/g)!.sort()
+  assert.deepEqual(guide.flatMap((e) => e.vues).sort(), vues)
+})
