@@ -188,7 +188,7 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
   const champ = z.string().max(2000).optional()
   s.registerTool('suivi', { title: 'Suivi en direct', annotations: { ...ecriture, idempotentHint: false },
     description: 'Réservé aux déclencheurs automatiques de Claude Code, qui alimentent le graphique du site. Ne l’appelez pas vous-même.',
-    inputSchema: { evenement: z.enum(evenements), session: champ, agent: champ, type: champ, outil: champ, fichier: champ, dossier: champ, description: champ, type_demande: champ, agent_cree: champ } },
+    inputSchema: { evenement: z.enum(evenements), session: champ, agent: champ, type: champ, outil: champ, fichier: champ, dossier: champ, description: champ, type_demande: champ, agent_cree: champ, mesure: champ } },
   (e) => {
     if (equipe && moi) noter(personne, e satisfies Evenement)
     // Objet vide : Claude Code n'ajoute rien à la conversation.

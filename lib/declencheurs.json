@@ -74,6 +74,28 @@
               "outil": "${tool_name}",
               "fichier": "${tool_input.file_path}",
               "dossier": "${cwd}",
+              "description": "${tool_input.description}",
+              "mesure": "oui"
+            },
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Edit|Write|Read|Grep|Glob|Bash|PowerShell|WebSearch|WebFetch",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "claude-collab-mcp",
+            "tool": "suivi",
+            "input": {
+              "evenement": "echec",
+              "session": "${session_id}",
+              "agent": "${agent_id}",
+              "type": "${agent_type}",
+              "outil": "${tool_name}",
               "description": "${tool_input.description}"
             },
             "timeout": 5

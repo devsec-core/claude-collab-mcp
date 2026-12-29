@@ -7,7 +7,9 @@ import type { Equipe } from './format.ts'
 
 // Mon activité s'affiche tout de suite chez moi. Elle part aux autres par petits groupes, sur une
 // référence Git à mon nom, remplacée à chaque fois : elle ne grossit pas l'historique du projet.
-const ECART = 10_000, ECART_URGENT = 4000
+// Dans un projet à une seule personne, la référence reste sur l'ordinateur : elle garde les statistiques.
+const ECART = 10_000, ECART_URGENT = 4000, ECART_SEUL = 60_000
+const partage = () => !!lireReglages().projet?.depot
 type Mien = { suivi?: Suivi; ouverture?: Promise<Suivi>; derniere: number; minuterie?: NodeJS.Timeout; prevue: number; lus: Map<string, Suivi | null>; attente: [number, Evenement][] }
 const g = globalThis as { __suivi?: Mien }
 const mien = (): Mien => (g.__suivi ??= { derniere: 0, prevue: Infinity, lus: new Map(), attente: [] })
@@ -32,8 +34,8 @@ export function noter(moi: Personne, e: Evenement) {
   memoire().usage = t
   m.attente.push([t, e])
   void charger(moi.id).catch(() => {})
-  if (!lireReglages().projet?.depot) return
-  const quand = Math.max(t, m.derniere + (['outil', 'debut'].includes(e.evenement) ? ECART : ECART_URGENT))
+  if (!lireReglages().projet) return
+  const quand = Math.max(t, m.derniere + (!partage() ? ECART_SEUL : ['outil', 'echec', 'debut'].includes(e.evenement) ? ECART : ECART_URGENT))
   if (m.minuterie && m.prevue <= quand) return
   clearTimeout(m.minuterie)
   m.prevue = quand
@@ -48,7 +50,8 @@ async function envoyer(moi: Personne) {
     const blob = (await gitOk(d, ['hash-object', '-w', '--stdin'], JSON.stringify(await charger(moi.id)))).trim()
     const arbre = (await gitOk(d, ['mktree'], `100644 blob ${blob}\tsuivi.json\n`)).trim()
     const c = (await gitOk(d, ['-c', `user.name=${moi.login}`, '-c', `user.email=${moi.id}+${moi.login}@users.noreply.github.com`, 'commit-tree', arbre, '-m', 'Activité'])).trim()
-    await gitOk(d, ['push', '--quiet', '--force', 'origin', `${c}:${ref(moi.id)}`])
+    await gitOk(d, ['update-ref', ref(moi.id), c])
+    if (partage()) await gitOk(d, ['push', '--quiet', '--force', 'origin', `${c}:${ref(moi.id)}`])
   } catch { m.derniere = Date.now() + 30_000 } // réseau coupé : le prochain événement renverra tout
   m.derniere = Math.max(m.derniere, Date.now())
 }
