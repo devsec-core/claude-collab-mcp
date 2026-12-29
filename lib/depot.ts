@@ -1,0 +1,21 @@
+import { ErreurGitHub, gh, ghListe } from './commandes.ts'
+import type { Pull } from './taches.ts'
+
+// Travaux à relire du dépôt du code, gardés un moment pour ménager GitHub.
+type Vu = { t: number; pulls: Pull[]; enCours?: Promise<Pull[]> }
+const g = globalThis as { __pulls?: Map<string, Vu> }
+const vus = () => (g.__pulls ??= new Map())
+
+export async function lirePulls(depot: string | null, neuf = false): Promise<Pull[]> {
+  if (!depot) return []
+  const v = vus().get(depot) ?? { t: 0, pulls: [] }
+  vus().set(depot, v)
+  if (!neuf && Date.now() - v.t < 15_000) return v.pulls
+  const p = neuf || !v.enCours ? ghListe<Pull>(`repos/${depot}/pulls?state=open`)
+    .then((l) => { v.pulls = l; return l }).finally(() => { v.t = Date.now(); v.enCours = undefined }) : v.enCours
+  if (neuf) return p
+  v.enCours = p
+  // La page n'attend GitHub que la première fois. En cas de coupure, on garde la dernière liste.
+  if (v.t) { p.catch(() => {}); return v.pulls }
+  return p.catch(() => v.pulls)
+}
