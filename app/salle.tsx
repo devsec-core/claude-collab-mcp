@@ -3,13 +3,15 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useId, useRef, useState, useTransition, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { NOM, type Personne } from '../lib/config.ts'
-import type { Accord, Directive, Message } from '../lib/discussion.ts'
+import { enSuspens, suiteDe, type Accord, type Directive, type Message } from '../lib/discussion.ts'
 import type { Equipe } from '../lib/format.ts'
 import { attendUneDecision, avancements, type Etat, type Tache } from '../lib/taches.ts'
+import type { Etape } from '../lib/guide.ts'
 import type { Resume } from '../lib/visite.ts'
 import { fermerVisite } from './actions.ts'
+import { Astuce } from './astuce.tsx'
 import { Copier } from './copier.tsx'
-import { Entete } from './entete.tsx'
+import { Entete, type Vue } from './entete.tsx'
 import { Graphe } from './graphe.tsx'
 import { Photo } from './photo.tsx'
 
@@ -35,7 +37,7 @@ const PHRASE = `Lis la discussion de ${NOM} et réponds.`
 
 type Panneau = { numero: number; contenu: ReactNode }
 
-export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panneau | null; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro; resume: Resume | null } }) {
+export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Personne; ordinateur: boolean; astuces: Partial<Record<Vue, Etape>>; panneau: Panneau | null; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro; resume: Resume | null } }) {
   const [messages, setMessages] = useState(initial.messages)
   const [taches, setTaches] = useState(initial.taches)
   const [equipe, setEquipe] = useState(initial.equipe)
@@ -115,14 +117,14 @@ export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panne
 
   const parole = messages.filter((m) => m.genre !== 'accord').at(-1)
   const sansReponse = parole?.genre === 'humain'
-  async function envoyer(contenu: string) {
+  async function envoyer(contenu: string, question?: number) {
     if (!contenu.trim() || envoi) return false
     setEnvoi(true)
     setErreur('')
     enBas.current = true
     setLimite(null)
     suivi.current.attend = false
-    const r = await appeler('/api/messages', { texte: contenu })
+    const r = await appeler('/api/messages', { texte: contenu, question })
     setEnvoi(false)
     if (!r.message) { setErreur(r.erreur ?? 'Le message n’est pas parti. Réessayez.'); return false }
     await rafraichir()
@@ -140,16 +142,26 @@ export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panne
   }
 
   const decisions = taches.filter((t) => attendUneDecision(t, moi.id, seul))
+  const suspens = enSuspens(messages)
+  const voir = (id: number) => {
+    const m = document.getElementById(`m-${id}`)
+    enBas.current = false
+    // La question passe avant les tâches proposées dans le même message.
+    const geste = m?.querySelector<HTMLElement>('.question input') ?? m?.querySelector<HTMLElement>('.proposition input');
+    (geste?.closest('.carte') ?? m)?.scrollIntoView({ block: 'center' })
+    geste?.focus({ preventScroll: true })
+  }
   let dernierJour = ''
 
   return (
     <div className="cadre salle">
-      <Entete moi={moi} depot={equipe.code} vue={vue} attente={decisions.length} choisir={(a) => window.history.pushState(null, '', a)} />
+      <Entete moi={moi} depot={equipe.code} vue={vue} titre={visible ? taches.find((t) => t.numero === visible.numero)?.titre : undefined} attente={decisions.length} total={decisions.length + suspens.length} ordinateur={ordinateur} choisir={(a) => window.history.pushState(null, '', a)} />
 
       {synchro.erreur && <p role="status" className="synchro">{synchro.erreur}</p>}
       <main className="discussion" hidden={vue !== 'discussion'}>
-        {resume && <Depuis resume={resume} taches={taches} attente={decisions.length} fermer={() => { setResume(null); void fermerVisite() }}
-          voir={(id) => { enBas.current = false; document.getElementById(`m-${id}`)?.scrollIntoView({ block: 'center' }) }} />}
+        {resume && <Depuis resume={resume} taches={taches} fermer={() => { setResume(null); void fermerVisite() }} voir={voir} />}
+        <AFaire suspens={suspens} decisions={decisions} voir={voir} />
+        <Astuce etape={astuces.discussion} />
         <div className="fil" ref={fil} tabIndex={0} role="log" aria-label="Discussion" onScroll={(e) => {
           const f = e.currentTarget
           const reste = f.scrollHeight - f.scrollTop - f.clientHeight
@@ -164,7 +176,7 @@ export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panne
               <p>Écrivez-le ici : toute l’équipe le voit, et vos Claude aussi. Vous pouvez également en parler directement à votre Claude.</p>
             </div>
           )}
-          {messages.map((m, i) => {
+          {messages.map((m) => {
             const j = jour.format(new Date(m.date))
             const separateur = j !== dernierJour && <p className="jour"><span>{j}</span></p>
             dernierJour = j
@@ -173,8 +185,6 @@ export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panne
             }
             const p = m.genre === 'humain' ? personnes.find((x) => x.login === m.auteur) : undefined
             const accord = messages.find((a) => a.genre === 'accord' && a.accord.proposition === m.id)
-            const suite = messages.slice(i + 1).find((x) => x.genre === 'humain')
-            const reponse = suite?.genre === 'humain' ? suite.texte : undefined
             return (
               <div key={m.id}>
                 {separateur}
@@ -190,7 +200,7 @@ export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panne
                             apres={(e) => { setErreur(e ?? ''); return rafraichir() }} />
                         )}
                         {m.reponse.question && (
-                          <Question question={m.reponse.question} reponse={reponse} occupe={envoi} repondre={envoyer} />
+                          <Question question={m.reponse.question} suite={suiteDe(messages, m.id)} occupe={envoi} repondre={(t) => envoyer(t, m.id)} />
                         )}
                       </>
                     )}
@@ -223,15 +233,15 @@ export function Salle({ moi, initial, panneau }: { moi: Personne; panneau: Panne
         </form>
       </main>
 
-      {vue === 'graphe' && <Graphe projet={equipe} personnes={personnes} taches={taches} />}
-      {vue === 'taches' && <Taches taches={taches} decisions={decisions} personnes={personnes} objectif={params.get('objectif')} panneau={visible} />}
+      {vue === 'graphe' && <Graphe astuce={astuces.graphe} projet={equipe} personnes={personnes} taches={taches} />}
+      {vue === 'taches' && <Taches astuce={astuces.taches} taches={taches} decisions={decisions} personnes={personnes} objectif={params.get('objectif')} panneau={visible} />}
     </div>
   )
 }
 
 const quand = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 /** Ce qui est arrivé pendant l'absence de la personne. */
-function Depuis({ resume, taches, attente, fermer, voir }: { resume: Resume; taches: Tache[]; attente: number; fermer: () => void; voir: (id: number) => void }) {
+function Depuis({ resume, taches, fermer, voir }: { resume: Resume; taches: Tache[]; fermer: () => void; voir: (id: number) => void }) {
   const finies = resume.finies.flatMap((n) => taches.find((t) => t.numero === n) ?? []), n = resume.messages.length
   return (
     <section className="depuis" aria-label="Depuis votre dernière visite">
@@ -241,26 +251,43 @@ function Depuis({ resume, taches, attente, fermer, voir }: { resume: Resume; tac
         {n > 0 && <li><button className="lien" onClick={() => voir(resume.messages[0])}>{n > 1 ? `${n} nouveaux messages` : 'Un nouveau message'}</button></li>}
         {finies.slice(0, 3).map((t) => <li key={t.numero}>Tâche finie : <Link href={`/tache/${t.numero}`}>{t.titre}</Link></li>)}
         {finies.length > 3 && <li>{finies.length - 3 > 1 ? `Et ${finies.length - 3} autres tâches finies` : 'Et une autre tâche finie'}</li>}
-        {attente > 0 && <li><Link href="/?vue=taches">{attente > 1 ? `${attente} tâches vous attendent` : 'Une tâche vous attend'}</Link></li>}
       </ul>
     </section>
   )
 }
 
-function Question({ question, reponse, occupe, repondre }: {
-  question: { texte: string; choix: string[] }; reponse?: string; occupe: boolean; repondre: (texte: string) => Promise<boolean>
+/** Tout ce qui attend une réponse de la personne, avec le bouton pour y aller. */
+function AFaire({ suspens, decisions, voir }: { suspens: ReturnType<typeof enSuspens>; decisions: Tache[]; voir: (id: number) => void }) {
+  const [tout, setTout] = useState(false)
+  const l = [
+    ...suspens.map((s) => ({ cle: `m${s.id}`, titre: s.titre, geste: <button className="bouton secondaire" onClick={() => voir(s.id)}>{s.quoi === 'question' ? 'Répondre' : 'Choisir'}</button> })),
+    ...decisions.map((t) => ({ cle: `t${t.numero}`, titre: t.titre, geste: <Link className="bouton secondaire" href={`/tache/${t.numero}`} prefetch={false}>{t.question ? 'Répondre' : 'Valider'}</Link> })),
+  ]
+  if (!l.length) return null
+  return (
+    <section className="a-faire" aria-label="À faire par vous">
+      <div><h2>À faire par vous <span>{l.length}</span></h2>
+        {l.length > 1 && <button className="lien" aria-expanded={tout} onClick={() => setTout(!tout)}>{tout ? 'Réduire' : l.length > 2 ? `Voir les ${l.length - 1} autres` : 'Voir l’autre'}</button>}</div>
+      <ul>{(tout ? l : l.slice(0, 1)).map((x) => <li key={x.cle}><span>{x.titre}</span>{x.geste}</li>)}</ul>
+    </section>
+  )
+}
+
+function Question({ question, suite, occupe, repondre }: {
+  question: { texte: string; choix: string[] }; suite: ReturnType<typeof suiteDe>; occupe: boolean; repondre: (texte: string) => Promise<boolean>
 }) {
   const [choix, setChoix] = useState<number | null>(null) // -1 : réponse libre
   const [libre, setLibre] = useState('')
   const groupe = useId()
   const valeur = choix === null ? '' : choix < 0 ? libre.trim() : question.choix[choix]
 
-  if (reponse !== undefined) return question.choix.includes(reponse) ? (
+  if (suite.etat === 'repondue') return (
     <div className="carte question close">
       <p className="intitule">{question.texte}</p>
-      <p className="retenu"><Coche />{reponse}</p>
+      <p className="retenu"><Coche />{suite.texte}</p>
     </div>
-  ) : <p className="posee">{question.texte}</p>
+  )
+  if (suite.etat === 'passee') return <p className="posee">{question.texte}</p>
   return (
     <form className="carte question" onSubmit={(e) => { e.preventDefault(); if (valeur && !occupe) void repondre(valeur) }}>
       <fieldset>
@@ -358,10 +385,14 @@ function Proposition({ id, directives, personnes, accord, apres }: {
 const colonnes: [Etat, string][] = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['a-valider', 'À valider'], ['termine', 'Terminé']]
 const RECENTES = 10
 
-function Taches({ taches: toutes, decisions, personnes, objectif, panneau }: { taches: Tache[]; decisions: Tache[]; personnes: Personne[]; objectif: string | null; panneau: Panneau | null }) {
+function Taches({ taches: toutes, decisions, personnes, objectif, panneau, astuce }: { astuce?: Etape; taches: Tache[]; decisions: Tache[]; personnes: Personne[]; objectif: string | null; panneau: Panneau | null }) {
   const objectifs = avancements(toutes), choisi = objectifs.find((o) => o.nom === objectif)
   const taches = choisi ? toutes.filter((t) => t.objectif === choisi.nom) : toutes
   const attendent = decisions.filter((t) => taches.includes(t))
+  // Sur téléphone, un seul état à la fois : d'abord là où quelque chose attend, sinon le premier qui n'est pas vide.
+  const [onglet, setOnglet] = useState<Etat>(() => attendent[0]?.etat ?? colonnes.find(([e]) => taches.some((t) => t.etat === e))?.[0] ?? 'a-faire')
+  useEffect(() => { const garde = sessionStorage.getItem('onglet'); if (colonnes.some(([e]) => e === garde)) setOnglet(garde as Etat) }, [])
+  const choisirOnglet = (e: Etat) => { setOnglet(e); sessionStorage.setItem('onglet', e) }
   const [anciennes, setAnciennes] = useState(false)
   const [demandee, setDemandee] = useState<number | null>(null)
   const [attente, commencer] = useTransition()
@@ -383,7 +414,7 @@ function Taches({ taches: toutes, decisions, personnes, objectif, panneau }: { t
   useEffect(() => {
     if (!numero) return
     // Sur toute la page : après un envoi, plus rien n'a le focus dans le panneau.
-    const clavier = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing && !document.querySelector('dialog[open], .theme[open]')) fermeture.current() }
+    const clavier = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !e.isComposing && !document.querySelector('dialog[open], .menu[open]')) fermeture.current() }
     addEventListener('keydown', clavier, true)
     return () => removeEventListener('keydown', clavier, true)
   }, [numero])
@@ -414,6 +445,7 @@ function Taches({ taches: toutes, decisions, personnes, objectif, panneau }: { t
           <h1>Tâches</h1>
           <Link className="bouton secondaire" href="/nouvelle">Ajouter une tâche</Link>
         </div>
+        <Astuce etape={astuce} />
         {taches.length === 0 && <p className="rien">Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.</p>}
         {attendent.length > 0 && <p className="attend"><strong>{attendent.length > 1 ? `${attendent.length} tâches vous attendent` : 'Une tâche vous attend'}</strong>
           {attendent.slice(0, 3).map((t) => <Link key={t.numero} href={`/tache/${t.numero}`} prefetch={false} onClick={(e) => { if (t.numero !== numero) ouvrir(e, t.numero); else e.preventDefault() }}>{t.titre}</Link>)}</p>}
@@ -429,11 +461,15 @@ function Taches({ taches: toutes, decisions, personnes, objectif, panneau }: { t
             {choisi && <Link className="tout" href="/?vue=taches" scroll={false}>Voir toutes les tâches</Link>}
           </section>
         )}
+        {taches.length > 0 && <fieldset className="onglets">
+          <legend className="masque">Tâches à afficher</legend>
+          {colonnes.map(([etat, nom]) => <label key={etat}><input type="radio" name="onglet" checked={onglet === etat} onChange={() => choisirOnglet(etat)} /><span>{nom}</span><b>{taches.filter((t) => t.etat === etat).length}</b></label>)}
+        </fieldset>}
         {taches.length > 0 && <div className="tableau">{colonnes.map(([etat, nom]) => {
           const l = taches.filter((t) => t.etat === etat).sort((a, b) => Number(attendent.includes(b)) - Number(attendent.includes(a)) || (etat === 'termine' ? b.numero - a.numero : a.numero - b.numero))
           const montrees = etat === 'termine' && !anciennes ? l.slice(0, RECENTES) : l
           return (
-            <section key={etat} data-vide={!l.length || undefined}>
+            <section key={etat} data-montre={onglet === etat || undefined}>
               <h2><i className={`etat ${etat}`} aria-hidden="true">{etat === 'termine' && <Coche />}</i>{nom} <span>{l.length}</span></h2>
               {l.length ? <ul>{montrees.map(carte)}</ul> : <p className="avis">Aucune tâche</p>}
               {montrees.length < l.length && <button className="lien" onClick={() => setAnciennes(true)}>Voir les plus anciennes ({l.length - montrees.length})</button>}

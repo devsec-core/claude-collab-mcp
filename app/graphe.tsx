@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Personne } from '../lib/config.ts'
 import { construire, journal, tachesDe, type Suivis } from '../lib/graphe.ts'
+import type { Etape } from '../lib/guide.ts'
 import type { Tache } from '../lib/taches.ts'
+import { Astuce } from './astuce.tsx'
 import { Photo } from './photo.tsx'
 import type { Scene } from './scene.ts'
 import { Toile } from './toile.ts'
@@ -13,7 +15,7 @@ const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-dig
 const RYTHME = 2000
 const CHOIX = 'animations'
 
-export function Graphe({ projet, personnes, taches }: { projet: { nom: string; code: string | null }; personnes: Personne[]; taches: Tache[] }) {
+export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; projet: { nom: string; code: string | null }; personnes: Personne[]; taches: Tache[] }) {
   const [recu, setRecu] = useState<{ suivis: Suivis; maintenant: number } | null>(null)
   const [erreur, setErreur] = useState('')
   const [choisi, setChoisi] = useState<string | null>(null)
@@ -21,7 +23,18 @@ export function Graphe({ projet, personnes, taches }: { projet: { nom: string; c
   const canevas = useRef<HTMLCanvasElement>(null)
   const toile = useRef<Scene | null>(null)
   const [forme, setForme] = useState<'usine' | 'reseau'>('usine')
+  // Sur téléphone, la liste vient d'abord ; le plan s'ouvre en plein écran.
+  const [plein, setPlein] = useState(false)
+  const voir = useRef<HTMLButtonElement>(null)
+  const fermer = () => { setPlein(false); requestAnimationFrame(() => voir.current?.focus()) }
   const vus = useRef<Set<string> | null>(null)
+
+  useEffect(() => {
+    if (!plein) return
+    const clavier = (e: KeyboardEvent) => { if (e.key === 'Escape') fermer() }
+    addEventListener('keydown', clavier)
+    return () => removeEventListener('keydown', clavier)
+  }, [plein])
 
   useEffect(() => {
     const choix = localStorage.getItem(CHOIX)
@@ -68,10 +81,21 @@ export function Graphe({ projet, personnes, taches }: { projet: { nom: string; c
   const n = noeuds.find((x) => x.id === choisi)
   const enCours = n ? tachesDe(n, noeuds, liens) : []
   const rienRecu = recu && !Object.keys(recu.suivis).length
+  const suite = n && (
+    <>
+      {(n.genre === 'claude' || n.genre === 'agent') && (enCours.length ? (
+        <ul aria-label={n.genre === 'agent' ? 'Tâche de son Claude' : 'Tâche en cours'}>{enCours.map((t) => <li key={t.id}><i className="etat en-cours" aria-hidden="true" /><Link href={t.adresse!}>{t.nom}</Link></li>)}</ul>
+      ) : <span>Aucune tâche en cours</span>)}
+      {n.genre === 'tache' && n.adresse && <Link href={n.adresse}>Ouvrir la tâche</Link>}
+      {n.genre === 'projet' && n.adresse && <a href={n.adresse} target="_blank" rel="noreferrer">Ouvrir le dépôt</a>}
+    </>
+  )
   return (
-    <main className="graphe">
+    <main className="graphe" data-plein={plein || undefined}>
       <h1 className="masque">Graphique du travail en direct</h1>
+      <button ref={voir} type="button" className="bouton secondaire voir-plan" onClick={() => setPlein(true)}>Voir le plan en grand</button>
       <div className="scene">
+        {plein && <button type="button" autoFocus className="bouton secondaire fermer-plan" onClick={fermer}>Fermer</button>}
         <canvas key={forme} ref={canevas} role="img" aria-label="Vue animée des Claude, de leurs agents, des tâches et des fichiers. Les mêmes informations sont écrites à côté." />
         <fieldset className="formes">
           <legend className="masque">Affichage</legend>
@@ -85,20 +109,11 @@ export function Graphe({ projet, personnes, taches }: { projet: { nom: string; c
           <button onClick={() => toile.current?.recentrer()}>Recentrer</button>
           <button aria-pressed={anime} onClick={() => { localStorage.setItem(CHOIX, anime ? 'non' : 'oui'); setAnime(!anime) }}>{anime ? 'Figer' : 'Animer'}</button>
         </div>
-        {n && (
-          <div className="fiche" role="status">
-            <strong>{n.nom}</strong>
-            <span>{n.detail}</span>
-            {(n.genre === 'claude' || n.genre === 'agent') && (enCours.length ? (
-              <ul aria-label={n.genre === 'agent' ? 'Tâche de son Claude' : 'Tâche en cours'}>{enCours.map((t) => <li key={t.id}><i className="etat en-cours" aria-hidden="true" /><Link href={t.adresse!}>{t.nom}</Link></li>)}</ul>
-            ) : <span>Aucune tâche en cours</span>)}
-            {n.genre === 'tache' && n.adresse && <Link href={n.adresse}>Ouvrir la tâche</Link>}
-            {n.genre === 'projet' && n.adresse && <a href={n.adresse} target="_blank" rel="noreferrer">Ouvrir le dépôt</a>}
-          </div>
-        )}
+        {n && <div className="fiche" role="status"><strong>{n.nom}</strong><span>{n.detail}</span>{suite}</div>}
       </div>
       <aside>
         {erreur && <p role="alert" className="erreur">{erreur}</p>}
+        <Astuce etape={astuce} />
         <h2>En ce moment</h2>
         <ul className="equipe">
           {actifs.map((x) => (
@@ -108,6 +123,7 @@ export function Graphe({ projet, personnes, taches }: { projet: { nom: string; c
                 <span><strong>{x.nom}</strong><small>{x.detail}</small></span>
                 {x.actif && <em>Actif</em>}
               </button>
+              {x.id === choisi && <div className="suite">{suite}</div>}
             </li>
           ))}
         </ul>
