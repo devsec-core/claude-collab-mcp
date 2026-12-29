@@ -46,3 +46,9 @@ test('un document se met en forme sans jamais perdre de texte', () => {
   assert.deepEqual(blocs('<b>x</b>'), [{ genre: 'texte', texte: '<b>x</b>' }])
   assert.deepEqual(morceaux('a **b** `c`').map((x) => x.genre), ['simple', 'gras', 'simple', 'code'])
 })
+test('l’extrait d’une tâche montre une seule partie, pas toute la fiche', () => {
+  const texte = 'Résultat : La page s’affiche\nZone : app/recettes/\nDépend de : rien\nVérification : Regarder'
+  const c = contenu({ taches: [fiche(1, { titre: 'Liste des recettes', texte })] }), de = (q: string) => chercher(c, q)[0].extrait.map(([t]) => t).join('')
+  assert.equal(de('recettes'), 'La page s’affiche')
+  assert.equal(de('app/recettes'), 'app/recettes/')
+})

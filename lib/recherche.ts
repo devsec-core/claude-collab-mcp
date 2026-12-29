@@ -1,5 +1,7 @@
 import type { Contenu } from './coffre.ts'
 import { lireMessages, type Message } from './discussion.ts'
+import { titreDocument } from './format.ts'
+import { rubriques } from './taches.ts'
 
 export type Trouve = { genre: 'Tâche' | 'Message' | 'Document'; titre: string; adresse: string; extrait: [string, boolean][] }
 
@@ -35,12 +37,14 @@ export function chercher(c: Contenu, q: string): Trouve[] {
   const jour = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium' })
   return [
     ...c.taches.filter((t) => t.etat !== 'abandonnee').reverse().flatMap((t): Trouve[] => {
-      const suite = [t.texte, t.objectif ?? '', ...(c.echanges[t.numero] ?? []).map((e) => e.body)]
+      const parties = rubriques(t.texte)?.map((r) => r.valeur) ?? [t.texte]
+      const suite = [...parties, t.objectif ?? '', ...(c.echanges[t.numero] ?? []).map((e) => e.body)]
       if (!va([t.titre, ...suite].join('\n'))) return []
-      const ou = suite.find((s) => mots.some((m) => plier(s.normalize('NFC')).includes(m))) ?? t.texte
+      // Si le titre suffit, on montre le résultat attendu ; sinon, la partie qui contient les mots.
+      const ou = va(t.titre) ? parties[0] : suite.find(va) ?? suite.find((s) => mots.some((m) => plier(s.normalize('NFC')).includes(m))) ?? parties[0]
       return [{ genre: 'Tâche', titre: t.titre, adresse: `/tache/${t.numero}`, extrait: extraire(ou, mots) }]
     }),
-    ...c.documents.filter((d) => va(`${d.nom}\n${d.texte}`)).map((d): Trouve => ({ genre: 'Document', titre: d.nom.replace(/\.md$/, ''), adresse: `/documents/${encodeURIComponent(d.nom)}`, extrait: extraire(d.texte, mots) })),
+    ...c.documents.filter((d) => va(`${d.nom}\n${d.texte}`)).map((d): Trouve => ({ genre: 'Document', titre: titreDocument(d.nom), adresse: `/documents/${encodeURIComponent(d.nom)}`, extrait: extraire(d.texte, mots) })),
     ...lireMessages(c.discussion, c.equipe.membres).reverse().filter((m) => va(texteDe(m))).map((m): Trouve => ({
       genre: 'Message', titre: `${m.genre === 'gerant' ? `Claude de ${m.auteur}` : m.auteur}, ${jour.format(new Date(m.date))}`, adresse: `/?vue=discussion#m-${m.id}`, extrait: extraire(texteDe(m), mots) })),
   ]
