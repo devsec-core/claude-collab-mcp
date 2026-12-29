@@ -54,3 +54,10 @@ test('l’état d’une tâche suit sa réservation et son travail à relire', (
     [pull(3), pull(6, { head: { ref: 'tache/6', sha: 'z', repo: { full_name: 'intrus/r' } } })], 'o/r')
   assert.deepEqual(t.map((x) => x.etat), ['a-faire', 'en-cours', 'a-valider', 'termine', 'a-faire'])
 })
+test('on ne valide ni une version non relue, ni son propre travail, sauf si l’on est seul', () => {
+  assert.equal(refusValidation(pull(1), 2, 'abc'), null)
+  assert.match(refusValidation(pull(1), 1, 'abc')!, /propre travail/)
+  assert.equal(refusValidation(pull(1), 1, 'abc', true), null)
+  assert.match(refusValidation(pull(1), 2, 'vieux')!, /a changé/)
+  assert.ok(refusValidation(pull(1, { draft: true }), 2, 'abc')); assert.ok(refusValidation(null, 2, 'abc'))
+})
