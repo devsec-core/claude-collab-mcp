@@ -21,3 +21,16 @@ export type Evenement = {
 
 const MIN = 60_000
 export const vide = (): Suivi => ({ sessions: {}, action: '', t: 0, agents: [], delegues: [], fichiers: [], faits: [] })
+
+/** Un champ absent peut arriver vide ou sous la forme « ${champ} ». */
+const net = (v: string | undefined, max = 120) => {
+  const s = (v ?? '').replace(/\s+/g, ' ').trim()
+  return !s || s.startsWith('${') ? '' : s.slice(0, max)
+}
+/** Chemin dans le projet, ou vide si le fichier est ailleurs sur l'ordinateur. */
+export function cheminDansProjet(fichier: string, dossier: string) {
+  const f = fichier.replaceAll('\\', '/'), d = dossier.replaceAll('\\', '/').replace(/\/$/, '')
+  if (!f || !d || f.split('/').includes('..')) return ''
+  if (f.toLowerCase().startsWith(`${d.toLowerCase()}/`)) return f.slice(d.length + 1)
+  return /^([a-z]:|\/|~)/i.test(f) ? '' : f
+}
