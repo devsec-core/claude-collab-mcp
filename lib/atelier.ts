@@ -30,3 +30,21 @@ export const siege = (p: Place): Lieu => ({ x: MARGE + (p.c + 0.5) * POSTE, y: P
 export const allee = (r: number) => PREMIER + ALLEE + r * RANG
 export const CHEF: Lieu = { x: MARGE + POSTE / 2, y: 40 }
 export const CIRCUIT = { gauche: COULOIR, haut: HAUT }
+
+export class Atelier {
+  readonly gens = new Map<string, Ouvrier>()
+  colonnes = 0
+  rangees = 0
+  /** Les murs, qui glissent jusqu'au plan. */
+  l = 0
+  h = 0
+
+  bouge() { return [...this.gens.values()].some((o) => o.etat === 'marche') }
+  places() { return [...this.gens.values()].flatMap((o) => (o.place ? [o.place] : [])) }
+
+  /** Agrandit ou réduit. Personne ne change d'établi : le plan contient toujours ceux qui sont assis. */
+  prevoir(colonnes: number, rangees: number, direct: boolean) {
+    this.colonnes = colonnes; this.rangees = rangees
+    if (direct) { this.l = largeurPour(colonnes); this.h = hauteurPour(rangees) }
+  }
+}
