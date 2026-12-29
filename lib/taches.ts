@@ -33,6 +33,15 @@ export function versTaches(fiches: Fiche[], pulls: Pull[], repo: string | null, 
 export const attendUneDecision = (t: Tache, id: number, seul = false) =>
   t.question || (t.etat === 'a-valider' && (seul || t.pull?.user.id !== id))
 
+/** Raison pour laquelle cette personne ne peut pas valider, ou null si elle le peut. */
+export function refusValidation(p: Pull | null, idPersonne: number, shaVu: string, seul = false): string | null {
+  if (!p) return "Cette tâche n'a plus de travail à valider."
+  if (p.draft) return 'Ce travail est encore un brouillon.'
+  if (p.user.id === idPersonne && !seul) return "C'est votre propre travail : une autre personne doit le valider."
+  if (p.head.sha !== shaVu) return 'Le travail a changé depuis que vous avez ouvert cette page. Relisez-le avant de valider.'
+  return null
+}
+
 export function lireNumero(v: unknown): number | null {
   return typeof v === 'string' && /^[1-9]\d{0,8}$/.test(v) ? Number(v) : null
 }
