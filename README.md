@@ -17,3 +17,13 @@ API payante, aucun serveur : le programme tourne sur chaque ordinateur.
 Ajouter une étape dans `lib/guide.ts` avec une nouvelle version, et mettre la même dans
 `VERSION` de `lib/config.ts`. Chaque personne la verra à sa prochaine ouverture. `npm test`
 échoue si un écran ou un outil n'est pas dans le guide.
+
+## Sécurité
+
+- Le site n'écoute que sur `127.0.0.1` et vérifie l'hôte et l'origine de chaque demande.
+- Le navigateur s'ouvre avec un code valable une minute, une seule fois. Claude utilise une clé
+  propre à l'ordinateur, gardée dans `ClaudeCollab/reglages.json`.
+- Git et GitHub CLI utilisent la connexion déjà présente. Aucun jeton n'est lu ni gardé.
+- L'accès à un projet est l'accès à son dépôt GitHub privé.
+- Limite connue : les règles « dix personnes » et « un projet » sont vérifiées par le programme.
+  Une personne qui modifie son programme peut les contourner, sans accéder aux autres projets.
