@@ -7,3 +7,24 @@ import type { Personne } from './config.ts'
 /** Dossier de l'ordinateur où tout est rangé. */
 export const base = () => process.env.COLLAB_DOSSIER || join(homedir(), 'ClaudeCollab')
 export const dossierCoffre = () => join(base(), 'coffre')
+
+/** Réglages de cet ordinateur, jamais partagés. `cle` protège le site local des autres programmes et des autres sites. */
+export type Reglages = { cle: string; moi?: Personne; projet?: { depot: string | null }; guide?: string; port?: number }
+const chemin = () => join(base(), 'reglages.json')
+
+export function lireReglages(): Reglages {
+  try {
+    const r = JSON.parse(readFileSync(chemin(), 'utf8'))
+    if (typeof r.cle === 'string' && r.cle.length >= 40) return r
+  } catch (e) { if ((e as NodeJS.ErrnoException).code !== 'ENOENT' && !(e instanceof SyntaxError)) throw e }
+  return garder({ cle: randomBytes(32).toString('base64url') })
+}
+function garder(r: Reglages) {
+  mkdirSync(base(), { recursive: true, mode: 0o700 })
+  const neuf = `${chemin()}.${process.pid}`
+  writeFileSync(neuf, JSON.stringify(r, null, 2), { mode: 0o600 })
+  chmodSync(neuf, 0o600)
+  renameSync(neuf, chemin())
+  return r
+}
+export const changerReglages = (plus: Partial<Reglages>) => garder({ ...lireReglages(), ...plus })
