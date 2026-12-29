@@ -176,3 +176,8 @@ export async function inviter(moi: Personne, login: string, avecCode: boolean) {
   if (!avecCode || !equipe.code) return
   await envoyer(equipe.code).catch(() => { throw new Refus(`${login} est invité au projet, mais pas au code : ajoutez cette personne sur GitHub, dans ${equipe.code}.`) })
 }
+export async function annulerInvitation(moi: Personne, id: number) {
+  const depot = lireReglages().projet?.depot
+  if (!depot || (await lire()).equipe.createur !== moi.id) throw new Refus('Seule la personne qui a créé le projet peut annuler une invitation.')
+  await gh(`repos/${depot}/invitations/${id}`, 'DELETE')
+}
