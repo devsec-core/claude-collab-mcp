@@ -52,3 +52,11 @@ export function construire(projet: { nom: string; code: string | null }, personn
   }
   return { noeuds, liens }
 }
+
+/** Les événements de tous les Claude, du plus récent au plus ancien. */
+export function journal(personnes: Personne[], suivis: Suivis) {
+  return personnes.flatMap((p) => (suivis[p.login]?.faits ?? []).map((f: Fait) => ({
+    cle: `${p.id}:${f.t}:${f.genre}:${f.vers ?? f.de ?? ''}`, t: f.t, personne: p, texte: f.texte,
+    de: noeudDe(p, f.de), vers: f.vers === null && f.genre === 'projet' ? 'projet' : noeudDe(p, f.vers),
+  }))).sort((a, b) => b.t - a.t)
+}
