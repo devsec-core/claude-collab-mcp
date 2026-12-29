@@ -52,3 +52,19 @@ export function ecrireAccord(a: Accord) {
 }
 /** Empêche un message écrit à la main de se faire passer pour le gérant. */
 export const nettoyer = (t: string) => t.replaceAll('<!-- collab:', '<!-- ').trim()
+
+export function lireMessages(cs: Commentaire[], personnes: Personne[]): Message[] {
+  return cs.flatMap((c): Message[] => {
+    if (!c.user) return []
+    // Une personne qui a quitté l'équipe garde son nom sur ses anciens messages.
+    const base = { id: c.id, date: c.created_at, auteur: personnes.find((x) => x.id === c.user!.id)?.login ?? c.user.login }
+    const m = MARQUE.exec(c.body)
+    if (!m) return [{ ...base, genre: 'humain', texte: c.body }]
+    try {
+      const v: unknown = JSON.parse(Buffer.from(m[2], 'base64url').toString())
+      return m[1] === 'gerant'
+        ? [{ ...base, genre: 'gerant', reponse: Reponse.parse(v) }]
+        : [{ ...base, genre: 'accord', accord: Accord.parse(v) }]
+    } catch { return [] }
+  })
+}
