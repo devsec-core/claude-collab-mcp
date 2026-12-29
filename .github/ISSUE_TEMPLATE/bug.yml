@@ -1,0 +1,10 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: What you did, what you expected and what you saw instead. Remove any private information. }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Version and system, placeholder: "1.4.0, Windows 11, Node.js 24" }
+    validations: { required: true }
