@@ -66,5 +66,9 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
       m ? `Message sans réponse dans la discussion, de ${m.auteur} : ${m.texte}` : 'Aucun message sans réponse.'].join('\n\n')
   }))
 
+  s.registerTool('lire_documents', { title: 'Lire les documents', annotations: lecture,
+    description: 'Règles, conception et notes du projet.' }, () => repondre(async () =>
+    (await lire()).documents.map((d) => `<document nom="${d.nom}">\n${d.texte}\n</document>`).join('\n\n') || 'Aucun document.'))
+
   return s
 }
