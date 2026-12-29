@@ -1,0 +1,12 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.devsec-core/claude-collab-mcp",
+  "title": "Claude Collab MCP",
+  "description": "Several people, each with their own Claude Code, share tasks on one project without collisions.",
+  "websiteUrl": "https://claude-collab-mcp.vercel.app/en/",
+  "repository": {
+    "url": "https://github.com/devsec-core/claude-collab-mcp",
+    "source": "github"
+  },
+  "version": "1.4.2"
+}
