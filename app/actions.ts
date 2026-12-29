@@ -43,3 +43,16 @@ export async function creerTache(_: Retour, f: FormData): Promise<Retour> {
   if (r.erreur) return r
   redirect(`/tache/${numero}`)
 }
+
+export async function confier(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const n = lireNumero(f.get('numero')), responsable = texte(f, 'responsable', 100)
+  if (!n || !responsable) return { erreur: 'Choisissez un responsable.' }
+  return essayer(async () => {
+    await changerTache(n, `Confie la tâche ${n}`, (t) => {
+      if (t.etat !== 'a-faire') throw new Refus('Cette tâche est déjà commencée.')
+      return { responsable }
+    })
+    return `Tâche confiée à ${responsable}.`
+  })
+}
