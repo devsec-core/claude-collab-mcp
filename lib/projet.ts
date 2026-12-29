@@ -38,3 +38,27 @@ export async function verifierOutils() {
     erreur: compte instanceof Refus ? compte.message : compte instanceof HorsLigne ? 'GitHub est injoignable.' : null,
   }
 }
+
+const lireDistante = async (depot: string) => {
+  const f = await gh<{ content: string }>(`repos/${depot}/contents/equipe.json`).catch((e) => { if (e instanceof ErreurGitHub && e.status === 404) return null; throw e })
+  const e = f && Equipe.safeParse(JSON.parse(Buffer.from(f.content, 'base64').toString()))
+  return e?.success ? e.data : null
+}
+/** Projets visibles par la personne : le sien, et ceux où elle est attendue. */
+export async function mesProjets(moi: Personne) {
+  const [depots, invitations] = await Promise.all([
+    ghListe<Depot>('user/repos?affiliation=owner,collaborator,organization_member&sort=pushed'),
+    ghListe<Invitation>('user/repository_invitations')])
+  const equipes = (await Promise.all(depots.filter((d) => d.topics?.includes(SUJET) && !d.archived).map(async (d) => {
+    const equipe = await lireDistante(d.full_name)
+    return equipe && !equipe.ferme ? [{ depot: d.full_name, equipe }] : []
+  }))).flat()
+  return {
+    mien: equipes.find((x) => x.equipe.membres.some((p) => p.id === moi.id)) ?? null,
+    accessibles: equipes.filter((x) => !x.equipe.membres.some((p) => p.id === moi.id)),
+    // Le nom du dépôt est fixé par ce programme ; les autres invitations GitHub, dont celles au code du programme, ne nous regardent pas.
+    invitations: invitations.filter((i) => /\/claude-collab-(?!mcp$)/.test(i.repository.full_name))
+      .map((i) => ({ id: i.id, depot: i.repository.full_name, par: i.inviter?.login ?? '' })),
+    code: depots.filter((d) => d.permissions?.push && !d.archived && !d.topics?.includes(SUJET)).map((d) => d.full_name),
+  }
+}
