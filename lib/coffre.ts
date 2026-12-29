@@ -47,3 +47,22 @@ async function lireDossier<T>(d: string, lire: (n: number, texte: string) => T |
     .map(async (n) => { const t = await lireTexte(join(d, `${n}.md`)); return t === null ? null : lire(n, t) }))
   return l.filter((x) => x !== null) as T[]
 }
+
+export async function lireEquipe(d = dossierCoffre()) {
+  const t = await lireTexte(join(d, 'equipe.json'))
+  if (!t) throw new Refus('Le fichier equipe.json du coffre est introuvable.')
+  try { return Equipe.parse(JSON.parse(t)) } catch { throw new Refus('Le fichier equipe.json du coffre est abîmé.') }
+}
+async function charger(): Promise<Contenu> {
+  const m = memoire()
+  if (m.lu?.version === m.version) return m.lu.contenu
+  const version = m.version, d = dossierCoffre()
+  const [equipe, taches, discussion, docs] = await Promise.all([
+    lireEquipe(), lireDossier(join(d, 'taches'), lireTacheFiche), lireDossier(join(d, 'discussion'), lireCommentaire), noms(join(d, 'documents'))])
+  const echanges = Object.fromEntries(await Promise.all(taches.map(async (t) => [t.numero, await lireDossier(join(d, 'taches', String(t.numero)), lireCommentaire)])))
+  const documents = (await Promise.all(docs.filter((n) => n.endsWith('.md')).sort().map(async (nom) => ({ nom, texte: await lireTexte(join(d, 'documents', nom)) }))))
+    .filter((x): x is Document => x.texte !== null)
+  const contenu = { equipe, taches, discussion, echanges, documents }
+  m.lu = { version, contenu }
+  return contenu
+}
