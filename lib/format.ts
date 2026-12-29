@@ -46,3 +46,12 @@ export function lireTacheFiche(numero: number, texte: string): Fiche | null {
     etat: etat === 'finie' || etat === 'abandonnee' ? etat : 'ouverte', question: question === true,
   }
 }
+
+export const texteCommentaire = (c: Commentaire) =>
+  ecrireFiche({ auteur: c.user?.login ?? null, compte: c.user?.id ?? null, date: c.created_at }, c.body)
+export function lireCommentaire(id: number, texte: string): Commentaire | null {
+  const f = lireFiche(texte)
+  const { auteur, compte, date } = f?.champs ?? {}
+  if (!f || !estLogin(auteur) || typeof compte !== 'number' || typeof date !== 'string' || Number.isNaN(Date.parse(date))) return null
+  return { id, body: f.corps, created_at: date, user: { id: compte, login: auteur } }
+}
