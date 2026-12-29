@@ -104,3 +104,8 @@ export function appliquer(avant: Suivi, e: Evenement, t: number): Suivi {
   s.faits = s.faits.slice(-40)
   return s
 }
+
+/** Sans nouvelle depuis un moment, on n'affirme plus que le travail continue. */
+export const agentActif = (a: Agent, t: number) => a.actif && t - a.t < 20 * MIN
+export const claudeActif = (s: Suivi, t: number) =>
+  Object.values(s.sessions).some((x) => x.actif && t - x.t < 10 * MIN) || (t - s.t < MIN && s.action !== 'A terminé sa réponse')
