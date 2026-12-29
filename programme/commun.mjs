@@ -13,11 +13,19 @@ export const base = process.env.COLLAB_DOSSIER || join(homedir(), 'ClaudeCollab'
 export const application = join(base, 'application')
 const chemin = join(base, 'reglages.json')
 
+const systeme = () => ((process.env.COLLAB_LANGUE || Intl.DateTimeFormat().resolvedOptions().locale).startsWith('fr') ? 'fr' : 'en')
+/** Le texte dans la langue choisie sur cet ordinateur, ou dans celle du système avant la première installation. */
+export function dire(fr, en) {
+  let l = systeme()
+  try { l = JSON.parse(readFileSync(chemin, 'utf8')).langue ?? 'fr' } catch { /* pas encore installé */ }
+  return l === 'en' ? en : fr
+}
+
 export function reglages(plus) {
   let r = {}
-  try { r = JSON.parse(readFileSync(chemin, 'utf8')) } catch (e) { if (e.code !== 'ENOENT') throw new Error(`Le fichier ${chemin} est illisible.`) }
+  try { r = JSON.parse(readFileSync(chemin, 'utf8')) } catch (e) { if (e.code !== 'ENOENT') throw new Error(dire(`Le fichier ${chemin} est illisible.`, `The file ${chemin} can’t be read.`)) }
   if (r.cle && !plus) return r
-  r = { cle: randomBytes(32).toString('base64url'), ...r, ...plus }
+  r = { cle: randomBytes(32).toString('base64url'), ...(!r.cle && { langue: systeme() }), ...r, ...plus }
   mkdirSync(base, { recursive: true, mode: 0o700 })
   const neuf = `${chemin}.${process.pid}`
   writeFileSync(neuf, JSON.stringify(r, null, 2), { mode: 0o600 })
@@ -56,7 +64,7 @@ export async function assurerSite() {
   const { port: prefere = 4823, cle } = reglages()
   let port = 0
   for (const p of [prefere, ...Array.from({ length: 20 }, (_, i) => 4823 + i)]) if (await libre(p)) { port = p; break }
-  if (!port) throw new Error('Aucun port libre sur cet ordinateur.')
+  if (!port) throw new Error(dire('Aucun port libre sur cet ordinateur.', 'No free port on this computer.'))
   if (port !== prefere || !reglages().port) reglages({ port })
   const journal = openSync(join(base, 'journal.txt'), 'w', 0o600)
   spawn(process.execPath, [join(application, 'site', 'server.js')], {
@@ -69,7 +77,7 @@ export async function assurerSite() {
     const p = await siteOuvert()
     if (p) return p
   }
-  throw new Error(`Le site ne démarre pas. Voir ${join(base, 'journal.txt')}`)
+  throw new Error(dire(`Le site ne démarre pas. Voir ${join(base, 'journal.txt')}`, `The site does not start. See ${join(base, 'journal.txt')}`))
 }
 export async function arreterSite() {
   const port = await siteOuvert()

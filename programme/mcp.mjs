@@ -1,6 +1,6 @@
 // Relie Claude Code au site de cet ordinateur, et lance le site s'il est arrêté.
 import { createInterface } from 'node:readline'
-import { appeler, assurerSite, siteOuvert } from './commun.mjs'
+import { appeler, assurerSite, dire, siteOuvert } from './commun.mjs'
 
 let demarrage = null, version = null
 // Le site prouve son identité avant chaque envoi : après un arrêt, un autre programme pourrait occuper sa place et recevoir la clé.
@@ -15,12 +15,12 @@ async function transmettre(ligne) {
     // Une réponse perdue n'est pas renvoyée : la demande a pu être faite. Seul un site arrêté est relancé.
     const r = await envoyer().catch((e) => { if (e.cause?.code !== 'ECONNREFUSED') throw e; return envoyer() })
     if (m.id === undefined) return
-    if (!r.ok) throw new Error(`réponse ${r.status}`)
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
     const rep = await r.json()
     if (m.method === 'initialize') version = rep.result?.protocolVersion ?? null
     ecrire(rep)
   } catch (e) {
-    if (m.id !== undefined) ecrire({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: `Claude Collab Mcp ne répond pas : ${e.message}` } })
+    if (m.id !== undefined) ecrire({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: dire(`Claude Collab Mcp ne répond pas : ${e.message}`, `Claude Collab Mcp is not responding: ${e.message}`) } })
   }
 }
 const enCours = new Set()

@@ -6,13 +6,13 @@ import { existsSync } from 'node:fs'
 import { cp, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { application, arreterSite, assurerSite, base, lienOuverture, reglages } from './commun.mjs'
+import { application, arreterSite, assurerSite, base, dire, lienOuverture, reglages } from './commun.mjs'
 
 const ici = dirname(fileURLToPath(import.meta.url))
 const pause = (ms) => new Promise((r) => setTimeout(r, ms))
 
-if (Number(process.versions.node.split('.')[0]) < 22) { console.error('Node.js 22 ou plus récent est nécessaire : https://nodejs.org'); process.exit(1) }
-if (process.argv[2] === 'arreter') { await arreterSite(); console.log('Le site est arrêté.'); process.exit(0) }
+if (Number(process.versions.node.split('.')[0]) < 22) { console.error(dire('Node.js 22 ou plus récent est nécessaire : https://nodejs.org', 'Node.js 22 or newer is required: https://nodejs.org')); process.exit(1) }
+if (process.argv[2] === 'arreter') { await arreterSite(); console.log(dire('Le site est arrêté.', 'The site is stopped.')); process.exit(0) }
 
 /** npm retire les dossiers node_modules d'un paquet : ils voyagent sous un autre nom. */
 async function remettre(d) {
@@ -44,7 +44,7 @@ async function page(lien) {
   return f
 }
 try {
-  console.log('Installation de Claude Collab Mcp...')
+  console.log(dire('Installation de Claude Collab Mcp...', 'Installing Claude Collab Mcp...'))
   reglages()
   await mkdir(base, { recursive: true })
   const neuf = `${application}-neuf`, vieux = `${application}-ancien`
@@ -60,9 +60,9 @@ try {
   }
   await rm(vieux, { recursive: true, force: true })
   const lien = await lienOuverture(await assurerSite())
-  console.log(`Le site s'ouvre dans votre navigateur. Sinon, ouvrez ce lien dans la minute :\n${lien}`)
+  console.log(dire(`Le site s'ouvre dans votre navigateur. Sinon, ouvrez ce lien dans la minute :\n${lien}`, `The site is opening in your browser. If not, open this link within a minute:\n${lien}`))
   if (!process.env.COLLAB_SANS_NAVIGATEUR) {
     const [prog, ...a] = process.platform === 'win32' ? ['rundll32', 'url.dll,FileProtocolHandler', lien] : [process.platform === 'darwin' ? 'open' : 'xdg-open', await page(lien)]
     spawn(prog, a, { detached: true, stdio: 'ignore' }).on('error', () => {}).unref()
   }
-} catch (e) { console.error(`L'installation a échoué : ${e.message}`); process.exit(1) }
+} catch (e) { console.error(dire(`L'installation a échoué : ${e.message}`, `The installation failed: ${e.message}`)); process.exit(1) }
