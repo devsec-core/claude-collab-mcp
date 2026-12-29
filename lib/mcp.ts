@@ -84,5 +84,9 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     return `Document ${f} enregistré.`
   }))
 
+  s.registerTool('ouvrir_site', { title: 'Ouvrir le site', annotations: lecture,
+    description: 'Donne le lien du site sur cet ordinateur, valable une minute et une seule fois.' },
+  () => ({ content: [{ type: 'text' as const, text: `http://127.0.0.1:${port}/ouvrir?code=${creerCode()}` }] }))
+
   return s
 }
