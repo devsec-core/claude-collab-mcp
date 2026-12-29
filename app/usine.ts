@@ -167,6 +167,7 @@ export class Usine extends Scene {
     const { c, k } = this
     this.cibles = []
     this.titre()
+    for (const n of this.chefs) this.atelier(n, t)
     c.globalAlpha = 1
     const s = this.cibles.find((x) => x.id === this.choisi)
     if (s) this.rond(s.x, s.y, s.r + 5, undefined, k.accent, 2)
@@ -180,4 +181,28 @@ export class Usine extends Scene {
     this.cibles.push({ id: 'projet', nom: this.projet.detail, x: 2 + l / 2, y: -20, r: 18 })
   }
 
+  private atelier(n: Noeud, t: number) {
+    const { c, k } = this, a = this.ateliers.get(n.personne!)!, s = this.salle(n.personne!)
+    c.save(); c.translate(s.x, s.y)
+    this.cadre(0, 2, a.l, a.h, 18, k.trait)
+    this.cadre(0, 0, a.l, a.h, 18, n.actif ? k.champ : k.cote, k.trait, 1.5)
+    this.allees(a, n.actif)
+    const gens = [...a.gens.values()], prises = new Map(gens.flatMap((o) => (o.place ? [[`${o.place.c}:${o.place.r}`, o] as const] : [])))
+    c.restore()
+    for (const q of this.cibles) if (q.ici) { q.x += s.x; q.y += s.y; q.ici = false }
+  }
+  /** Une cible comptée depuis le coin de l'atelier. */
+  private viser(id: string, nom: string, x: number, y: number, r: number) { this.cibles.push({ id, nom, x, y, r, ici: true }) }
+  /** Le circuit que tout le monde suit, dessiné au sol. */
+  private allees(a: Atelier, vif: boolean) {
+    const { c, k } = this, g = CIRCUIT.gauche, m = 18
+    c.save()
+    c.beginPath(); c.roundRect(0, 0, a.l, a.h, 18); c.clip()
+    this.cadre(g - m, CIRCUIT.haut - m, a.l - 2 * (g - m), a.h, 14, vif ? k.cote : k.gris)
+    for (let r = 0; r < a.rangees && allee(r) < a.h; r++) {
+      const y = (r ? allee(r - 1) : CIRCUIT.haut) + m
+      this.cadre(g + m, y, a.l - 2 * (g + m), allee(r) - m - y, 12, vif ? k.champ : k.cote)
+    }
+    c.restore()
+  }
 }
