@@ -21,3 +21,11 @@ type Memoire = {
 const g = globalThis as { __coffre?: Memoire }
 export const memoire = (): Memoire => (g.__coffre ??= { chaine: Promise.resolve(), version: Date.now(), fichiers: new Map(), synchro: 0, erreur: null, usage: 0, essai: 0 })
 export const oublier = () => { const m = memoire(); m.version++; m.lu = undefined; m.fichiers.clear(); m.synchro = 0; m.erreur = null }
+
+/** Une seule opération à la fois sur le dossier. */
+export function verrou<T>(f: () => Promise<T>): Promise<T> {
+  const m = memoire()
+  const p = m.chaine.then(f)
+  m.chaine = p.catch(() => {})
+  return p
+}
