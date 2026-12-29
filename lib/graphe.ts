@@ -75,3 +75,10 @@ export function gesteDe(action: string): Geste {
   if (/^Cherche/.test(action)) return 'chercher'
   return /^(Confie|Prend)/.test(action) ? 'confier' : 'lancer'
 }
+
+/** Les tâches en cours d'un Claude, ou celles du Claude qui a lancé cet agent. */
+export function tachesDe(n: Noeud, noeuds: Noeud[], liens: Lien[]) {
+  if (n.genre !== 'claude' && n.genre !== 'agent') return []
+  const siennes = new Set(liens.filter((l) => l.genre === 'travaille' && l.a === `claude:${n.personne}`).map((l) => l.b))
+  return noeuds.filter((x) => siennes.has(x.id))
+}

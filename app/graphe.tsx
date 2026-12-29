@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Personne } from '../lib/config.ts'
-import { construire, journal, type Suivis } from '../lib/graphe.ts'
+import { construire, journal, tachesDe, type Suivis } from '../lib/graphe.ts'
 import type { Tache } from '../lib/taches.ts'
 import { Photo } from './photo.tsx'
 import type { Scene } from './scene.ts'
@@ -66,6 +66,7 @@ export function Graphe({ projet, personnes, taches }: { projet: { nom: string; c
 
   const actifs = noeuds.filter((n) => n.genre === 'claude' || n.genre === 'agent')
   const n = noeuds.find((x) => x.id === choisi)
+  const enCours = n ? tachesDe(n, noeuds, liens) : []
   const rienRecu = recu && !Object.keys(recu.suivis).length
   return (
     <main className="graphe">
@@ -88,6 +89,9 @@ export function Graphe({ projet, personnes, taches }: { projet: { nom: string; c
           <div className="fiche" role="status">
             <strong>{n.nom}</strong>
             <span>{n.detail}</span>
+            {(n.genre === 'claude' || n.genre === 'agent') && (enCours.length ? (
+              <ul aria-label={n.genre === 'agent' ? 'Tâche de son Claude' : 'Tâche en cours'}>{enCours.map((t) => <li key={t.id}><i className="etat en-cours" aria-hidden="true" /><Link href={t.adresse!}>{t.nom}</Link></li>)}</ul>
+            ) : <span>Aucune tâche en cours</span>)}
             {n.genre === 'tache' && n.adresse && <Link href={n.adresse}>Ouvrir la tâche</Link>}
             {n.genre === 'projet' && n.adresse && <a href={n.adresse} target="_blank" rel="noreferrer">Ouvrir le dépôt</a>}
           </div>
