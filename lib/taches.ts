@@ -54,3 +54,16 @@ export function ecrireDirective(d: { resultat: string; zone: string; depend: str
     `Vérification : ${ou(d.verification)}`, ...(d.consignes ? [`Consignes : ${d.consignes}`] : []),
   ].join('\n\n')
 }
+
+const RUBRIQUE = /^(Résultat|Zone|Dépend de|Vérification|Consignes)\s*:\s*/
+/** Les rubriques d'une directive, ou null si le texte a été écrit librement. */
+export function rubriques(texte: string) {
+  const l: { nom: string; valeur: string }[] = []
+  for (const ligne of texte.trim().split('\n')) {
+    const m = RUBRIQUE.exec(ligne)
+    if (m) l.push({ nom: m[1], valeur: ligne.slice(m[0].length) })
+    else if (!l.length) return null
+    else l.at(-1)!.valeur += `\n${ligne}`
+  }
+  return l.map((r) => ({ ...r, valeur: r.valeur.trim() })).filter((r) => r.valeur)
+}
