@@ -14,7 +14,6 @@ h2 { margin:0 0 1rem; font-size:1.5rem; line-height:1.25; letter-spacing:-.02em;
 p { margin:0 0 1rem; } .tete p { max-width:38rem; margin-bottom:1.5rem; font-size:1.1875rem; color:var(--doux); }
 .bouton, button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.4rem 1.25rem; border:1px solid var(--encre); border-radius:10px; background:var(--encre); color:var(--sur); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
 [hidden] { display:none; }
-figure { margin:3rem 0 0; } img { display:block; width:100%; height:auto; border:1px solid var(--trait); border-radius:14px; } figcaption { margin-top:.6rem; color:var(--doux); font-size:.9375rem; }
 ol, ul { margin:0 0 1rem; padding-left:1.4rem; } li { margin-bottom:.6rem; } li p { margin:0 0 .5rem; }
 .code { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding:.6rem .6rem .6rem 1rem; border:1px solid var(--trait); border-radius:10px; background:var(--cote); } code { flex:1 1 16rem; min-width:0; overflow-wrap:anywhere; font-size:.9375rem; }
 .doux { color:var(--doux); }
