@@ -1,0 +1,22 @@
+:root { color-scheme:light dark; --fond:light-dark(#fff,#1b1b1d); --cote:light-dark(#f7f7f8,#232326); --trait:light-dark(#e4e4e7,#353539); --encre:light-dark(#18181b,#f1f1f3); --doux:light-dark(#62626b,#a5a5ae); --sur:light-dark(#fff,#18181b); }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--fond); color:var(--encre); font:1.0625rem/1.6 "Hanken Grotesk",system-ui,sans-serif; }
+@font-face { font-family:"Hanken Grotesk"; src:url(/hanken.woff2) format("woff2"); font-weight:100 900; font-display:swap; }
+a { color:inherit; text-underline-offset:.2em; }
+header { display:flex; align-items:center; justify-content:space-between; gap:1rem; max-width:72rem; margin:auto; padding:1rem 1.25rem; }
+header nav { display:flex; gap:1.25rem; } header a { display:inline-flex; align-items:center; min-height:44px; text-decoration:none; } header a:hover { text-decoration:underline; }
+main { max-width:72rem; margin:auto; padding:0 1.25rem 5rem; }
+section { max-width:44rem; margin-top:4rem; scroll-margin-top:1.5rem; }
+.tete { margin-top:clamp(2.5rem,8vh,5rem); }
+h1 { max-width:18ch; margin:0 0 1rem; font-size:clamp(2.125rem,5.5vw,3.5rem); line-height:1.08; letter-spacing:-.03em; font-weight:650; text-wrap:balance; }
+h2 { margin:0 0 1rem; font-size:1.5rem; line-height:1.25; letter-spacing:-.02em; font-weight:650; }
+p { margin:0 0 1rem; } .tete p { max-width:38rem; margin-bottom:1.5rem; font-size:1.1875rem; color:var(--doux); }
+.bouton, button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:.4rem 1.25rem; border:1px solid var(--encre); border-radius:10px; background:var(--encre); color:var(--sur); font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+[hidden] { display:none; }
+figure { margin:3rem 0 0; } img { display:block; width:100%; height:auto; border:1px solid var(--trait); border-radius:14px; } figcaption { margin-top:.6rem; color:var(--doux); font-size:.9375rem; }
+ol, ul { margin:0 0 1rem; padding-left:1.4rem; } li { margin-bottom:.6rem; } li p { margin:0 0 .5rem; }
+.code { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding:.6rem .6rem .6rem 1rem; border:1px solid var(--trait); border-radius:10px; background:var(--cote); } code { flex:1 1 16rem; min-width:0; overflow-wrap:anywhere; font-size:.9375rem; }
+.doux { color:var(--doux); }
+:focus-visible { outline:2px solid; outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }

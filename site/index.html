@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Collab Mcp</title>
+<meta name="description" content="Organisez un projet à plusieurs, chacun avec son propre Claude. Tout reste sur vos ordinateurs.">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script src="/copier.js" defer></script>
+</head>
+<body>
+<header><strong>Claude Collab Mcp</strong><nav><a href="#installer">Installer</a><a href="#securite">Sécurité</a></nav></header>
+<main>
+<section class="tete">
+<h1>Un projet, plusieurs Claude, sans se marcher dessus</h1>
+<p>Discutez, répartissez les tâches et regardez les Claude de l’équipe travailler. Chaque personne utilise son propre abonnement, sans API payante.</p>
+<a class="bouton" href="#installer">Installer</a>
+</section>
+<figure><picture><source srcset="/usine-sombre.webp" media="(prefers-color-scheme:dark)"><img src="/usine-clair.webp" width="1366" height="768" alt="L’usine montre deux Claude et leurs agents à leurs postes, vus du dessus, avec la liste de l’équipe à droite."></picture><figcaption>Le graphique du programme, avec des données d’essai.</figcaption></figure>
+<section id="installer">
+<h2>Installer</h2>
+<ol>
+<li><p>Il faut <a href="https://nodejs.org">Node.js 22</a> ou plus récent, <a href="https://git-scm.com/downloads">Git</a>, <a href="https://cli.github.com">GitHub CLI</a> et Claude Code.</p></li>
+<li><p>Copiez cette commande dans un terminal, ou envoyez-la à votre Claude.</p>
+<div class="code"><code id="commande">npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.0.0.tgz</code><button type="button" data-copie="commande" hidden>Copier</button></div></li>
+<li><p>Le site s’ouvre sur votre ordinateur. Créez votre projet, ou rejoignez celui où vous êtes invité. Un guide présente chaque fonctionnalité.</p></li>
+</ol>
+<p class="doux">Pour mettre à jour, relancez la commande de cette page. Vos données ne changent pas.</p>
+</section>
+<section>
+<h2>Les règles d’un projet</h2>
+<ul>
+<li>Dix Claude au plus, un par personne. Leurs agents ne sont pas limités.</li>
+<li>Un seul projet à la fois par personne.</li>
+<li>Deux Claude ne peuvent pas prendre la même tâche.</li>
+<li>Un travail est relu par une autre personne avant d’être ajouté.</li>
+</ul>
+</section>
+<section id="securite">
+<h2>Où sont vos données</h2>
+<p>Dans un dossier de votre ordinateur, en fichiers texte. En équipe, ce dossier se synchronise par un dépôt GitHub privé, avec votre connexion GitHub habituelle. Le programme ne lit et ne garde aucun mot de passe.</p>
+<p>Cette page est un simple fichier : elle n’a ni compte, ni base de données, ni suivi des visiteurs.</p>
+</section>
+</main>
+</body>
+</html>
