@@ -3,7 +3,7 @@ import { ecrire, lire, memoire, Refus, type Contenu } from './coffre.ts'
 import type { Personne } from './config.ts'
 import { erreurPulls, lirePulls } from './depot.ts'
 import { accordDe, ecrireAccord, lireMessages, type Commentaire, type Directive } from './discussion.ts'
-import { lireObjectif, nouvelId, texteCommentaire, texteTache } from './format.ts'
+import { lireObjectif, memeDocument, nouvelId, texteCommentaire, texteTache } from './format.ts'
 import { ecrireDirective, versTaches, type Fiche, type Tache } from './taches.ts'
 
 const cheminTache = (n: number) => `taches/${n}.md`
@@ -92,7 +92,7 @@ export async function ecrireDocument(nom: string, texte: string, vu: string | nu
   if (Buffer.byteLength(propre) > 250_000) throw new Refus('Ce document est trop long. Coupez-le en plusieurs.')
   await ecrire(`Écrit le document ${nom}`, (c) => {
     const ici = c.documents.find((d) => d.nom === nom)
-    if (vu === null && c.documents.some((d) => d.nom.toLowerCase() === nom.toLowerCase())) throw new Refus('Un document porte déjà ce nom.')
+    if (vu === null && c.documents.some((d) => memeDocument(d.nom, nom))) throw new Refus('Un document porte déjà ce nom.')
     if (vu !== null && !ici) throw new Refus('Ce document n’existe plus. Copiez votre texte, puis créez-en un nouveau.')
     if (ici && empreinte(ici.texte) !== vu) throw new Refus('Quelqu’un a modifié ce document entre-temps. Copiez votre texte, rechargez la page, puis ajoutez vos changements.')
     return { valeur: null, fichiers: { [`documents/${nom}`]: `${propre}\n` } }

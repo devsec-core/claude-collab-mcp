@@ -107,7 +107,7 @@ export async function creerProjet(moi: Personne, o: { nom: string; code: string 
       await gitOk(null, ['init', '--quiet', '--initial-branch=main', d])
       const equipe = Equipe.parse({ version: 1, nom: o.nom, code, branche, createur: moi.id, membres: [moi] })
       await Promise.all([['equipe.json', enJson(equipe)], ['LISEZ-MOI.md', LISEZ(o.nom)], ['.gitignore', IGNORES],
-        ['documents/regles.md', '# Règles du projet\n\nÀ compléter : ce que fait le projet, pour qui, et ce que chaque Claude doit respecter.\n']]
+        ['documents/Règles du projet.md', '# Règles du projet\n\nÀ compléter : ce que fait le projet, pour qui, et ce que chaque Claude doit respecter.\n']]
         .map(([f, t]) => writeFile(join(/*turbopackIgnore: true*/ d, f), t)))
       await gitOk(d, ['add', '-A'])
       await enregistrer(d, moi, 'Crée le projet')

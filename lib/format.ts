@@ -64,3 +64,20 @@ export const nouvelId = (l: { id: number }[]) =>
 
 export const nomDeFichier = (v: string) =>
   v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
+
+/** Nom d'un document, gardé comme il est écrit. Seuls les signes refusés par un système de fichiers sont retirés. */
+export function nomDeDocument(v: string) {
+  const net = v.normalize('NFC').replace(/\.md$/i, '').replace(/[<>:"/\\|?*[\]#%\p{C}]+/gu, ' ').replace(/\s+/g, ' ').replace(/^[\s.-]+/, '')
+  const nom = [...net].slice(0, 60).join('').replace(/[\s.]+$/, '')
+  return /[\p{L}\p{N}]/u.test(nom) && !/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(nom) ? `${nom}.md` : null
+}
+/** Titre à afficher. Un ancien nom comme « regles-du-site.md » devient « Regles du site ». */
+export function titreDocument(nom: string) {
+  const t = nom.replace(/\.md$/, '')
+  return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(t) ? t[0].toUpperCase() + t.slice(1).replaceAll('-', ' ') : t
+}
+/** Deux noms trop proches pour cohabiter : même nom aux accents, espaces et majuscules près. */
+export function memeDocument(a: string, b: string) {
+  const [x, y] = [a, b].map((n) => nomDeFichier(n.replace(/\.md$/i, '')))
+  return a.normalize('NFC').toLowerCase() === b.normalize('NFC').toLowerCase() || (!!x && x === y && !/[^\p{Script=Latin}\p{N}\p{P}\p{Z}\p{M}\p{S}]/u.test(a + b))
+}

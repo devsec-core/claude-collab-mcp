@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { lire } from '../../lib/coffre.ts'
+import { titreDocument } from '../../lib/format.ts'
 import { ouvrirPage } from '../../lib/session.ts'
 import { Entete } from '../entete.tsx'
 
@@ -17,7 +18,7 @@ export default async function Documents() {
         <p className="resume">Les règles, les décisions et les notes du projet. Votre Claude les lit avant de proposer du travail.</p>
         {documents.length ? (
           <ul className="liste">{documents.map((d) => (
-            <li key={d.nom}><Link href={`/documents/${encodeURIComponent(d.nom)}`}><strong>{d.nom.replace(/\.md$/, '')}</strong><span>{apercu(d.texte)}</span></Link></li>
+            <li key={d.nom}><Link href={`/documents/${encodeURIComponent(d.nom)}`}><strong>{titreDocument(d.nom)}</strong><span>{apercu(d.texte)}</span></Link></li>
           ))}</ul>
         ) : <p className="rien">Aucun document pour le moment.</p>}
       </main>

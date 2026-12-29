@@ -7,7 +7,7 @@ import { NOM, VERSION, type Personne } from './config.ts'
 import { preparerBranche } from './depot.ts'
 import { ecrireReponse, enAttente, nettoyer, Reponse, versTexte } from './discussion.ts'
 import { expliquerErreur } from './erreurs.ts'
-import { nomDeFichier, type Equipe } from './format.ts'
+import { memeDocument, nomDeDocument, type Equipe } from './format.ts'
 import { dossierCoffre } from './reglages.ts'
 import { changerObjectif, changerTache, creerTaches, lireSalon, lireTableau, membre, objectifDe, publier } from './salon.ts'
 import { noter } from './suivi.ts'
@@ -72,14 +72,15 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     (await lire()).documents.map((d) => `<document nom="${d.nom}">\n${d.texte}\n</document>`).join('\n\n') || 'Aucun document.'))
 
   s.registerTool('ecrire_document', { title: 'Écrire un document', annotations: { ...ecriture, idempotentHint: true },
-    inputSchema: { nom: z.string().min(1).max(80).describe('Nom court, sans dossier. Exemple : regles.'), texte: z.string().min(1).max(200_000), remplacer: z.boolean().default(false).describe('Vrai pour remplacer un document existant, après l’avoir lu.') },
+    inputSchema: { nom: z.string().min(1).max(80).describe('Nom court et lisible, sans dossier. Exemple : Règles du site.'), texte: z.string().min(1).max(200_000), remplacer: z.boolean().default(false).describe('Vrai pour remplacer un document existant, après l’avoir lu.') },
     description: 'Garde une décision, des règles ou une conception dans les documents du projet, partagés avec l’équipe.' },
   ({ nom, texte, remplacer }) => repondre(async () => {
-    const f = `${nomDeFichier(nom.replace(/\.md$/, ''))}.md`
-    if (f === '.md') throw new Refus('Donnez un nom avec des lettres ou des chiffres.')
-    await ecrire(`Écrit le document ${f}`, (c) => {
+    const neuf = nomDeDocument(nom)
+    if (!neuf) throw new Refus('Donnez un nom avec des lettres ou des chiffres.')
+    const f = await ecrire(`Écrit le document ${neuf}`, (c) => {
+      const f = c.documents.find((d) => memeDocument(d.nom, neuf))?.nom ?? neuf
       if (!remplacer && c.documents.some((d) => d.nom === f)) throw new Refus(`${f} existe déjà. Lisez-le, puis utilisez remplacer.`)
-      return { valeur: null, fichiers: { [`documents/${f}`]: `${texte.trim()}\n` } }
+      return { valeur: f, fichiers: { [`documents/${f}`]: `${texte.trim()}\n` } }
     })
     faire(`écrit le document : ${f}`)
     return `Document ${f} enregistré.`
