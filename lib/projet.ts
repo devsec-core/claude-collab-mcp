@@ -158,3 +158,21 @@ export async function lireInvitations() {
   // Seule la personne propriétaire du dépôt peut les voir.
   return depot ? (await enAttente(depot).catch(() => [])).flatMap((i) => (i.invitee ? [{ id: i.id, login: i.invitee.login }] : [])) : []
 }
+export async function inviter(moi: Personne, login: string, avecCode: boolean) {
+  if (!estLogin(login)) throw new Refus('Écrivez un pseudo GitHub.')
+  await synchroniser()
+  const { equipe } = await lire()
+  if (equipe.createur !== moi.id) throw new Refus('Seule la personne qui a créé le projet peut inviter.')
+  if (equipe.membres.some((p) => p.login.toLowerCase() === login.toLowerCase())) throw new Refus(`${login} fait déjà partie du projet.`)
+  let depot = lireReglages().projet?.depot ?? null
+  if (!depot) {
+    depot = await verrou(() => publierCoffre(equipe.nom))
+    changerReglages({ projet: { depot } })
+  }
+  if (equipe.membres.length + (await enAttente(depot)).length >= MAX_MEMBRES) throw new Refus(`Un projet compte ${MAX_MEMBRES} Claude au plus, invitations comprises.`)
+  const envoyer = (d: string) => gh(`repos/${d}/collaborators/${login}`, 'PUT', { permission: 'push' })
+    .catch((e) => { throw e instanceof ErreurGitHub && e.status === 404 ? new Refus('Aucun compte GitHub ne porte ce pseudo.') : e })
+  await envoyer(depot)
+  if (!avecCode || !equipe.code) return
+  await envoyer(equipe.code).catch(() => { throw new Refus(`${login} est invité au projet, mais pas au code : ajoutez cette personne sur GitHub, dans ${equipe.code}.`) })
+}
