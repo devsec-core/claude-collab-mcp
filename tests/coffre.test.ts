@@ -24,6 +24,22 @@ async function duo(m: ReturnType<typeof monde>, qui = ['bob']) {
 }
 
 describe('coffre partagé', { concurrency: true }, () => {
+test('au même instant, une seule personne prend la tâche et aucun message n’est perdu', async () => {
+  const m = monde(), alice = await duo(m, ['bob', 'carla']), bob = m.pc('bob'), carla = m.pc('carla')
+  assert.deepEqual(ok(await alice('taches', 'un,deux')).map((t: any) => t.numero), [1, 2])
+  const prises = await Promise.all([alice, bob, carla].map((p) => p('prendre', '1')))
+  assert.equal(prises.filter((r) => r.ok === 1).length, 1, JSON.stringify(prises))
+  assert.equal(prises.filter((r) => r.refus === 'prise').length, 2)
+  await Promise.all([alice('publier', 'a1,a2'), bob('publier', 'b1,b2'), carla('taches', 'trois,quatre'), alice('noter', 'essaie')])
+  const [a, b] = await Promise.all([alice('lire'), bob('lire')])
+  assert.deepEqual([...ok(a).textes].sort(), ['a1', 'a2', 'b1', 'b2'])
+  assert.deepEqual(ok(b).textes, ok(a).textes)
+  assert.deepEqual(ok(b).taches.map((t: any) => t.numero), [1, 2, 3, 4])
+  assert.deepEqual(ok(await bob('suivis')), [['alice', 'Essaie']])
+  const id = ok(await bob('proposer'))
+  const accords = await Promise.all([alice('accepter', String(id)), bob('accepter', String(id))])
+  assert.equal(accords.filter((r) => r.ok).length, 1, JSON.stringify(accords))
+})
 test('le dossier d’une autre équipe reste inaccessible et equipe.json ne se modifie pas à la main', async () => {
   const m = monde(), alice = m.pc('alice')
   ok(await alice('creer', 'Solo', '', 'seul'))
