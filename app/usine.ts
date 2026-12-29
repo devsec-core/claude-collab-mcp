@@ -188,6 +188,7 @@ export class Usine extends Scene {
     this.cadre(0, 0, a.l, a.h, 18, n.actif ? k.champ : k.cote, k.trait, 1.5)
     this.allees(a, n.actif)
     const gens = [...a.gens.values()], prises = new Map(gens.flatMap((o) => (o.place ? [[`${o.place.c}:${o.place.r}`, o] as const] : [])))
+    for (let r = 0; r < a.rangees; r++) for (let i = 0; i < a.colonnes; i++) if (a.bati({ c: i, r })) this.poste({ c: i, r }, prises.get(`${i}:${r}`), t)
     c.restore()
     for (const q of this.cibles) if (q.ici) { q.x += s.x; q.y += s.y; q.ici = false }
   }
@@ -205,4 +206,33 @@ export class Usine extends Scene {
     }
     c.restore()
   }
+  private poste(p: Place, o: Ouvrier | undefined, t: number) {
+    const { x, y } = siege(p), la = o?.etat === 'assis', { c } = this
+    c.globalAlpha = o ? 1 : 0.55
+    this.table(x, y - 30, 88, 34)
+    c.globalAlpha = 1
+    if (!o || !la) return
+    c.globalAlpha = o.visible
+    c.globalAlpha = o.visible
+    this.etiquette(o.nom, o.detail, x, y + 25, POSTE - 10)
+    c.globalAlpha = 1
+  }
+  /** De près, le nom et l'action ; de loin, le nom entier sur deux lignes. */
+  private etiquette(nom: string, detail: string, x: number, y: number, max: number) {
+    const { k } = this, px = 13 / Math.min(1, Math.max(this.vue.z, 0.62))
+    if (this.vue.z >= 0.8) {
+      this.ecrire(nom, x, y, px, 600, k.encre, max)
+      return this.ecrire(detail, x, y + px * 1.3, px * 0.94, 450, k.doux, max)
+    }
+    const mots = nom.split(' ')
+    let un = mots.shift()!
+    while (mots.length && this.large(`${un} ${mots[0]}`, px, 600) <= max) un += ` ${mots.shift()}`
+    this.ecrire(un, x, y, px, 600, k.encre, max)
+    if (mots.length) this.ecrire(mots.join(' '), x, y + px * 1.15, px, 600, k.encre, max)
+  }
+  private table(x: number, y: number, l: number, h: number) {
+    this.cadre(x - l / 2, y - h / 2 + 2, l, h, 9, this.k.trait)
+    this.cadre(x - l / 2, y - h / 2, l, h, 9, this.k.champ, this.k.trait, 1.5)
+  }
+
 }
