@@ -56,6 +56,13 @@ export class Toile extends Scene {
   passer(de: string, vers: string, retard: number) {
     if (this.anime) this.passages.push({ de, vers, debut: performance.now() + retard })
   }
+  protected tirer(id: string, p: Lieu) {
+    const n = this.points.get(id)
+    if (n) Object.assign(n, p, { vx: 0, vy: 0 })
+    this.chaleur = Math.max(this.chaleur, 0.6)
+    return !!n
+  }
+
   private bouger() {
     const ps = [...this.points.values()], f0 = this.chaleur
     // ponytail: toutes les paires sont comparées ; suffisant pour environ 150 éléments.
