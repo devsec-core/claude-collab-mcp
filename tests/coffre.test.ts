@@ -57,6 +57,21 @@ test('un projet par personne, même depuis un autre ordinateur, et dix personnes
   ok(await m.pc('bob')('quitter'))
   ok(await m.pc('bob')('creer', 'Le mien', '', 'seul'))
 })
+test('hors ligne on lit sans pouvoir réserver, et rien n’est perdu ni à moitié écrit', async () => {
+  const m = monde(), alice = await duo(m), bob = m.pc('bob')
+  ok(await alice('taches', 'un')); ok(await bob('lire'))
+  const nu = join(m.D, 'alice', 'claude-collab-equipe-rouge.git'), { renameSync } = await import('node:fs')
+  renameSync(nu, `${nu}.coupe`)
+  assert.ok((await bob('prendre', '1')).refus)
+  const l = ok(await bob('lire'))
+  assert.equal(l.taches[0].pris, null); assert.ok(l.erreur)
+  // Pendant la coupure, une note est écrite à la main des deux côtés dans le même fichier.
+  for (const p of ['alice', 'bob']) writeFileSync(join(m.coffre(p), 'documents', 'regles.md'), `Version de ${p}\n`)
+  renameSync(`${nu}.coupe`, nu)
+  ok(await alice('lire')); ok(await bob('prendre', '1')); ok(await alice('lire'))
+  const docs = readdirSync(join(m.coffre('alice'), 'documents')).filter((f) => f.startsWith('regles'))
+  assert.deepEqual(docs.map((f) => readFileSync(join(m.coffre('alice'), 'documents', f), 'utf8').trim()).sort(), ['Version de alice', 'Version de bob'])
+})
 test('le dossier d’une autre équipe reste inaccessible et equipe.json ne se modifie pas à la main', async () => {
   const m = monde(), alice = m.pc('alice')
   ok(await alice('creer', 'Solo', '', 'seul'))
