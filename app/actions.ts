@@ -125,3 +125,9 @@ export async function creerProjet(_: Retour, f: FormData): Promise<Retour> {
   if (r.erreur) return r
   redirect('/')
 }
+export async function rejoindre(_: Retour, f: FormData): Promise<Retour> {
+  const invitation = lireNumero(f.get('invitation')) ?? undefined
+  const r = await essayer(async () => projet.rejoindre(await moiSansProjet(), texte(f, 'depot', 200), invitation))
+  if (r.erreur) return r
+  redirect('/')
+}
