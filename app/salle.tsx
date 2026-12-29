@@ -70,3 +70,69 @@ function Question({ question, reponse, occupe, repondre }: {
 function Coche() {
   return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
 }
+
+function Proposition({ id, directives, personnes, accord, apres }: {
+  id: number; directives: Directive[]; personnes: Personne[]; accord?: Accord; apres: (erreur?: string) => Promise<void>
+}) {
+  const [gardees, setGardees] = useState(() => directives.map(() => true))
+  const [qui, setQui] = useState(() => directives.map((d) => d.responsable))
+  const [envoi, setEnvoi] = useState(false)
+  const groupe = useId()
+  const nombre = gardees.filter(Boolean).length
+  const remplacer = <T,>(l: T[], i: number, v: T) => l.map((x, k) => (k === i ? v : x))
+
+  async function accepter() {
+    setEnvoi(true)
+    const choix = directives.flatMap((_, i) => (gardees[i] ? [{ position: i + 1, responsable: qui[i] }] : []))
+    const r = await appeler('/api/accord', { proposition: id, choix })
+    await apres(r.erreur)
+    setEnvoi(false)
+  }
+
+  if (accord) return (
+    <ul className="carte envoyee">
+      {accord.taches.map((t) => <li key={t.numero}><Coche /><Link href={`/tache/${t.numero}`}>{t.titre}</Link><span>Créée</span></li>)}
+    </ul>
+  )
+  return (
+    <div className="carte proposition">
+      <ul>
+        {directives.map((d, i) => (
+          <li key={i} data-ecartee={!gardees[i]}>
+            <label className="garder">
+              <input type="checkbox" checked={gardees[i]} onChange={(e) => setGardees(remplacer(gardees, i, e.target.checked))} />
+              <span>{d.titre}</span>
+            </label>
+            <p>{d.resultat}</p>
+            <fieldset className="qui" disabled={!gardees[i]}>
+              <legend className="masque">Confier « {d.titre} » à</legend>
+              {personnes.map((p) => (
+                <label key={p.id}>
+                  <input type="radio" name={`${groupe}-${i}`} checked={qui[i] === p.login} onChange={() => setQui(remplacer(qui, i, p.login))} />
+                  <Photo id={p.id} taille={20} />{p.login}
+                </label>
+              ))}
+            </fieldset>
+            <details>
+              <summary>Détails</summary>
+              <dl>
+                <dt>Fichiers</dt><dd>{d.zone}</dd>
+                <dt>Vérification</dt><dd>{d.verification}</dd>
+                {d.consignes && <><dt>Consignes</dt><dd>{d.consignes}</dd></>}
+                {d.apresDirectives.length + d.apresTaches.length > 0 && (
+                  <><dt>À faire après</dt><dd>{[...d.apresDirectives.map((n) => directives[n - 1]?.titre), ...d.apresTaches.map((n) => `Tâche ${n}`)].join(', ')}</dd></>
+                )}
+              </dl>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <div className="pied">
+        <span>{nombre} sur {directives.length} {nombre > 1 ? 'retenues' : 'retenue'}</span>
+        <button className="bouton" disabled={envoi || nombre === 0} onClick={() => void accepter()}>
+          {envoi ? 'Création' : nombre > 1 ? `Créer les ${nombre} tâches` : 'Créer la tâche'}
+        </button>
+      </div>
+    </div>
+  )
+}
