@@ -29,6 +29,10 @@ export function versTaches(fiches: Fiche[], pulls: Pull[], repo: string | null, 
   })
 }
 
+/** Une question sans réponse, ou le travail de quelqu'un d'autre à relire. */
+export const attendUneDecision = (t: Tache, id: number, seul = false) =>
+  t.question || (t.etat === 'a-valider' && (seul || t.pull?.user.id !== id))
+
 export function lireNumero(v: unknown): number | null {
   return typeof v === 'string' && /^[1-9]\d{0,8}$/.test(v) ? Number(v) : null
 }
