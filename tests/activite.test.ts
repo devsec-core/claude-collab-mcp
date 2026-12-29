@@ -27,3 +27,10 @@ test('le lien exact corrige deux agents du même type lancés ensemble', () => {
     { evenement: 'lien', agent_cree: 'a', description: 'A' }, { evenement: 'lien', agent_cree: 'b', description: 'B' }])
   assert.deepEqual(s.agents.map((a) => [a.id, a.nom]), [['b', 'B'], ['a', 'A']])
 })
+test('un fichier hors du projet n’est jamais nommé', () => {
+  assert.equal(cheminDansProjet('C:\\p\\app\\page.tsx', 'c:\\p'), 'app/page.tsx')
+  assert.equal(cheminDansProjet('C:\\prive\\notes.txt', 'C:\\p'), '')
+  const s = jouer([{ evenement: 'outil', outil: 'Write', fichier: 'C:\\prive\\notes.txt', dossier: 'C:\\p' }])
+  assert.equal(s.fichiers.length, 0)
+  assert.doesNotMatch(JSON.stringify(s), /notes/)
+})
