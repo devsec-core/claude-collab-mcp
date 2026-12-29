@@ -11,6 +11,7 @@ export function proxy(req: NextRequest) {
   if (chemin === '/ferme' || chemin === '/ouvrir') return NextResponse.next()
   if (!cookieValide(req.cookies.get(COOKIE)?.value))
     return chemin.startsWith('/api/') ? NextResponse.json({ erreur: 'Accès refusé.' }, { status: 401 }) : NextResponse.redirect(`http://${hote}/ferme`)
+  if (req.method !== 'GET' && req.method !== 'HEAD' && !memeOrigine(req.headers.get('origin'), hote)) return new NextResponse(null, { status: 403 })
   return NextResponse.next()
 }
 export const config = { matcher: ['/((?!_next/static/).*)'] }
