@@ -27,3 +27,8 @@ Ajouter une étape dans `lib/guide.ts` avec une nouvelle version, et mettre la m
 - L'accès à un projet est l'accès à son dépôt GitHub privé.
 - Limite connue : les règles « dix personnes » et « un projet » sont vérifiées par le programme.
   Une personne qui modifie son programme peut les contourner, sans accéder aux autres projets.
+
+## Commandes
+
+`npm test`, `npm run types`, puis `npm run build` et `npm run paquet` pour préparer `site/`.
+Mise en ligne : déployer le dossier `site/`.
