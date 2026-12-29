@@ -60,3 +60,14 @@ export function journal(personnes: Personne[], suivis: Suivis) {
     de: noeudDe(p, f.de), vers: f.vers === null && f.genre === 'projet' ? 'projet' : noeudDe(p, f.vers),
   }))).sort((a, b) => b.t - a.t)
 }
+
+export type Geste = 'ecrire' | 'lire' | 'chercher' | 'web' | 'lancer' | 'confier' | 'attendre'
+/** Le geste montré dans l'usine, d'après la dernière action signalée. */
+export function gesteDe(action: string): Geste {
+  if (/^(Démarre|Travail|En pause|A terminé|Aucune)/.test(action)) return 'attendre'
+  if (/^(Modifie|Écrit|Crée|Précise|Pose)/.test(action)) return 'ecrire'
+  if (/^Lit /.test(action)) return 'lire'
+  if (action === 'Cherche sur le web') return 'web'
+  if (/^Cherche/.test(action)) return 'chercher'
+  return /^(Confie|Prend)/.test(action) ? 'confier' : 'lancer'
+}
