@@ -11,3 +11,6 @@ const egal = (a: string, b: string) => {
 }
 export const cookieValide = (v: string | undefined) => !!v && egal(v, valeurCookie())
 export const cleValide = (entete: string | null) => !!entete?.startsWith('Bearer ') && egal(entete.slice(7), lireReglages().cle)
+
+/** Prouve aux petits programmes de l'ordinateur qu'ils parlent au vrai site, avant qu'ils n'envoient la clé. */
+export const preuve = (defi: string) => createHmac('sha256', lireReglages().cle).update(`defi:${defi}`).digest('base64url')
