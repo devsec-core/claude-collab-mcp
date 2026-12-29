@@ -52,3 +52,4 @@ async function envoyer(moi: Personne) {
   } catch { m.derniere = Date.now() + 30_000 } // réseau coupé : le prochain événement renverra tout
   m.derniere = Math.max(m.derniere, Date.now())
 }
+export const oublierSuivi = () => { clearTimeout(g.__suivi?.minuterie); g.__suivi = undefined }
