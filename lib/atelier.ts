@@ -10,15 +10,19 @@ export type Place = { c: number; r: number }
 type Case = { ou: 'entree' | 'gauche' | 'haut' | 'droite' | 'allee' | 'sortie'; x: number; y: number }
 type But = 'parent' | 'place' | 'porte'
 export type Ouvrier = Lieu & {
+  /** Le plus petit numéro libre de l'atelier : il décide de son apparence. */
+  numero: number
   id: string; nom: string; detail: string; parent: string; place: Place | null
   etat: 'dehors' | 'assis' | 'marche'; sort: boolean; charge: boolean; buts: But[]
   de: Case | null; vers: Case | 'siege' | null; part: Lieu; fait: number; pause: number
   angle: number; pas: number; visible: number
 }
 
-export const POSTE = 144, RANG = 140, MARGE = 60
-const COULOIR = 30, HAUT = 132, PREMIER = 205, ALLEE = 70, SEUIL = 46
-const VITESSE = 3.4, PAUSE = 24
+export const POSTE = 144, RANG = 172, MARGE = 60
+const COULOIR = 30, HAUT = 150, PREMIER = 202, ALLEE = 118, SEUIL = 46
+/** À droite de l'établi, le passage qui mène à la chaise, derrière. */
+const PASSAGE = 58, VIRAGE = 26
+const VITESSE = 2.6, PAUSE = 24
 /** Bien moins que le plus petit tour du circuit (26 cases) : la file ne peut pas se bloquer. */
 export const MARCHEURS = 10
 /** Au-delà, les suivants apparaissent à leur place : la vue ne doit pas retarder sur le travail. */
@@ -26,18 +30,22 @@ const FILE = 12
 
 export const largeurPour = (colonnes: number) => MARGE * 2 + colonnes * POSTE
 export const hauteurPour = (rangees: number) => PREMIER + ALLEE + SEUIL + (rangees - 1) * RANG
+/** La chaise, contre le bord arrière de l'établi. */
 export const siege = (p: Place): Lieu => ({ x: MARGE + (p.c + 0.5) * POSTE, y: PREMIER + p.r * RANG })
 export const allee = (r: number) => PREMIER + ALLEE + r * RANG
-export const CHEF: Lieu = { x: MARGE + POSTE / 2, y: 40 }
+export const CHEF: Lieu = { x: MARGE + POSTE / 2, y: 60 }
 export const CIRCUIT = { gauche: COULOIR, haut: HAUT }
 
 const cle = (c: Case) => `${c.ou}:${c.x}:${c.y}`
 const comptoir: Case = { ou: 'haut', x: 2, y: 0 }
-const devant = (p: Place): Case => ({ ou: 'allee', x: p.c * 3 + 2, y: (p.r + 1) * 3 })
+const devant = (p: Place): Case => ({ ou: 'allee', x: p.c * 3 + 3, y: (p.r + 1) * 3 })
 const memes = (a: Case, b: Case) => cle(a) === cle(b)
 
 export class Atelier {
   readonly gens = new Map<string, Ouvrier>()
+  /** L'ordre du Claude dans le projet : il donne sa couleur à toute l'équipe. */
+  readonly rang: number
+  constructor(rang = 0) { this.rang = rang }
   colonnes = 0
   rangees = 0
   /** Les murs, qui glissent jusqu'au plan. */
@@ -60,8 +68,11 @@ export class Atelier {
   accueillir(id: string, infos: { nom: string; detail: string; parent: string }, direct: boolean) {
     const place = this.placeLibre()
     direct ||= [...this.gens.values()].filter((o) => o.etat === 'dehors').length >= FILE
+    const pris = new Set([...this.gens.values()].map((o) => o.numero))
+    let numero = 0
+    while (pris.has(numero)) numero++
     this.gens.set(id, {
-      id, ...infos, place, etat: direct ? 'assis' : 'dehors', sort: false, charge: false, buts: direct ? [] : ['parent', 'place'],
+      id, numero, ...infos, place, etat: direct ? 'assis' : 'dehors', sort: false, charge: false, buts: direct ? [] : ['parent', 'place'],
       de: null, vers: null, part: siege(place), fait: 0, pause: 0, angle: 0, pas: 0, visible: 0, ...siege(place),
     })
   }
@@ -92,6 +103,13 @@ export class Atelier {
     const x = c.ou === 'gauche' || c.ou === 'entree' ? COULOIR : c.ou === 'droite' || c.ou === 'sortie' ? this.l - COULOIR : MARGE + (c.x - 0.5) * (POSTE / 3)
     if (c.ou === 'entree' || c.ou === 'sortie') return { x, y: this.h - 4 }
     return { x, y: c.y <= 3 ? HAUT + (allee(0) - HAUT) * c.y / 3 : allee(0) + RANG * (c.y - 3) / 3 }
+  }
+  /** En ligne droite dans les allées, en contournant l'établi pour s'asseoir ou se lever. */
+  private trajet(o: Ouvrier): Lieu[] {
+    const but = o.vers === 'siege' ? siege(o.place!) : this.lieu(o.vers!)
+    if (o.vers !== 'siege' && o.de) return [o.part, but]
+    const s = siege(o.place!), coins = [{ x: s.x + PASSAGE, y: allee(o.place!.r) - VIRAGE }, { x: s.x + PASSAGE, y: s.y }]
+    return [o.part, ...(o.vers === 'siege' ? coins : coins.reverse()), but]
   }
   private cible(o: Ouvrier): Case {
     const parent = this.gens.get(o.parent)
@@ -144,10 +162,11 @@ export class Atelier {
       }
       if (o.etat === 'assis') {
         const adieu = o.sort && !o.buts.length
-        o.visible += ((adieu ? 0 : 1) - o.visible) * 0.12
+        const attend = !!o.place && !this.bati(o.place) // son établi attend encore les murs
+        o.visible = attend ? 0 : o.visible + ((adieu ? 0 : 1) - o.visible) * 0.12
         if (adieu && o.visible < 0.03) { this.gens.delete(o.id); continue }
         if (!o.buts.length) { tourner(o, 0); continue }
-        if (marcheurs < MARCHEURS && partir(o, devant(o.place!))) { marcheurs++; o.etat = 'marche'; o.de = null }
+        if (!attend && marcheurs < MARCHEURS && partir(o, devant(o.place!))) { marcheurs++; o.etat = 'marche'; o.de = null }
         continue
       }
       const dehors = o.de?.ou === 'sortie' && !o.vers
@@ -159,9 +178,12 @@ export class Atelier {
         continue
       }
       if (o.vers) {
-        const but = o.vers === 'siege' ? siege(o.place!) : this.lieu(o.vers), dx = but.x - o.part.x, dy = but.y - o.part.y
-        o.fait = Math.min(1, o.fait + VITESSE / Math.max(1, Math.hypot(dx, dy)))
-        o.x = o.part.x + dx * o.fait; o.y = o.part.y + dy * o.fait; o.pas += VITESSE
+        const t = this.trajet(o), l = t.slice(1).map((p, i) => Math.hypot(p.x - t[i].x, p.y - t[i].y)), long = l.reduce((s, x) => s + x, 0)
+        o.fait = Math.min(1, o.fait + VITESSE / Math.max(1, long)); o.pas += VITESSE
+        let i = 0, reste = o.fait * long
+        while (i < l.length - 1 && reste > l[i]) reste -= l[i++]
+        const dx = t[i + 1].x - t[i].x, dy = t[i + 1].y - t[i].y, v = l[i] ? Math.min(1, reste / l[i]) : 1
+        o.x = t[i].x + dx * v; o.y = t[i].y + dy * v
         tourner(o, Math.atan2(dx, -dy))
         if (o.fait < 1) continue
         if (o.vers === 'siege') { Object.assign(o, { etat: 'assis', de: null, vers: null, charge: false }); o.buts.shift(); continue }

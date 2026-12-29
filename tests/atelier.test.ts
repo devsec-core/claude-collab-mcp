@@ -20,7 +20,7 @@ function verifier(a: Atelier) {
   for (const o of vus) if (o.etat === 'marche') for (let c = 0; c < a.colonnes; c++) for (let r = 0; r < a.rangees; r++) {
     if (!a.bati({ c, r })) continue
     const s = siege({ c, r })
-    assert.ok(Math.abs(o.x - s.x) > 42 || o.y < s.y - 47 || o.y > s.y - 13, `${o.id} traverse un établi`)
+    assert.ok(Math.abs(o.x - s.x) > 50 || o.y < s.y + 1 || o.y > s.y + 34, `${o.id} traverse un établi`)
   }
   assert.ok(vus.filter((o) => o.etat === 'marche').length <= MARCHEURS)
 }

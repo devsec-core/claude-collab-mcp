@@ -1,11 +1,13 @@
 import { Atelier, CHEF, CIRCUIT, POSTE, allee, hauteurPour, largeurPour, siege, type Lieu, type Ouvrier, type Place } from '../lib/atelier.ts'
 import { detailDe, gesteDe, nomDe, type Geste, type Lien, type Noeud } from '../lib/graphe.ts'
 import { dire, direActivite, tr } from '../lib/langue.ts'
+import { modele, modeleChef } from '../lib/personnages.ts'
 import type { Etat } from '../lib/taches.ts'
+import { Personnage, type Vue } from './personnage.ts'
 import { Scene, type Bornes } from './scene.ts'
 
 /**
- * Le même travail vu comme une usine, du dessus. Un atelier par personne, un ouvrier par agent
+ * Le même travail vu comme une usine. Un atelier par personne, un ouvrier par agent
  * réellement lancé, un colis par tâche. Personne ne bouge sans qu'un Claude l'ait signalé.
  */
 /** `x` et `y` : le chemin qu'il lui reste à glisser jusqu'à sa case. */
@@ -15,6 +17,7 @@ const ECART = 20, COLONNES = 3, LIGNE = 168, CASE = 46, TITRE = 40, ENTETE = 40
 const zones: [Etat, string][] = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['a-valider', 'À valider'], ['termine', 'Terminées']]
 
 export class Usine extends Scene {
+  private readonly gens = new Personnage(this.c, this.k)
   private chefs: Noeud[] = []
   private projet: Noeud | null = null
   private ateliers = new Map<number, Atelier>()
@@ -23,6 +26,9 @@ export class Usine extends Scene {
   private neuves = new Map<string, number>()
   private colis: { de: string; vers: string; debut: number }[] = []
   private cibles: (Lieu & { id: string; nom: string; r: number; ici?: boolean })[] = []
+  private vignettes = new WeakMap<Ouvrier, { toile: HTMLCanvasElement; cle: string }>()
+  private foule = false
+  private tours = 0
   private pret = false
   private empile = false
   private ligne = 1
@@ -36,7 +42,12 @@ export class Usine extends Scene {
     this.projet = noeuds.find((n) => n.genre === 'projet') ?? null
     const parIci = new Map(noeuds.map((n) => [n.id, n])), direct = !this.pret || !this.anime
     for (const id of this.ateliers.keys()) if (!this.chefs.some((n) => n.personne === id)) this.ateliers.delete(id)
-    for (const n of this.chefs) if (!this.ateliers.has(n.personne!)) this.ateliers.set(n.personne!, new Atelier())
+    for (const n of this.chefs) if (!this.ateliers.has(n.personne!)) {
+      const pris = new Set([...this.ateliers.values()].map((a) => a.rang))
+      let rang = 0
+      while (pris.has(rang)) rang++
+      this.ateliers.set(n.personne!, new Atelier(rang))
+    }
 
     this.feuilles.clear()
     for (const l of liens) if (l.genre === 'modifie') this.feuilles.set(l.a, [...(this.feuilles.get(l.a) ?? []), parIci.get(l.b)!].slice(-4))
@@ -169,6 +180,8 @@ export class Usine extends Scene {
     if (!this.pret) return
     const { c, k } = this
     this.cibles = []
+    this.tours++
+    this.foule = this.liste().reduce((s, a) => s + a.gens.size, 0) > 60
     this.titre()
     for (const n of this.chefs) this.atelier(n, t)
     this.production(t)
@@ -193,9 +206,11 @@ export class Usine extends Scene {
     this.cadre(0, 0, a.l, a.h, 18, n.actif ? k.champ : k.cote, k.trait, 1.5)
     this.allees(a, n.actif)
     const gens = [...a.gens.values()], prises = new Map(gens.flatMap((o) => (o.place ? [[`${o.place.c}:${o.place.r}`, o] as const] : [])))
-    for (let r = 0; r < a.rangees; r++) for (let i = 0; i < a.colonnes; i++) if (a.bati({ c: i, r })) this.poste({ c: i, r }, prises.get(`${i}:${r}`), t)
     this.chef(n, a, t)
-    for (const o of gens.sort((x, y) => x.y - y.y)) if (o.etat !== 'dehors') this.ouvrier(o, t)
+    // Du fond vers l'avant : ceux de devant cachent ceux de derrière.
+    const plans: [number, () => void][] = gens.filter((o) => o.etat === 'marche').map((o) => [o.y - 0.5, () => this.marcheur(o, a.rang, t)])
+    for (let r = 0; r < a.rangees; r++) for (let i = 0; i < a.colonnes; i++) if (a.bati({ c: i, r })) plans.push([siege({ c: i, r }).y, () => this.poste({ c: i, r }, prises.get(`${i}:${r}`), a.rang, t)])
+    for (const [, dessin] of plans.sort((x, y) => x[0] - y[0])) dessin()
     c.restore()
     for (const q of this.cibles) if (q.ici) { q.x += s.x; q.y += s.y; q.ici = false }
   }
@@ -213,35 +228,56 @@ export class Usine extends Scene {
     }
     c.restore()
   }
-  private poste(p: Place, o: Ouvrier | undefined, t: number) {
-    const { x, y } = siege(p), la = o?.etat === 'assis', { c } = this
-    c.globalAlpha = o ? 1 : 0.55
-    this.table(x, y - 30, 88, 34)
+  private readonly petit = (x: number, y: number) => this.gens.caisse(x, y, 13)
+  private poste(p: Place, o: Ouvrier | undefined, rang: number, t: number) {
+    const { x, y } = siege(p), assis = o?.etat === 'assis', { c } = this, geste = assis && !o.buts.length ? gesteDe(o.detail) : 'attendre'
+    c.save(); c.translate(x, y)
+    if (!assis || o.visible < 0.98) { c.globalAlpha = o ? 1 : 0.55; this.gens.assis(null, geste, 0, false, this.petit) }
+    if (assis) {
+      const dessiner = () => this.gens.assis(modele(rang, o.numero), geste, t / 1000, true, this.petit)
+      c.globalAlpha = o.visible
+      if (this.foule) this.vignette(o, `${rang}:${o.numero}:${geste}`, dessiner); else dessiner()
+    }
+    c.restore()
     c.globalAlpha = 1
-    if (!o || !la) return
+    if (!assis) return
+    this.viser(o.id, o.nom, x, y - 14, 20)
+    this.papiers(o.id, x + 34, y + 11)
     c.globalAlpha = o.visible
-    if (!o.buts.length) this.materiel(gesteDe(o.detail), x - 12, y - 30, t, true)
-    this.papiers(o.id, x + 32, y - 30)
-    c.globalAlpha = o.visible
-    this.etiquette(o.nom, direActivite(o.detail), x, y + 25, POSTE - 10)
+    this.etiquette(o.nom, direActivite(o.detail), x, y + 43, POSTE - 10)
     c.globalAlpha = 1
+  }
+  /** Quand ils sont nombreux, chacun est redessiné une image sur quatre et recopié le reste du temps. */
+  private vignette(o: Ouvrier, cle: string, dessiner: () => void) {
+    const { c } = this, m = c.getTransform(), z = m.a, l = Math.ceil(96 * z), h = Math.ceil(84 * z)
+    let v = this.vignettes.get(o)
+    if (!v) { v = { toile: document.createElement('canvas'), cle: '' }; this.vignettes.set(o, v) }
+    const k = `${cle}:${l}:${h}:${this.k.champ}`
+    if (v.cle !== k || (this.tours + o.numero) % 4 === 0) {
+      if (v.toile.width !== l || v.toile.height !== h) { v.toile.width = l; v.toile.height = h }
+      const x = v.toile.getContext('2d')!
+      x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, l, h); x.setTransform(z, 0, 0, z, 48 * z, 50 * z)
+      this.gens.sur(x, dessiner)
+      v.cle = k
+    }
+    c.drawImage(v.toile, -48, -50, l / z, h / z)
   }
   private chef(n: Noeud, a: Atelier, t: number) {
     const { c, k } = this, { x, y } = CHEF, geste: Geste = n.actif ? gesteDe(n.detail) : 'attendre'
-    this.table(x, y + 40, 128, 34)
-    this.materiel(geste, x - 14, y + 40, t, n.actif)
-    this.papiers(n.id, x + 46, y + 40)
     c.globalAlpha = n.actif ? 1 : 0.6
-    this.bras(x, y, Math.PI, geste, t, 1.15)
-    c.beginPath(); c.ellipse(x, y - 2, 24, 12, 0, 0, 7); c.fillStyle = k.encre; c.fill()
-    this.rond(x, y, 18, k.champ, n.actif ? k.encre : k.bord, 1.5)
-    this.portrait(n.personne!, x, y, 16)
+    c.save(); c.translate(x, y); c.scale(1.2, 1.2)
+    this.gens.assis(modeleChef(a.rang), geste, n.actif ? t / 1000 : 0.5, n.actif, this.petit)
+    c.restore()
     c.globalAlpha = 1
-    if (n.actif) this.rond(x + 14, y - 12, 5, k.vert, k.champ, 2)
-    this.viser(n.id, detailDe(n), x, y, 22)
-    const px = 14 / Math.min(1, Math.max(this.vue.z, 0.62)), gx = x + 80, max = a.l - gx - 24
-    this.ecrire(nomDe(n), gx, 38, px, 650, n.actif ? k.encre : k.doux, max, 'left')
-    this.ecrire(detailDe(n), gx, 38 + px * 1.4, px * 0.93, 450, k.doux, max, 'left')
+    this.viser(n.id, detailDe(n), x, y - 16, 24)
+    this.papiers(n.id, x + 41, y + 13)
+    const px = 14 / Math.min(1, Math.max(this.vue.z, 0.62)), gx = x + 74, r = px * 1.05, max = a.l - gx - 2 * r - 34, ty = 46
+    c.globalAlpha = n.actif ? 1 : 0.6
+    this.portrait(n.personne!, gx + r, ty + px * 0.7, r)
+    c.globalAlpha = 1
+    if (n.actif) this.rond(gx + r * 1.75, ty + px * 1.45, r * 0.3, k.vert, k.champ, 2)
+    this.ecrire(nomDe(n), gx + 2 * r + 9, ty, px, 650, n.actif ? k.encre : k.doux, max, 'left')
+    this.ecrire(detailDe(n), gx + 2 * r + 9, ty + px * 1.4, px * 0.93, 450, k.doux, max, 'left')
   }
   /** De près, le nom et l'action ; de loin, le nom entier sur deux lignes. */
   private etiquette(nom: string, detail: string, x: number, y: number, max: number) {
@@ -256,53 +292,6 @@ export class Usine extends Scene {
     this.ecrire(un, x, y, px, 600, k.encre, max)
     if (mots.length) this.ecrire(mots.join(' '), x, y + px * 1.15, px, 600, k.encre, max)
   }
-  private table(x: number, y: number, l: number, h: number) {
-    this.cadre(x - l / 2, y - h / 2 + 2, l, h, 9, this.k.trait)
-    this.cadre(x - l / 2, y - h / 2, l, h, 9, this.k.champ, this.k.trait, 1.5)
-  }
-
-  /** L'outil posé sur l'établi dépend de ce que Claude Code vient réellement d'utiliser. */
-  private materiel(g: Geste, x: number, y: number, t: number, vif: boolean) {
-    const { c, k } = this, s = vif ? t / 1000 : 0
-    c.lineCap = 'round'
-    if (g === 'ecrire') {
-      this.cadre(x - 13, y - 13, 26, 26, 3, k.fond, k.bord)
-      const n = (s * 0.9) % 4
-      c.strokeStyle = k.encre; c.lineWidth = 2
-      for (let i = 0; i < 4; i++) { const v = Math.min(1, Math.max(0, n - i)); if (v > 0) { c.beginPath(); c.moveTo(x - 8, y - 7 + i * 5); c.lineTo(x - 8 + 16 * v * (i === 3 ? 0.6 : 1), y - 7 + i * 5); c.stroke() } }
-    } else if (g === 'lire') {
-      this.cadre(x - 19, y - 12, 38, 24, 3, k.fond, k.bord)
-      c.strokeStyle = k.bord; c.lineWidth = 1.5
-      for (const d of [-15, 4]) for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x + d, y - 6 + i * 6); c.lineTo(x + d + 11, y - 6 + i * 6); c.stroke() }
-      const f = Math.cos(((s * 0.5) % 1) * Math.PI) // la page qui tourne
-      c.beginPath(); c.moveTo(x, y - 12); c.lineTo(x + 18 * f, y - 10); c.lineTo(x + 18 * f, y + 10); c.lineTo(x, y + 12); c.closePath(); c.fillStyle = k.gris; c.fill(); c.stroke()
-    } else if (g === 'chercher') {
-      for (let i = 0; i < 4; i++) this.cadre(x - 25 + i * 13, y - 11, 11, 22, 2, k.gris, k.bord)
-      const lx = x - 1 + Math.sin(s * 1.6) * 18
-      c.strokeStyle = k.encre; c.lineWidth = 3
-      c.beginPath(); c.moveTo(lx + 5, y + 5); c.lineTo(lx + 11, y + 11); c.stroke()
-      this.rond(lx, y, 7, undefined, k.encre, 2.5)
-    } else if (g === 'web') {
-      this.rond(x, y, 12, k.fond, k.encre, 2)
-      for (let i = 0; i < 3; i++) { const r = Math.abs(Math.cos(s * 0.9 + i * Math.PI / 3)) * 12; c.beginPath(); c.ellipse(x, y, r, 12, 0, 0, 7); c.strokeStyle = k.bord; c.lineWidth = 1.25; c.stroke() }
-      c.beginPath(); c.moveTo(x - 12, y); c.lineTo(x + 12, y); c.stroke()
-    } else if (g === 'lancer') {
-      this.cadre(x - 26, y - 13, 52, 26, 5, k.gris, k.bord)
-      this.roue(x - 11, y, 9, s * 1.8); this.roue(x + 8, y, 7, -s * 2.3 + 0.3)
-      this.rond(x + 21, y - 7, 2.5, vif && Math.sin(s * 6) > 0 ? k.accent : k.bord)
-    } else if (g === 'confier') this.caisse(x, y, 20)
-  }
-  private roue(x: number, y: number, r: number, a: number) {
-    const { c, k } = this
-    c.strokeStyle = k.encre; c.lineWidth = 3
-    for (let i = 0; i < 4; i++) { const b = a + i * Math.PI / 4; c.beginPath(); c.moveTo(x - Math.cos(b) * r, y - Math.sin(b) * r); c.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); c.stroke() }
-    this.rond(x, y, r * 0.68, k.encre); this.rond(x, y, r * 0.26, k.gris)
-  }
-  /** Un colis : une petite carte, comme les tâches du site. */
-  private caisse(x: number, y: number, l: number) {
-    this.cadre(x - l / 2, y - l / 2 + 1.5, l, l, l * 0.24, this.k.trait)
-    this.cadre(x - l / 2, y - l / 2, l, l, l * 0.24, this.k.champ, this.k.encre, 1.5)
-  }
   private papiers(auteur: string, x: number, y: number) {
     const { c, k } = this, ici = performance.now();
     (this.feuilles.get(auteur) ?? []).forEach((n, i) => {
@@ -316,37 +305,14 @@ export class Usine extends Scene {
     })
   }
 
-  private bras(x: number, y: number, angle: number, g: Geste, t: number, taille = 1) {
-    const { c, k } = this, s = t / 1000
-    const [gx, gy, dx, dy] = g === 'ecrire' ? [-6, -21, 5 + Math.sin(s * 9) * 5, -21] : g === 'chercher' ? [-9, -18, Math.sin(s * 1.6) * 14 + 4, -20]
-      : g === 'lancer' ? [-10, -19 - Math.max(0, Math.sin(s * 5)) * 4, 10, -19 - Math.max(0, -Math.sin(s * 5)) * 4]
-      : g === 'attendre' ? [-9, -9, 9, -9] : [-11, -20 + Math.sin(s * 2) * 1.5, 11, -20 - Math.sin(s * 2) * 1.5]
-    c.save(); c.translate(x, y); c.rotate(angle); c.scale(taille, taille)
-    c.strokeStyle = k.encre; c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round'
-    c.beginPath(); c.moveTo(-12, 0); c.lineTo(-14, -8); c.lineTo(gx, gy); c.moveTo(12, 0); c.lineTo(14, -8); c.lineTo(dx, dy); c.stroke()
-    this.rond(gx, gy, 3, k.champ, k.encre, 1.5); this.rond(dx, dy, 3, k.champ, k.encre, 1.5)
-    c.restore()
-  }
-  private ouvrier(o: Ouvrier, t: number) {
-    const { c, k } = this, marche = o.etat === 'marche', geste: Geste = marche || o.buts.length ? 'attendre' : gesteDe(o.detail)
+  private marcheur(o: Ouvrier, rang: number, t: number) {
+    const { c } = this, droite = Math.sin(o.angle), vue: Vue = Math.abs(droite) > 0.7 ? 'cote' : Math.cos(o.angle) > 0 ? 'dos' : 'face'
     c.globalAlpha = o.visible
-    c.save(); c.translate(o.x, o.y); c.rotate(o.angle)
-    if (marche) {
-      const e = o.pause ? 0 : Math.sin(o.pas / 8) * 6
-      for (const [x, y] of [[-5, e], [5, -e]]) { c.beginPath(); c.ellipse(x, y, 3.5, 6, 0, 0, 7); c.fillStyle = k.bord; c.fill() }
-      if (o.charge) this.caisse(0, -17, 15)
-    }
-    c.restore()
-    this.bras(o.x, o.y, o.angle, geste, t)
-    c.save(); c.translate(o.x, o.y); c.rotate(o.angle)
-    c.beginPath(); c.ellipse(0, 1, 15, 8, 0, 0, 7); c.fillStyle = k.encre; c.fill()
-    // Casque clair, visière devant
-    c.beginPath(); c.ellipse(0, -5, 6.5, 5.5, 0, 0, 7); c.fillStyle = k.encre; c.fill()
-    this.rond(0, 0, 8.5, k.champ, k.encre, 1.75)
-    c.beginPath(); c.moveTo(0, -4.5); c.lineTo(0, 4.5); c.strokeStyle = k.encre; c.lineWidth = 1.75; c.lineCap = 'round'; c.stroke()
+    c.save(); c.translate(o.x, o.y)
+    this.gens.debout(modele(rang, o.numero), vue, droite < 0 ? -1 : 1, o.pas / 9, !o.pause && !!o.vers, t / 1000, o.charge ? this.petit : undefined)
     c.restore()
     c.globalAlpha = 1
-    this.viser(o.id, o.nom, o.x, o.y, 18)
+    this.viser(o.id, o.nom, o.x, o.y - 22, 20)
   }
 
   private production(t: number) {
@@ -389,7 +355,7 @@ export class Usine extends Scene {
       const a = ou(q.de), b = ou(q.vers), v = (t - q.debut) / 1500
       if (!a || !b || v < 0) continue
       const e = v < 0.5 ? 2 * v * v : 1 - (2 - 2 * v) ** 2 / 2, haut = Math.sin(e * Math.PI)
-      this.caisse(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e - haut * 26, 18 + haut * 8)
+      this.gens.caisse(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e - haut * 26, 18 + haut * 8)
     }
   }
 }

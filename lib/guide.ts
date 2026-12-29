@@ -52,6 +52,9 @@ export const guide: Etape[] = [
     lien: { nom: 'Ouvrir le graphique', adresse: '/?vue=graphe' } },
   { id: 'langue', page: 'discussion', version: '1.5.0', titre: 'Choisissez votre langue', vues: [], outils: [],
     texte: ['Le site et votre Claude peuvent parler français ou anglais. Le choix est dans le menu de votre photo.', 'Il vaut pour cet ordinateur seulement. Votre équipe garde la sienne, et vos textes ne sont pas traduits.'] },
+  { id: 'personnages', page: 'graphe', version: '1.6.0', titre: 'Reconnaissez chaque agent', vues: [], outils: [],
+    texte: ['Dans l’usine, chaque Claude a sa couleur et chaque agent son visage : coiffure, tenue et accessoires ne se répètent pas.', 'Leurs gestes suivent leur travail réel : un livre pour lire, une loupe pour chercher, une machine pour lancer une commande.'],
+    lien: { nom: 'Ouvrir le graphique', adresse: '/?vue=graphe' } },
 ]
 
 const nombre = (v: string) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0)

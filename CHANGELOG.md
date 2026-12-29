@@ -3,6 +3,13 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.6.0
+
+- New people in the factory, with a face, hair, clothes and real gestures. Ten Claudes with 24 agents
+  each make 240 different characters, and each Claude has its own color.
+- They walk around the desks instead of through them, and sit down behind them.
+- The factory stays smooth with hundreds of agents.
+
 ## 1.5.0
 
 - The app, the guide, the installer and what Claude reads are available in English and French. Choose
