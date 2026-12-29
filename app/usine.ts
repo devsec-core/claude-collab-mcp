@@ -169,6 +169,7 @@ export class Usine extends Scene {
     this.titre()
     for (const n of this.chefs) this.atelier(n, t)
     this.production(t)
+    this.transports()
     c.globalAlpha = 1
     const s = this.cibles.find((x) => x.id === this.choisi)
     if (s) this.rond(s.x, s.y, s.r + 5, undefined, k.accent, 2)
@@ -375,6 +376,17 @@ export class Usine extends Scene {
       this.ecrire(b.id.split(':')[1], x, y + 0.5, 13, 600, k.encre)
       if (b.personne) { this.rond(x + 14, y + 13, 9, k.champ); this.portrait(b.personne, x + 14, y + 13, 7.5) }
       this.cibles.push({ id: b.id, nom: b.nom, x, y, r: 21 })
+    }
+  }
+  private transports() {
+    const t = performance.now()
+    this.colis = this.colis.filter((q) => t - q.debut < 1500)
+    for (const q of this.colis) {
+      const ou = (id: string): Lieu | undefined => id.startsWith('claude:') ? this.ici(Number(id.split(':')[1]), CHEF) : this.cibles.find((x) => x.id === id)
+      const a = ou(q.de), b = ou(q.vers), v = (t - q.debut) / 1500
+      if (!a || !b || v < 0) continue
+      const e = v < 0.5 ? 2 * v * v : 1 - (2 - 2 * v) ** 2 / 2, haut = Math.sin(e * Math.PI)
+      this.caisse(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e - haut * 26, 18 + haut * 8)
     }
   }
 }
