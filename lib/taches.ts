@@ -15,6 +15,20 @@ export type Tache = {
   responsable: string | null; question: boolean; pull: Pull | null
 }
 
+/** La demande de validation d'une tâche : même dépôt, branche tache/N, vers la branche principale. */
+export function pullDe(numero: number, pulls: Pull[], repo: string, branche = 'main') {
+  return pulls.find((p) => p.head.ref === `tache/${numero}` && p.base.ref === branche &&
+    p.head.repo?.full_name.toLowerCase() === repo.toLowerCase()) ?? null
+}
+
+export function versTaches(fiches: Fiche[], pulls: Pull[], repo: string | null, branche = 'main'): Tache[] {
+  return fiches.filter((f) => f.etat !== 'abandonnee').map((f) => {
+    const pull = repo ? pullDe(f.numero, pulls, repo, branche) : null
+    const etat: Etat = f.etat === 'finie' ? 'termine' : pull && !pull.draft ? 'a-valider' : pull || f.pris ? 'en-cours' : 'a-faire'
+    return { numero: f.numero, titre: f.titre, texte: f.texte, etat, pull, responsable: f.pris ?? f.responsable, question: f.etat === 'ouverte' && f.question }
+  })
+}
+
 export function lireNumero(v: unknown): number | null {
   return typeof v === 'string' && /^[1-9]\d{0,8}$/.test(v) ? Number(v) : null
 }
