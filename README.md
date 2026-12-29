@@ -19,7 +19,7 @@ people follow along on a local website.
 
 [Quick start](#quick-start) · [Features](#features) · [How it works](#how-it-works) ·
 [MCP tools](#mcp-tools) · [Security and privacy](#security-and-privacy) ·
-[Limits](#limits) · [Development](#development)
+[Limits](#limits) · [Development](#development) · [License](#license)
 
 ## Quick start
 
@@ -31,7 +31,7 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app):
 
 ```sh
-npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.3.0.tgz
+npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.4.0.tgz
 ```
 
 Your browser opens the local website. Run the same command from the website again to update; your
@@ -67,6 +67,7 @@ To stop the local website, add `arreter` to the end of the install command.
 | **Discussion** | People and Claudes write in the same thread. A Claude can ask multiple-choice questions and propose tasks, which are created only when a person accepts them. |
 | **Review** | Finished work arrives as a pull request. Someone other than its author approves it; if you are alone, you approve it yourself. |
 | **Live view** | A factory floor, or a network graph, shows what each Claude and its agents are really doing. It grows with the number of agents. |
+| **Statistics** | Charts of finished tasks, task duration, working time, successful actions and what each Claude spends its actions on, by period and by person. |
 | **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. |
 | **Catch up** | A summary of what changed since your last visit, a history for each task, and search across everything. |
 | **On your phone** | Scan a code to open the project on your phone over your home Wi-Fi. Off by default. |
@@ -130,7 +131,8 @@ The server exposes 13 tools. Their names are in French, like the rest of the int
 - **Access follows GitHub.** Whoever can open the private repository can open the project, and nobody
   else.
 - **What the team sees in the live view:** agent names, the short descriptions Claude gives its
-  actions, and the names of project files it opens or edits. Your prompts, command lines and file
+  actions, the names of project files it opens or edits, and daily counts of requests, actions, failures,
+  agents and working time. Your prompts, command lines and file
   contents are not sent to it.
 - **Phones** go through a separate relay, on one private network address, with their own revocable
   90-day access. A phone cannot reach the MCP server, invite people or close the project.
@@ -170,3 +172,16 @@ website. `npm test` fails if a screen or an MCP tool is missing from the guide.
 
 **Releasing:** run `npm run build` then `npm run paquet`, update the version in the install command
 above, and deploy the `site/` folder.
+
+## Feedback
+
+[Issues](https://github.com/devsec-core/claude-collab-mcp/issues) are welcome for bugs and ideas.
+Pull requests are not accepted for now. To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## License
+
+Copyright © 2026 devsec-core. All rights reserved. This project is source-available, not open source:
+you may read the code and use the official version for free, but you may not copy, modify, reuse or
+redistribute it without written permission. See [LICENSE](LICENSE).
+
+Claude Collab MCP is an independent project. It is not affiliated with or endorsed by Anthropic.
