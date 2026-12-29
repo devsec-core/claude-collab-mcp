@@ -18,6 +18,10 @@ export async function lireSalon() {
   const c = await lire()
   return lireMessages(c.discussion, c.equipe.membres)
 }
+export async function lireTableau(neuf = false) {
+  const { equipe, taches } = await lire()
+  return versTaches(taches, await lirePulls(equipe.code, neuf), equipe.code, equipe.branche)
+}
 export function publier(moi: Personne, body: string) {
   return ecrire('Écrit dans la discussion', (c) => {
     const m = commentaire(c.discussion, moi, body)
