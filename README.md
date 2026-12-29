@@ -11,3 +11,9 @@ API payante, aucun serveur : le programme tourne sur chaque ordinateur.
 - `lib/guide.ts` : le guide de première ouverture.
 - `programme/` : installation, liaison avec Claude Code, préparation du paquet.
 - `site/` : le site public. Des fichiers fixes, sans calcul ni donnée.
+
+## Ajouter une fonctionnalité
+
+Ajouter une étape dans `lib/guide.ts` avec une nouvelle version, et mettre la même dans
+`VERSION` de `lib/config.ts`. Chaque personne la verra à sa prochaine ouverture. `npm test`
+échoue si un écran ou un outil n'est pas dans le guide.
