@@ -145,5 +145,16 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
       : `Tâche #${n} réservée.\n\n${t.texte}\n\nÀ la fin : faire la vérification, puis écrire le résultat avec commenter_tache. Une personne marquera la tâche comme terminée sur le site.`
   }))
 
+  s.registerTool('rendre_tache', { title: 'Rendre une tâche', annotations: { ...ecriture, idempotentHint: true }, inputSchema: { numero },
+    description: 'Libère une tâche que vous avez prise et que vous ne ferez pas.' },
+  ({ numero: n }) => repondre(async () => {
+    const t = await changerTache(n, `Rend la tâche ${n}`, (t, f) => {
+      if (f.pris !== moi || t.pull) throw new Refus(t.pull ? 'Cette tâche a déjà un travail à relire.' : 'Vous n’avez pas réservé cette tâche.')
+      return { pris: null }
+    })
+    faire(`rend la tâche : ${t.titre}`, n)
+    return `Tâche #${n} libérée.`
+  }))
+
   return s
 }
