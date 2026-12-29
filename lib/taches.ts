@@ -80,7 +80,7 @@ export function rubriques(texte: string) {
 }
 
 const chemins = (texte: string) =>
-  (/^Zone\s*:\s*(.+)$/m.exec(texte)?.[1] ?? '').split(/[,;\s]+/).map((c) => c.replace(/^\.?\//, '').replace(/\/?\*.*$/, '').replace(/\/$/, '')).filter((c) => /[./\w]/.test(c))
+  (/^Zone\s*:\s*(.+)$/m.exec(texte)?.[1] ?? '').split(/[,;\s]+/).map((c) => c.replace(/^\.?\//, '').replace(/\/?\*.*$/, '').replace(/\/$/, '')).filter((c) => /[./\w]/.test(c)).slice(0, 200)
 
 /** Vrai si la zone n'est pas encore écrite. */
 export const zoneInconnue = (texte: string) => !chemins(texte).length || /^Zone\s*:.*à préciser/m.test(texte)
@@ -91,4 +91,4 @@ export function zonesCroisees(a: string, b: string) {
   return chemins(a).some((x) => chemins(b).some((y) => x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`)))
 }
 export const dependances = (texte: string) =>
-  [...(/^Dépend de\s*:\s*(.+)$/m.exec(texte)?.[1] ?? '').matchAll(/#(\d+)/g)].map((m) => Number(m[1]))
+  [...(/^Dépend de\s*:\s*(.+)$/m.exec(texte)?.[1] ?? '').matchAll(/#(\d+)/g)].map((m) => Number(m[1])).slice(0, 100)

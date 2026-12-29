@@ -35,7 +35,7 @@ export async function lireEtat() {
   const taches = versTaches(c.taches, await lirePulls(c.equipe.code), c.equipe.code, c.equipe.branche)
   const m = memoire()
   const pulls = taches.map((t) => t.pull && `${t.pull.number}${t.pull.head.sha}${t.pull.draft}`).join()
-  return { version: `${m.version}|${pulls}`, messages: lireMessages(c.discussion, c.equipe.membres), taches, equipe: c.equipe, synchro: { erreur: m.erreur ?? erreurPulls(c.equipe.code) } }
+  return { version: `${m.version}|${pulls}`, messages: lireMessages(c.discussion, c.equipe.membres), taches, equipe: c.equipe, synchro: { erreur: m.erreur ?? m.alerte ?? erreurPulls(c.equipe.code) } }
 }
 
 export function publier(moi: Personne, body: string) {
@@ -49,13 +49,15 @@ export type Choix = { position: number; responsable: string }
 /** Crée les tâches choisies en une seule opération : toutes, ou aucune. */
 function preparer(c: Contenu, directives: Directive[], choix: Choix[]) {
   const numeros = new Map<number, number>(), fichiers: Record<string, string> = {}, connues = [...c.taches]
-  let n = Math.max(0, ...c.taches.map((t) => t.numero))
+  const pris = new Set(c.taches.map((t) => t.numero))
+  let n = c.taches.reduce((a, t) => (t.numero < 1e6 ? Math.max(a, t.numero) : a), 0)
   for (const [i, d] of directives.entries()) {
     const ch = choix.find((x) => x.position === i + 1)
     if (!ch) continue
     verifier(c, ch.responsable)
     const avant = [...d.apresTaches, ...d.apresDirectives.flatMap((p) => numeros.get(p) ?? [])]
-    numeros.set(i + 1, ++n)
+    do n++; while (pris.has(n))
+    numeros.set(i + 1, n)
     const fiche: Fiche = {
       numero: n, titre: d.titre.slice(0, 200), responsable: ch.responsable, pris: null, etat: 'ouverte', question: false, objectif: objectifDe(connues, d.objectif),
       texte: ecrireDirective({ ...d, depend: avant.length ? avant.map((x) => `#${x}`).join(', ') : 'rien' }),

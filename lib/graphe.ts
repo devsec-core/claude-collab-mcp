@@ -36,7 +36,7 @@ export function construire(projet: { nom: string; code: string | null }, personn
     if (x.etat !== 'termine') for (const d of dependances(x.texte)) if (visibles.some((y) => y.numero === d)) liens.push({ a: `tache:${d}`, b: id, genre: 'attend' })
   }
   for (const p of personnes) {
-    const s = suivis[p.login], moi = `claude:${p.id}`
+    const s = Object.hasOwn(suivis, p.login) ? suivis[p.login] : undefined, moi = `claude:${p.id}`
     const actif = !!s && claudeActif(s, t)
     noeuds.push({ id: moi, genre: 'claude', nom: `Claude de ${p.login}`, detail: !s ? 'Aucune activité reçue' : actif ? avecAge(s.action || 'Travaille', Math.max(s.t, ...Object.values(s.sessions).map((x) => x.t)), t) : 'En pause', actif, personne: p.id })
     liens.push({ a: 'projet', b: moi, genre: 'appartient' })

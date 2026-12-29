@@ -24,9 +24,11 @@ export function lireFiche(texte: string): { champs: Record<string, unknown>; cor
 }
 
 const Personne = z.object({ login: z.string().refine(estLogin), id: z.number().int().positive() })
+/** Une seule ligne, sans signe invisible : ce texte est aussi lu par Claude. */
+const uneLigne = (v: string) => v.replace(/[\p{C}\p{Zl}\p{Zp}\s]+/gu, ' ').trim()
 export const Equipe = z.object({
-  version: z.literal(1), nom: z.string().min(1).max(60),
-  code: z.string().refine(estDepot).nullable(), branche: z.string().regex(/^[\w][\w./-]{0,100}$/).default('main'),
+  version: z.literal(1), nom: z.string().max(60).transform((v) => uneLigne(v.replace(/[«»<>]/g, ' '))).pipe(z.string().min(1)),
+  code: z.string().refine(estDepot).nullable(), branche: z.string().regex(/^(?!.*(\.\.|\/\/))\w[\w./-]{0,100}$/).default('main'),
   createur: z.number().int(), ferme: z.boolean().default(false),
   membres: z.array(Personne).max(MAX_MEMBRES),
 })
@@ -43,7 +45,7 @@ export function lireTacheFiche(numero: number, texte: string): Fiche | null {
   if (!f) return null
   const { titre, responsable, pris, etat, question, objectif } = f.champs
   return {
-    numero, titre: String(titre ?? '').slice(0, 200) || `Tâche ${numero}`, texte: f.corps.slice(0, 40_000),
+    numero, titre: (typeof titre === 'string' || typeof titre === 'number' ? uneLigne(String(titre)) : '').slice(0, 200) || `Tâche ${numero}`, texte: f.corps.slice(0, 40_000),
     responsable: ouNul(responsable), pris: ouNul(pris),
     etat: etat === 'finie' || etat === 'abandonnee' ? etat : 'ouverte', question: question === true, objectif: lireObjectif(objectif),
   }
@@ -54,7 +56,8 @@ export const texteCommentaire = (c: Commentaire) =>
 export function lireCommentaire(id: number, texte: string): Commentaire | null {
   const f = lireFiche(texte)
   const { auteur, compte, date } = f?.champs ?? {}
-  if (!f || !estLogin(auteur) || typeof compte !== 'number' || typeof date !== 'string' || Number.isNaN(Date.parse(date))) return null
+  // Un numéro venu du futur bloquerait la numérotation des messages suivants.
+  if (!f || id > (Date.now() + 86_400_000) * 1000 || !estLogin(auteur) || typeof compte !== 'number' || typeof date !== 'string' || Number.isNaN(Date.parse(date))) return null
   return { id, body: f.corps, created_at: date, user: { id: compte, login: auteur } }
 }
 

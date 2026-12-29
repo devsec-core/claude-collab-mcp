@@ -21,7 +21,8 @@ const GESTES: [RegExp, (qui: string, m: RegExpExecArray) => string][] = [
 /** `journal` : une ligne « auteur, date, titre » par commit, séparés par le caractère 0x1f. */
 export function raconter(journal: string): Pas[] {
   return journal.split('\n').filter(Boolean).flatMap((l) => {
-    const [qui, date, titre] = l.split('\x1f')
+    const [qui, date, titre = ''] = l.split('\x1f')
+    if (Number.isNaN(Date.parse(date))) return [] // nom d'auteur piégé
     for (const [forme, phrase] of GESTES) { const m = forme.exec(titre); if (m) return [{ date, texte: phrase(qui, m) }] }
     return [] // les messages sont déjà affichés dans les échanges
   })

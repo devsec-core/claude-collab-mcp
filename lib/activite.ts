@@ -149,7 +149,7 @@ const Forme = z.object({
   fichiers: z.array(z.object({ chemin: Texte, par: Nul, t: T })).max(100),
   faits: z.array(z.object({ t: T, genre: z.enum(['delegue', 'fini', 'fichier', 'projet']), de: Nul, vers: Nul, texte: Texte })).max(100),
   // Absent chez une personne restée sur une ancienne version.
-  jours: z.record(z.string().regex(/^\d{4}-\d\d-\d\d$/), z.object(Object.fromEntries(compteurs.map((c) => [c, z.number().nonnegative().default(0)])) as Record<keyof Jour, z.ZodDefault<z.ZodNumber>>)).default({}),
+  jours: z.record(z.string().regex(/^\d{4}-\d\d-\d\d$/).refine((j) => { const d = new Date(`${j}T12:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(j) }), z.object(Object.fromEntries(compteurs.map((c) => [c, z.number().nonnegative().default(0)])) as Record<keyof Jour, z.ZodDefault<z.ZodNumber>>)).default({}),
 })
 /** Relit l'activité reçue d'un autre ordinateur, ou null si elle n'a pas la forme attendue. */
 export function lireSuivi(texte: string): Suivi | null {
