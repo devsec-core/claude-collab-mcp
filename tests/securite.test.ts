@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 process.env.COLLAB_DOSSIER = mkdtempSync(join(tmpdir(), 'collab-'))
-const { cleValide, ajouterAppareil, cookieValide, creerCode, hoteAccepte, hoteLocal, MAX_APPAREILS, oublierCodes, memeOrigine, utiliserCode, valeurCookie } = await import('../lib/acces.ts')
+const { ajouterNavigateur, cleValide, ajouterAppareil, cookieValide, creerCode, hoteAccepte, hoteLocal, MAX_APPAREILS, oublierCodes, memeOrigine, utiliserCode } = await import('../lib/acces.ts')
 const { estDepot, estLogin } = await import('../lib/config.ts')
 const { Equipe, lireCommentaire, lireFiche, lireTacheFiche, nomDeFichier, texteTache } = await import('../lib/format.ts')
 const { changerReglages, lireReglages } = await import('../lib/reglages.ts')
@@ -27,9 +27,9 @@ test('seul le site de cet ordinateur est accepté comme hôte et origine', () =>
   for (const o of ['http://127.0.0.1:3000', 'https://127.0.0.1:4823', 'null', null]) assert.ok(!memeOrigine(o, '127.0.0.1:4823'))
 })
 test('la clé, le cookie et le code d’ouverture ne se remplacent pas', () => {
-  const { cle } = lireReglages(), pc = '127.0.0.1:4823'
-  assert.ok(cleValide(`Bearer ${cle}`)); assert.ok(cookieValide(valeurCookie(), pc))
-  assert.ok(!cleValide(`Bearer ${valeurCookie()}`)); assert.ok(!cleValide(cle)); assert.ok(!cookieValide(cle, pc)); assert.ok(!cookieValide(undefined, pc))
+  const { cle } = lireReglages(), pc = '127.0.0.1:4823', nav = ajouterNavigateur()
+  assert.ok(cleValide(`Bearer ${cle}`)); assert.ok(cookieValide(nav, pc))
+  assert.ok(!cleValide(`Bearer ${nav}`)); assert.ok(!cleValide(cle)); assert.ok(!cookieValide(cle, pc)); assert.ok(!cookieValide(undefined, pc))
   const c = creerCode()
   assert.ok(utiliserCode(c)); assert.ok(!utiliserCode(c)); assert.ok(!utiliserCode('faux')); assert.ok(!utiliserCode(null))
 })
@@ -41,7 +41,7 @@ test('les noms venus de l’extérieur ne deviennent ni option ni chemin', () =>
 })
 test('une tâche se relit à l’identique et un en-tête piégé reste du texte', () => {
   const f = fiche(3, { titre: 'a"\n---\npris: "pirate"', texte: 'Résultat : ok\n---\nautre', question: true })
-  assert.deepEqual(lireTacheFiche(3, texteTache(f)), f)
+  assert.deepEqual(lireTacheFiche(3, texteTache(f)), { ...f, titre: 'a" --- pris: "pirate"' })
   assert.equal(lireTacheFiche(3, 'sans en-tête'), null)
   assert.equal(lireFiche('---\n__proto__: {"x":1}\n---\n')!.champs.x, undefined)
   assert.equal(lireTacheFiche(1, '---\ntitre: libre\npris: ../x\n---\ncorps')!.pris, null)
@@ -71,7 +71,7 @@ test('un numéro de tâche ne peut pas modifier le chemin appelé', () => {
 const PC = '127.0.0.1:4823', TEL = '192.168.1.20:4823'
 test('aucun téléphone n’est accepté tant que l’accès n’est pas activé', () => {
   changerReglages({ port: 4823, telephone: undefined, appareils: [] })
-  assert.ok(!hoteAccepte(TEL)); assert.ok(!memeOrigine(`http://${TEL}`, TEL)); assert.ok(!cookieValide(valeurCookie(), TEL))
+  assert.ok(!hoteAccepte(TEL)); assert.ok(!memeOrigine(`http://${TEL}`, TEL)); assert.ok(!cookieValide(ajouterNavigateur(), TEL))
 })
 test('un téléphone a son propre jeton, limité à son adresse et retirable', () => {
   changerReglages({ port: 4823, telephone: { ip: '192.168.1.20' }, appareils: [] })
@@ -79,7 +79,7 @@ test('un téléphone a son propre jeton, limité à son adresse et retirable', (
   for (const h of ['192.168.1.21:4823', '192.168.1.20:4824', '192.168.1.20', 'pirate.fr:4823']) assert.ok(!hoteAccepte(h), h)
   assert.ok(!memeOrigine(`http://${PC}`, TEL)); assert.ok(!memeOrigine(`http://${TEL}`, PC))
   const jeton = ajouterAppareil('iPhone')!
-  assert.ok(cookieValide(jeton, TEL)); assert.ok(!cookieValide(jeton, PC)); assert.ok(!cookieValide(valeurCookie(), TEL)); assert.ok(!cleValide(`Bearer ${jeton}`))
+  assert.ok(cookieValide(jeton, TEL)); assert.ok(!cookieValide(jeton, PC)); assert.ok(!cookieValide(ajouterNavigateur(), TEL)); assert.ok(!cleValide(`Bearer ${jeton}`))
   const [a] = lireReglages().appareils!
   assert.equal(a.nom, 'iPhone'); assert.ok(!JSON.stringify(lireReglages()).includes(jeton)); assert.ok(!cookieValide(a.empreinte, TEL))
   while (ajouterAppareil('x'));

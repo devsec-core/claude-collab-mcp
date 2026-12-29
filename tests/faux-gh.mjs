@@ -13,7 +13,7 @@ const f = join(D, 'etat.json'), e = existsSync(f) ? JSON.parse(readFileSync(f)) 
 const garder = () => writeFileSync(f, JSON.stringify(e))
 const corps = ['POST', 'PUT', 'PATCH'].includes(methode) ? JSON.parse(readFileSync(0, 'utf8') || 'null') : null
 const [route, q = ''] = chemin.split('?'), page = Number(new URLSearchParams(q).get('page') ?? 1), git = (d, ...a) => spawnSync('git', ['-C', d, ...a], { encoding: 'utf8' })
-const id = (l) => (e.comptes[l] ??= ++e.n), vue = (d) => ({ full_name: d.nom, topics: d.sujets, default_branch: 'main', archived: false, permissions: { push: true } })
+const id = (l) => (e.comptes[l] ??= ++e.n), vue = (d) => ({ full_name: d.nom, owner: { id: id(d.nom.split('/')[0]) }, topics: d.sujets, default_branch: 'main', archived: false, permissions: { push: true } })
 const bare = (nom) => join(D, `${nom}.git`)
 if (page > 1) sortir(200, [])
 if (route === 'user') sortir(200, { login: MOI, id: id(MOI) })
@@ -28,6 +28,7 @@ if (route === 'user/repos') {
 }
 if (route === 'user/repository_invitations') sortir(200, e.invitations.filter((i) => i.pour === MOI).map((i) => ({ id: i.id, repository: { full_name: i.depot }, inviter: { login: i.par } })))
 let m
+if ((m = /^user\/(\d+)$/.exec(route))) { const l = Object.keys(e.comptes).find((c) => e.comptes[c] === Number(m[1])); l ? sortir(200, { login: l, id: Number(m[1]) }) : sortir(404) }
 if ((m = /^user\/repository_invitations\/(\d+)$/.exec(route))) {
   const i = e.invitations.find((x) => x.id === Number(m[1]) && x.pour === MOI)
   if (!i) sortir(404)
@@ -41,6 +42,7 @@ if (suite === 'topics') { d.sujets = corps.names; garder(); sortir(200, {}) }
 if (suite === 'contents/equipe.json') { const r = git(bare(d.nom), 'show', 'main:equipe.json'); if (r.status) sortir(404); sortir(200, { content: Buffer.from(r.stdout).toString('base64') }) }
 if (suite === 'invitations') sortir(200, e.invitations.filter((i) => i.depot === d.nom).map((i) => ({ id: i.id, invitee: { login: i.pour } })))
 if (suite.startsWith('invitations/')) { e.invitations = e.invitations.filter((i) => i.id !== Number(suite.split('/')[1])); garder(); sortir(204) }
+if (suite === 'collaborators') sortir(200, d.acces.map((l) => ({ id: id(l), login: l })))
 if (suite.startsWith('collaborators/')) {
   if (!d.nom.startsWith(`${MOI}/`)) sortir(403)
   const l = suite.split('/')[1]
