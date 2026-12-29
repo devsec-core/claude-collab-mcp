@@ -111,5 +111,14 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     return `Créées :\n${faites.map((t) => `#${t.numero} ${t.titre}`).join('\n')}`
   }))
 
+  s.registerTool('lire_tache', { title: 'Lire une tâche', annotations: lecture, inputSchema: { numero },
+    description: 'Le détail d’une tâche, ses échanges et son travail à relire.' },
+  ({ numero: n }) => repondre(async () => {
+    const t = (await lireTableau()).find((x) => x.numero === n)
+    if (!t) throw new Refus(`La tâche #${n} n'existe pas.`)
+    const echanges = ((await lire()).echanges[n] ?? []).map((c) => `[${c.created_at}] ${c.user?.login} : ${c.body}`)
+    return [ligne(t), t.texte, t.pull && `Pull request : ${t.pull.html_url}\n${t.pull.body ?? ''}`, echanges.length && `Échanges\n${echanges.join('\n\n')}`].filter(Boolean).join('\n\n')
+  }))
+
   return s
 }
