@@ -73,4 +73,20 @@ export class Atelier {
     if (c.ou === 'entree' || c.ou === 'sortie') return { x, y: this.h - 4 }
     return { x, y: c.y <= 3 ? HAUT + (allee(0) - HAUT) * c.y / 3 : allee(0) + RANG * (c.y - 3) / 3 }
   }
+  private cible(o: Ouvrier): Case {
+    const parent = this.gens.get(o.parent)
+    if (o.buts[0] === 'porte') return { ou: 'sortie', x: 0, y: 0 }
+    if (o.buts[0] === 'place') return devant(o.place!)
+    return parent?.etat === 'assis' && parent.place ? devant(parent.place) : comptoir
+  }
+  private suite(c: Case, but: Case): Case {
+    const bas = this.rangees * 3
+    if (c.ou === 'entree') return { ou: 'gauche', x: 0, y: bas }
+    if (c.ou === 'gauche') return c.y > 0 ? { ...c, y: c.y - 1 } : { ou: 'haut', x: 1, y: 0 }
+    if (c.ou === 'haut') return c.x < this.colonnes * 3 ? { ...c, x: c.x + 1 } : { ou: 'droite', x: 0, y: 0 }
+    if (c.ou === 'allee') return c.x > 1 ? { ...c, x: c.x - 1 } : { ou: 'gauche', x: 0, y: c.y }
+    if (but.ou !== 'sortie' && c.y > 0 && c.y % 3 === 0 && (but.ou === 'haut' || but.y === c.y || c.y >= bas)) return { ou: 'allee', x: this.colonnes * 3, y: c.y }
+    return c.y < bas ? { ...c, y: c.y + 1 } : { ou: 'sortie', x: 0, y: 0 }
+  }
+
 }
