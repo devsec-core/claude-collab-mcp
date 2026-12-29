@@ -103,5 +103,13 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     return 'Message publié dans la discussion.'
   }))
 
+  s.registerTool('creer_taches', { title: 'Créer des tâches', annotations: ecriture, inputSchema: { taches: Reponse.shape.directives.min(1).max(12) },
+    description: `Crée les tâches tout de suite. Seulement si ${moi} vient de les accepter dans cette conversation.` },
+  ({ taches }) => repondre(async () => {
+    const faites = await creerTaches(taches.map((d, i) => ({ ...d, apresDirectives: d.apresDirectives.filter((n) => n >= 1 && n <= i) })))
+    faire(faites.length > 1 ? `crée ${faites.length} tâches` : 'crée une tâche', ...faites.map((t) => t.numero))
+    return `Créées :\n${faites.map((t) => `#${t.numero} ${t.titre}`).join('\n')}`
+  }))
+
   return s
 }
