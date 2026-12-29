@@ -94,4 +94,30 @@ export abstract class Scene {
     this.image = requestAnimationFrame(this.boucle)
   }
 
+  // Outils de dessin, aux formes du site
+  protected cadre(x: number, y: number, l: number, h: number, r: number, fond?: string, bord?: string, trait = 1) {
+    const { c } = this
+    c.beginPath(); c.roundRect(x, y, l, h, r)
+    if (fond) { c.fillStyle = fond; c.fill() }
+    if (bord) { c.strokeStyle = bord; c.lineWidth = trait; c.stroke() }
+  }
+  protected rond(x: number, y: number, r: number, fond?: string, bord?: string, trait = 1) {
+    const { c } = this
+    c.beginPath(); c.arc(x, y, r, 0, 7)
+    if (fond) { c.fillStyle = fond; c.fill() }
+    if (bord) { c.strokeStyle = bord; c.lineWidth = trait; c.stroke() }
+  }
+  /** Écrit un texte, coupé s'il dépasse la largeur donnée. */
+  protected ecrire(s: string, x: number, y: number, px: number, gras: number, couleur: string, max = Infinity, cote: CanvasTextAlign = 'center') {
+    const { c } = this
+    c.font = `${gras} ${px}px ${this.police}`
+    c.textAlign = cote; c.textBaseline = 'middle'; c.fillStyle = couleur
+    if (c.measureText(s).width > max) {
+      let n = s.length
+      while (n > 1 && c.measureText(`${s.slice(0, n)}…`).width > max) n--
+      s = `${s.slice(0, n).trimEnd()}…`
+    }
+    c.fillText(s, x, y)
+  }
+  protected large(s: string, px: number, gras: number) { this.c.font = `${gras} ${px}px ${this.police}`; return this.c.measureText(s).width }
 }
