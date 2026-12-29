@@ -16,7 +16,7 @@ export type Resume = { depuis: string; messages: number[]; finies: number[] }
 
 export const PAUSE = 30 * 60_000
 const chemin = () => join(base(), 'visite.json')
-const g = globalThis as { __visite?: { v?: Visite; version?: number; tete: string; ecrit: number; cle?: string; resume?: Resume | null } }
+const g = globalThis as { __visite?: { v?: Visite; version?: number; lecture?: Promise<string>; tete: string; ecrit: number; cle?: string; resume?: Resume | null } }
 const mien = () => (g.__visite ??= { tete: '', ecrit: 0, v: relire() })
 function relire() {
   try { return Visite.parse(JSON.parse(readFileSync(chemin(), 'utf8'))) } catch { return undefined }
@@ -37,11 +37,15 @@ export function avancer(avant: Visite | undefined, tete: string, t: number): Vis
 export async function visiter(t = Date.now()) {
   const m = mien(), version = memoire().version
   if (m.version !== version || !m.tete) {
-    m.tete = (await git(dossierCoffre(), ['rev-parse', '--verify', '--quiet', 'HEAD'])).out.trim()
+    // Une seule lecture, partagée par les demandes qui arrivent en même temps.
+    m.lecture = git(dossierCoffre(), ['rev-parse', '--verify', '--quiet', 'HEAD']).then((r) => r.out.trim())
     m.version = version
+    m.tete = '?'
   }
-  if (!m.tete) return undefined
-  const v = avancer(m.v, m.tete, t)
+  const tete = await m.lecture!
+  if (m.version === version) m.tete = tete
+  if (!tete) return undefined
+  const v = avancer(m.v, tete, t)
   if (v.depuis?.t !== m.v?.depuis?.t || v.tete !== m.v?.tete || t - m.ecrit > 60_000) garder(v, t)
   else m.v = v
   return v.depuis
