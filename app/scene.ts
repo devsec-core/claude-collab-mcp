@@ -33,6 +33,7 @@ export abstract class Scene {
     const signal = this.fin.signal
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.lireCouleurs(), { signal })
     this.taille = new ResizeObserver(() => { this.ajuster(); this.disposer() })
+    toile.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomer(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY) }, { signal, passive: false })
     this.ajuster()
   }
   demarrer() { this.taille.observe(this.toile); this.image = requestAnimationFrame(this.boucle) }
@@ -75,6 +76,13 @@ export abstract class Scene {
     }
   }
 
+  recentrer() { this.libre = false }
+  zoomer(f: number, x = this.l / 2, y = this.h / 2) {
+    const z = Math.min(4, Math.max(0.1, this.vue.z * f)), k = z / this.vue.z
+    const cx = x - this.l / 2, cy = y - this.h / 2
+    this.vue = { z, x: cx - (cx - this.vue.x) * k, y: cy - (cy - this.vue.y) * k }
+    this.libre = true
+  }
   protected echelle(b: Bornes) {
     return Math.min(1.5, Math.max(0.1, Math.min((this.l - 24) / (b.x1 - b.x0), (this.h - HAUT - BAS) / (b.y1 - b.y0))))
   }
