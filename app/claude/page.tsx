@@ -38,7 +38,7 @@ export default async function MonClaude() {
         </section>
         <section>
           <h2>Ce qui est partagé avec l’équipe</h2>
-          <p>Le graphique montre le nom des agents, les courtes descriptions que Claude donne à ses actions et les fichiers du projet qu’il ouvre ou modifie. Il ne reçoit ni vos demandes, ni le texte des commandes, ni le contenu des fichiers.</p>
+          <p>Le graphique montre le nom des agents, les courtes descriptions que Claude donne à ses actions et les fichiers du projet qu’il ouvre ou modifie. Les statistiques comptent ses demandes, ses actions, ses échecs, ses agents et son temps de travail, jour par jour. Le site ne reçoit ni vos demandes, ni le texte des commandes, ni le contenu des fichiers.</p>
           <details><summary>Voir les réglages ajoutés</summary><pre>{reglages}</pre></details>
         </section>
         <section>

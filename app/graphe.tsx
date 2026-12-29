@@ -8,6 +8,7 @@ import type { Tache } from '../lib/taches.ts'
 import { Astuce } from './astuce.tsx'
 import { Photo } from './photo.tsx'
 import type { Scene } from './scene.ts'
+import { Statistiques } from './statistiques.tsx'
 import { Toile } from './toile.ts'
 import { Usine } from './usine.ts'
 
@@ -22,7 +23,7 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
   const [anime, setAnime] = useState(false)
   const canevas = useRef<HTMLCanvasElement>(null)
   const toile = useRef<Scene | null>(null)
-  const [forme, setForme] = useState<'usine' | 'reseau'>('usine')
+  const [forme, setForme] = useState<'usine' | 'reseau' | 'chiffres'>('usine')
   // Sur téléphone, la liste vient d'abord ; le plan s'ouvre en plein écran.
   const [plein, setPlein] = useState(false)
   const voir = useRef<HTMLButtonElement>(null)
@@ -42,12 +43,16 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
   }, [])
 
   useEffect(() => {
+    if (forme === 'chiffres') return
     const t = toile.current = new (forme === 'usine' ? Usine : Toile)(canevas.current!, setChoisi)
     t.demarrer()
     return () => { t.arreter(); toile.current = null }
   }, [forme])
 
+  const direct = forme !== 'chiffres'
   useEffect(() => {
+    if (!direct) return
+    vus.current = null
     let fini = false, attente: ReturnType<typeof setTimeout>
     const lire = async () => {
       if (!document.hidden) try {
@@ -61,7 +66,7 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
     }
     void lire()
     return () => { fini = true; clearTimeout(attente) }
-  }, [])
+  }, [direct])
 
   const { noeuds, liens } = useMemo(() => construire(projet, personnes, taches, recu?.suivis ?? {}, recu?.maintenant ?? 0), [projet, personnes, taches, recu])
   const faits = useMemo(() => journal(personnes, recu?.suivis ?? {}), [personnes, recu])
@@ -90,19 +95,24 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
       {n.genre === 'projet' && n.adresse && <a href={n.adresse} target="_blank" rel="noreferrer">Ouvrir le dépôt</a>}
     </>
   )
+  const affichage = (
+    <fieldset className="formes">
+      <legend className="masque">Affichage</legend>
+      {([['usine', 'Usine'], ['reseau', 'Réseau'], ['chiffres', 'Statistiques']] as const).filter(([v]) => !plein || v !== 'chiffres').map(([v, nom]) => (
+        <label key={v}><input type="radio" name="forme" checked={forme === v} onChange={() => setForme(v)} />{nom}</label>
+      ))}
+    </fieldset>
+  )
+  if (!direct) return <Statistiques personnes={personnes} choix={affichage} />
   return (
     <main className="graphe" data-plein={plein || undefined}>
       <h1 className="masque">Graphique du travail en direct</h1>
       <button ref={voir} type="button" className="bouton secondaire voir-plan" onClick={() => setPlein(true)}>Voir le plan en grand</button>
+      <button type="button" className="bouton secondaire voir-plan" onClick={() => setForme('chiffres')}>Voir les statistiques</button>
       <div className="scene">
         {plein && <button type="button" autoFocus className="bouton secondaire fermer-plan" onClick={fermer}>Fermer</button>}
         <canvas key={forme} ref={canevas} role="img" aria-label="Vue animée des Claude, de leurs agents, des tâches et des fichiers. Les mêmes informations sont écrites à côté." />
-        <fieldset className="formes">
-          <legend className="masque">Affichage</legend>
-          {([['usine', 'Usine'], ['reseau', 'Réseau']] as const).map(([v, nom]) => (
-            <label key={v}><input type="radio" name="forme" checked={forme === v} onChange={() => setForme(v)} />{nom}</label>
-          ))}
-        </fieldset>
+        {affichage}
         <div className="zoom">
           <button onClick={() => toile.current?.zoomer(1.3)} aria-label="Agrandir">+</button>
           <button onClick={() => toile.current?.zoomer(1 / 1.3)} aria-label="Réduire">−</button>

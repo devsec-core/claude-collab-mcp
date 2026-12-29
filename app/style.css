@@ -259,6 +259,24 @@ mark { background:var(--pale); color:var(--accent); font-weight:600; border-radi
 pre { max-height:20rem; overflow:auto; padding:1rem; border:1px solid var(--trait); border-radius:var(--r); font-size:.8125rem; }
 
 @media (max-width:1000px) { .espace.ouvert { display:block; } .espace.ouvert > .taches { display:none; } .panneau { position:static; height:auto; border:0; } }
+
+/* Statistiques : les couleurs des parts sont vérifiées pour les daltoniens, dans les deux thèmes. */
+.bilan { --s1:light-dark(#257de0,#338ced); --s2:light-dark(#f47230,#e76624); --s3:light-dark(#00b894,#00a888); --s4:light-dark(#f2a600,#d28e05); --s5:light-dark(#ee7fac,#e24d8b); width:100%; max-width:74rem; margin:0 auto; padding:2rem 2rem 4rem; }
+.bilan header, .filtres { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem 1rem; margin-bottom:1rem; } .bilan h1 { margin:0; } .bilan .formes { position:static; margin:0; border:0; }
+.filtres { justify-content:flex-start; } .filtres > label { margin:0; } .filtres select { min-height:calc(var(--h) + 6px); max-width:100%; padding:0 .75rem; border:1px solid var(--bord); border-radius:var(--r); background:var(--champ); }
+.tuiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin:0 0 .75rem; } .tuiles > div, .carte-stat { min-width:0; padding:1rem 1.15rem; border:1px solid var(--trait); border-radius:var(--carte); background:var(--champ); box-shadow:var(--ombre); }
+.tuiles dt { color:var(--doux); font-size:.9375rem; } .tuiles dd { margin:0; } .tuiles strong { display:block; font-size:1.75rem; line-height:1.3; font-weight:650; letter-spacing:-.02em; } .tuiles small { color:var(--doux); font-size:.875rem; }
+.grille-stat { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap:.75rem; margin-bottom:.75rem; } .carte-stat h2 { margin-bottom:.75rem; }
+.camembert { container-type:inline-size; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:1rem 1.5rem; } .camembert svg { flex:none; width:10rem; } .camembert circle { fill:none; stroke-width:17; transform:rotate(-90deg); transform-origin:center; transition:opacity .15s; } .camembert [data-pale] { opacity:.3; }
+.camembert text { fill:var(--encre); font-size:21px; font-weight:650; text-anchor:middle; dominant-baseline:central; } .camembert .petit { fill:var(--doux); font-size:10.5px; font-weight:450; } .camembert > table { flex:1 1 15rem; }
+.bilan table { width:100%; border-collapse:collapse; font-size:.9375rem; font-variant-numeric:tabular-nums; } .bilan th { font-weight:450; text-align:left; } .bilan td, .bilan thead th:not(:first-child) { text-align:right; white-space:nowrap; } .bilan tbody :is(th,td) { padding:.4rem 0 .4rem .6rem; } .bilan tbody th { padding-left:0; overflow-wrap:anywhere; }
+.camembert i { display:inline-block; width:10px; height:10px; margin-right:.6rem; border-radius:3px; } .camembert td:last-child { width:4.2rem; color:var(--doux); } .camembert [data-vu] { background:var(--cote); }
+.carte-stat details { margin:0; } .lecture { margin:0 0 .75rem; } .lecture strong { font-size:1.25rem; } .lecture span { color:var(--doux); font-size:.9375rem; }
+.colonnes { display:flex; height:9rem; border-bottom:1px solid var(--bord); } .colonnes > div { flex:1; display:flex; align-items:flex-end; justify-content:center; padding:0 1px; } .colonnes i { width:100%; max-width:24px; min-height:3px; border-radius:4px 4px 0 0; background:var(--accent); } .colonnes [data-vu] { background:var(--gris); }
+.bornes { display:flex; justify-content:space-between; margin:.35rem 0 .25rem; color:var(--doux); font-size:.875rem; } .bilan summary { display:flex; align-items:center; width:fit-content; min-height:var(--h); color:var(--doux); font-size:.9375rem; text-decoration:underline; text-underline-offset:.2em; cursor:pointer; }
+.defile { overflow-x:auto; } .defile table { min-width:42rem; } .defile thead th { padding:0 0 .4rem .6rem; color:var(--doux); } .defile thead th:first-child { padding-left:0; } .defile tbody tr { border-top:1px solid var(--trait); } .defile tbody th { font-weight:600; }
+.methode { margin-top:.75rem; } .methode ul { display:grid; gap:.4rem; max-width:44rem; padding-left:1.1rem; list-style:disc; color:var(--doux); font-size:.9375rem; }
+@media (max-width:760px) { .bilan { padding:1.25rem 1rem 3rem; } .tuiles { grid-template-columns:repeat(2,minmax(0,1fr)); } .tuiles > div { padding:.8rem .9rem; } .tuiles strong { font-size:1.375rem; } .bilan .formes label { padding:0 .75rem; } .filtres > label, .filtres select { flex:1 1 12rem; width:100%; } }
 @media (max-width:1200px) { .graphe { grid-template-columns:minmax(0,1fr) 17rem; } }
 /* Téléphone debout ou petite fenêtre. Couché, le menu passe sur le côté (plus bas). */
 @media (max-width:560px), (max-width:760px) and (min-height:501px) {
@@ -292,7 +310,7 @@ pre { max-height:20rem; overflow:auto; padding:1rem; border:1px solid var(--trai
   .taches, .page { padding:1.25rem 1rem 3rem; } .panneau { padding-top:.75rem; }
   .rubriques div, .historique li { grid-template-columns:none; }
   .graphe { display:block; height:auto; } .graphe aside { padding:1.25rem .5rem 2rem; border:0; }
-  .graphe .voir-plan { display:flex; width:calc(100% - 2rem); margin:1.25rem 1rem 0; } .scene { display:none; }
+  .graphe .voir-plan { display:flex; width:calc(100% - 2rem); margin:1.25rem 1rem 0; } .graphe .voir-plan + .voir-plan { margin-top:.6rem; } .scene { display:none; }
   .graphe[data-plein] .scene { display:block; position:fixed; z-index:5; inset:0; background:var(--fond); } .fermer-plan { display:inline-flex; position:absolute; z-index:1; left:1rem; top:1rem; background:var(--champ); }
   .suite { display:grid; gap:.2rem; padding:.1rem .5rem .75rem 2.9rem; font-size:.9375rem; color:var(--doux); } .suite li { display:flex; align-items:center; gap:.5rem; } .suite a { display:inline-flex; align-items:center; min-height:var(--h); color:var(--encre); font-weight:600; }
 }
