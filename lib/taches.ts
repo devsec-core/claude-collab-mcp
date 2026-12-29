@@ -45,3 +45,12 @@ export function refusValidation(p: Pull | null, idPersonne: number, shaVu: strin
 export function lireNumero(v: unknown): number | null {
   return typeof v === 'string' && /^[1-9]\d{0,8}$/.test(v) ? Number(v) : null
 }
+
+/** Texte d'une tâche, au format attendu par les Claude. */
+export function ecrireDirective(d: { resultat: string; zone: string; depend: string; verification: string; consignes: string }) {
+  const ou = (v: string) => v || 'à préciser par Claude'
+  return [
+    `Résultat : ${d.resultat}`, `Zone : ${ou(d.zone)}`, `Dépend de : ${ou(d.depend)}`,
+    `Vérification : ${ou(d.verification)}`, ...(d.consignes ? [`Consignes : ${d.consignes}`] : []),
+  ].join('\n\n')
+}
