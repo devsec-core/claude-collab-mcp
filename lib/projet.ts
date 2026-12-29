@@ -181,3 +181,15 @@ export async function annulerInvitation(moi: Personne, id: number) {
   if (!depot || (await lire()).equipe.createur !== moi.id) throw new Refus('Seule la personne qui a créé le projet peut annuler une invitation.')
   await gh(`repos/${depot}/invitations/${id}`, 'DELETE')
 }
+export async function retirer(moi: Personne, id: number) {
+  const depot = lireReglages().projet?.depot
+  const parti = await ecrire('Retire une personne', (c) => {
+    if (c.equipe.createur !== moi.id || id === moi.id) throw new Refus('Seule la personne qui a créé le projet peut retirer quelqu’un.')
+    const p = c.equipe.membres.find((x) => x.id === id)
+    if (!p) throw new Refus('Cette personne ne fait plus partie du projet.')
+    return { valeur: { login: p.login, code: c.equipe.code }, fichiers: { 'equipe.json': enJson({ ...c.equipe, membres: c.equipe.membres.filter((x) => x.id !== id) }) } }
+  })
+  if (!depot) return
+  await gh(`repos/${depot}/collaborators/${parti.login}`, 'DELETE')
+  return parti.code ? `${parti.login} n’a plus accès au projet. Son accès au code se retire sur GitHub, dans ${parti.code}.` : `${parti.login} n’a plus accès au projet.`
+}
