@@ -168,6 +168,7 @@ export class Usine extends Scene {
     this.cibles = []
     this.titre()
     for (const n of this.chefs) this.atelier(n, t)
+    this.production(t)
     c.globalAlpha = 1
     const s = this.cibles.find((x) => x.id === this.choisi)
     if (s) this.rond(s.x, s.y, s.r + 5, undefined, k.accent, 2)
@@ -344,4 +345,36 @@ export class Usine extends Scene {
     this.viser(o.id, o.nom, o.x, o.y, 18)
   }
 
+  private production(t: number) {
+    const { c, k } = this, roule = this.chefs.some((n) => n.actif), px = 13 / Math.min(1, Math.max(this.vue.z, 0.7))
+    zones.forEach(([etat, nom], i) => {
+      const q = this.zone(i), n = [...this.caisses.values()].filter((x) => x.etat === etat).length
+      this.cadre(q.x, q.y + 2, q.l, q.h, 14, k.trait)
+      this.cadre(q.x, q.y, q.l, q.h, 14, k.champ)
+      // Le tapis n'avance que si quelqu'un travaille.
+      c.save(); c.clip()
+      c.fillStyle = k.cote; c.fillRect(q.x, q.y + ENTETE - 4, q.l, q.h)
+      c.strokeStyle = k.trait; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath()
+      const d = roule ? (t / 70) % 26 : 0, y0 = q.y + ENTETE + 2, m = (y0 + q.y + q.h) / 2 - 2
+      if (this.empile) for (let y = y0 - 26 + d; y < q.y + q.h; y += 26) { const x = q.x + q.l / 2; c.moveTo(x - 7, y); c.lineTo(x, y + 6); c.lineTo(x + 7, y) }
+      else for (let x = q.x - 26 + d; x < q.x + q.l; x += 26) { c.moveTo(x, m - 7); c.lineTo(x + 6, m); c.lineTo(x, m + 7) }
+      c.stroke()
+      c.fillStyle = k.champ; c.fillRect(q.x, q.y, q.l, ENTETE - 4)
+      c.restore()
+      this.cadre(q.x, q.y, q.l, q.h, 14, undefined, k.trait, 1.5)
+      this.pastille(q.x + 18, q.y + 18, 6.5, etat)
+      const compte = this.surplus[i] ? `${n - this.surplus[i]} sur ${n}` : String(n), place = q.l - 32 - this.large(compte, px, 450) - 20
+      this.ecrire(nom, q.x + 32, q.y + 19, px, 600, k.encre, place, 'left')
+      this.ecrire(compte, q.x + q.l - 13, q.y + 19, px, 450, k.doux, Infinity, 'right')
+    })
+    for (const b of this.caisses.values()) {
+      if (b.cachee) continue
+      const { x, y } = this.placeDe(b)
+      this.cadre(x - 17, y - 15, 34, 34, 9, k.trait)
+      this.cadre(x - 17, y - 17, 34, 34, 9, k.champ, k.bord, 1.25)
+      this.ecrire(b.id.split(':')[1], x, y + 0.5, 13, 600, k.encre)
+      if (b.personne) { this.rond(x + 14, y + 13, 9, k.champ); this.portrait(b.personne, x + 14, y + 13, 7.5) }
+      this.cibles.push({ id: b.id, nom: b.nom, x, y, r: 21 })
+    }
+  }
 }
