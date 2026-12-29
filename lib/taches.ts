@@ -79,3 +79,5 @@ export function zonesCroisees(a: string, b: string) {
   if (zoneInconnue(a) || zoneInconnue(b)) return true
   return chemins(a).some((x) => chemins(b).some((y) => x === y || x.startsWith(`${y}/`) || y.startsWith(`${x}/`)))
 }
+export const dependances = (texte: string) =>
+  [...(/^Dépend de\s*:\s*(.+)$/m.exec(texte)?.[1] ?? '').matchAll(/#(\d+)/g)].map((m) => Number(m[1]))
