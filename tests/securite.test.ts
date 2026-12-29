@@ -24,3 +24,10 @@ test('seul le site de cet ordinateur est accepté comme hôte et origine', () =>
   assert.ok(memeOrigine('http://127.0.0.1:4823', '127.0.0.1:4823'))
   for (const o of ['http://127.0.0.1:3000', 'https://127.0.0.1:4823', 'null', null]) assert.ok(!memeOrigine(o, '127.0.0.1:4823'))
 })
+test('la clé, le cookie et le code d’ouverture ne se remplacent pas', () => {
+  const { cle } = lireReglages()
+  assert.ok(cleValide(`Bearer ${cle}`)); assert.ok(cookieValide(valeurCookie()))
+  assert.ok(!cleValide(`Bearer ${valeurCookie()}`)); assert.ok(!cleValide(cle)); assert.ok(!cookieValide(cle)); assert.ok(!cookieValide(undefined))
+  const c = creerCode()
+  assert.ok(utiliserCode(c)); assert.ok(!utiliserCode(c)); assert.ok(!utiliserCode('faux')); assert.ok(!utiliserCode(null))
+})
