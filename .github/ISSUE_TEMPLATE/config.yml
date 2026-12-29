@@ -3,3 +3,6 @@ contact_links:
   - name: Security issue
     url: https://github.com/devsec-core/claude-collab-mcp/security/advisories/new
     about: Please report vulnerabilities privately.
+  - name: Question
+    url: https://github.com/devsec-core/claude-collab-mcp/discussions
+    about: Ask how something works or tell how you use it.
