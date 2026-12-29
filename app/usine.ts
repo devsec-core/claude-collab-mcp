@@ -189,6 +189,7 @@ export class Usine extends Scene {
     this.allees(a, n.actif)
     const gens = [...a.gens.values()], prises = new Map(gens.flatMap((o) => (o.place ? [[`${o.place.c}:${o.place.r}`, o] as const] : [])))
     for (let r = 0; r < a.rangees; r++) for (let i = 0; i < a.colonnes; i++) if (a.bati({ c: i, r })) this.poste({ c: i, r }, prises.get(`${i}:${r}`), t)
+    this.chef(n, a, t)
     c.restore()
     for (const q of this.cibles) if (q.ici) { q.x += s.x; q.y += s.y; q.ici = false }
   }
@@ -217,6 +218,21 @@ export class Usine extends Scene {
     this.etiquette(o.nom, o.detail, x, y + 25, POSTE - 10)
     c.globalAlpha = 1
   }
+  private chef(n: Noeud, a: Atelier, t: number) {
+    const { c, k } = this, { x, y } = CHEF, geste: Geste = n.actif ? gesteDe(n.detail) : 'attendre'
+    this.table(x, y + 40, 128, 34)
+    c.globalAlpha = n.actif ? 1 : 0.6
+    this.bras(x, y, Math.PI, geste, t, 1.15)
+    c.beginPath(); c.ellipse(x, y - 2, 24, 12, 0, 0, 7); c.fillStyle = k.encre; c.fill()
+    this.rond(x, y, 18, k.champ, n.actif ? k.encre : k.bord, 1.5)
+    this.portrait(n.personne!, x, y, 16)
+    c.globalAlpha = 1
+    if (n.actif) this.rond(x + 14, y - 12, 5, k.vert, k.champ, 2)
+    this.viser(n.id, n.detail, x, y, 22)
+    const px = 14 / Math.min(1, Math.max(this.vue.z, 0.62)), gx = x + 80, max = a.l - gx - 24
+    this.ecrire(n.nom, gx, 38, px, 650, n.actif ? k.encre : k.doux, max, 'left')
+    this.ecrire(n.detail, gx, 38 + px * 1.4, px * 0.93, 450, k.doux, max, 'left')
+  }
   /** De près, le nom et l'action ; de loin, le nom entier sur deux lignes. */
   private etiquette(nom: string, detail: string, x: number, y: number, max: number) {
     const { k } = this, px = 13 / Math.min(1, Math.max(this.vue.z, 0.62))
@@ -235,4 +251,15 @@ export class Usine extends Scene {
     this.cadre(x - l / 2, y - h / 2, l, h, 9, this.k.champ, this.k.trait, 1.5)
   }
 
+  private bras(x: number, y: number, angle: number, g: Geste, t: number, taille = 1) {
+    const { c, k } = this, s = t / 1000
+    const [gx, gy, dx, dy] = g === 'ecrire' ? [-6, -21, 5 + Math.sin(s * 9) * 5, -21] : g === 'chercher' ? [-9, -18, Math.sin(s * 1.6) * 14 + 4, -20]
+      : g === 'lancer' ? [-10, -19 - Math.max(0, Math.sin(s * 5)) * 4, 10, -19 - Math.max(0, -Math.sin(s * 5)) * 4]
+      : g === 'attendre' ? [-9, -9, 9, -9] : [-11, -20 + Math.sin(s * 2) * 1.5, 11, -20 - Math.sin(s * 2) * 1.5]
+    c.save(); c.translate(x, y); c.rotate(angle); c.scale(taille, taille)
+    c.strokeStyle = k.encre; c.lineWidth = 4.5; c.lineCap = 'round'; c.lineJoin = 'round'
+    c.beginPath(); c.moveTo(-12, 0); c.lineTo(-14, -8); c.lineTo(gx, gy); c.moveTo(12, 0); c.lineTo(14, -8); c.lineTo(dx, dy); c.stroke()
+    this.rond(gx, gy, 3, k.champ, k.encre, 1.5); this.rond(dx, dy, 3, k.champ, k.encre, 1.5)
+    c.restore()
+  }
 }
