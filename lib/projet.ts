@@ -151,3 +151,10 @@ export async function rejoindre(moi: Personne, depot: string, invitation?: numbe
     throw e
   }
 }
+
+const enAttente = (depot: string) => ghListe<{ id: number; invitee: { login: string } | null }>(`repos/${depot}/invitations`)
+export async function lireInvitations() {
+  const depot = lireReglages().projet?.depot
+  // Seule la personne propriétaire du dépôt peut les voir.
+  return depot ? (await enAttente(depot).catch(() => [])).flatMap((i) => (i.invitee ? [{ id: i.id, login: i.invitee.login }] : [])) : []
+}
