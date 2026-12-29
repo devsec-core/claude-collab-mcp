@@ -1,0 +1,120 @@
+'use client'
+import Link from 'next/link'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { Personne } from '../lib/config.ts'
+import { construire, journal, type Suivis } from '../lib/graphe.ts'
+import type { Tache } from '../lib/taches.ts'
+import { Photo } from './photo.tsx'
+import type { Scene } from './scene.ts'
+import { Toile } from './toile.ts'
+import { Usine } from './usine.ts'
+
+const heure = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Europe/Paris' })
+const RYTHME = 2000
+const CHOIX = 'animations'
+
+export function Graphe({ projet, personnes, taches }: { projet: { nom: string; code: string | null }; personnes: Personne[]; taches: Tache[] }) {
+  const [recu, setRecu] = useState<{ suivis: Suivis; maintenant: number } | null>(null)
+  const [erreur, setErreur] = useState('')
+  const [choisi, setChoisi] = useState<string | null>(null)
+  const [anime, setAnime] = useState(false)
+  const canevas = useRef<HTMLCanvasElement>(null)
+  const toile = useRef<Scene | null>(null)
+  const [forme, setForme] = useState<'usine' | 'reseau'>('usine')
+  const vus = useRef<Set<string> | null>(null)
+
+  useEffect(() => {
+    const choix = localStorage.getItem(CHOIX)
+    setAnime(choix ? choix === 'oui' : !matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }, [])
+
+  useEffect(() => {
+    const t = toile.current = new (forme === 'usine' ? Usine : Toile)(canevas.current!, setChoisi)
+    t.demarrer()
+    return () => { t.arreter(); toile.current = null }
+  }, [forme])
+
+  useEffect(() => {
+    let fini = false, attente: ReturnType<typeof setTimeout>
+    const lire = async () => {
+      if (!document.hidden) try {
+        const r = await fetch('/api/activite')
+        if (r.status === 401 || r.redirected) return location.assign('/ferme')
+        const d = await r.json()
+        if (fini) return
+        if (d.suivis) { setRecu(d); setErreur('') } else setErreur(d.erreur ?? 'L’activité ne peut pas être lue.')
+      } catch { if (!fini) setErreur('La connexion a été perdue. Nouvel essai en cours.') }
+      if (!fini) attente = setTimeout(lire, RYTHME)
+    }
+    void lire()
+    return () => { fini = true; clearTimeout(attente) }
+  }, [])
+
+  const { noeuds, liens } = useMemo(() => construire(projet, personnes, taches, recu?.suivis ?? {}, recu?.maintenant ?? 0), [projet, personnes, taches, recu])
+  const faits = useMemo(() => journal(personnes, recu?.suivis ?? {}), [personnes, recu])
+
+  useEffect(() => {
+    if (!recu) return
+    toile.current?.donner(noeuds, liens, personnes.map((p) => p.id))
+    // Seuls les événements arrivés depuis la dernière lecture voyagent sur le graphique.
+    const neufs = vus.current ? faits.filter((f) => !vus.current!.has(f.cle)).reverse() : []
+    vus.current = new Set(faits.map((f) => f.cle))
+    neufs.forEach((f, i) => toile.current?.passer(f.de, f.vers, 250 + i * 220))
+  }, [noeuds, liens, faits, personnes, recu, forme])
+  useEffect(() => { if (toile.current) toile.current.anime = anime }, [anime, forme])
+  useEffect(() => { if (toile.current) toile.current.choisi = choisi }, [choisi, forme])
+
+  const actifs = noeuds.filter((n) => n.genre === 'claude' || n.genre === 'agent')
+  const n = noeuds.find((x) => x.id === choisi)
+  const rienRecu = recu && !Object.keys(recu.suivis).length
+  return (
+    <main className="graphe">
+      <h1 className="masque">Graphique du travail en direct</h1>
+      <div className="scene">
+        <canvas key={forme} ref={canevas} role="img" aria-label="Vue animée des Claude, de leurs agents, des tâches et des fichiers. Les mêmes informations sont écrites à côté." />
+        <fieldset className="formes">
+          <legend className="masque">Affichage</legend>
+          {([['usine', 'Usine'], ['reseau', 'Réseau']] as const).map(([v, nom]) => (
+            <label key={v}><input type="radio" name="forme" checked={forme === v} onChange={() => setForme(v)} />{nom}</label>
+          ))}
+        </fieldset>
+        <div className="zoom">
+          <button onClick={() => toile.current?.zoomer(1.3)} aria-label="Agrandir">+</button>
+          <button onClick={() => toile.current?.zoomer(1 / 1.3)} aria-label="Réduire">−</button>
+          <button onClick={() => toile.current?.recentrer()}>Recentrer</button>
+          <button aria-pressed={anime} onClick={() => { localStorage.setItem(CHOIX, anime ? 'non' : 'oui'); setAnime(!anime) }}>{anime ? 'Figer' : 'Animer'}</button>
+        </div>
+        {n && (
+          <div className="fiche" role="status">
+            <strong>{n.nom}</strong>
+            <span>{n.detail}</span>
+            {n.genre === 'tache' && n.adresse && <Link href={n.adresse}>Ouvrir la tâche</Link>}
+            {n.genre === 'projet' && n.adresse && <a href={n.adresse} target="_blank" rel="noreferrer">Ouvrir le dépôt</a>}
+          </div>
+        )}
+      </div>
+      <aside>
+        {erreur && <p role="alert" className="erreur">{erreur}</p>}
+        <h2>En ce moment</h2>
+        <ul className="equipe">
+          {actifs.map((x) => (
+            <li key={x.id} className={x.genre} data-actif={x.actif}>
+              <button onClick={() => setChoisi(x.id === choisi ? null : x.id)} aria-pressed={x.id === choisi}>
+                {x.genre === 'claude' ? <Photo id={x.personne!} taille={28} /> : <i />}
+                <span><strong>{x.nom}</strong><small>{x.detail}</small></span>
+                {x.actif && <em>Actif</em>}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {rienRecu && <p className="avis">Le graphique s’anime dès qu’un Claude travaille avec le suivi activé. <Link href="/claude#suivi">Activer le suivi</Link></p>}
+        {faits.length > 0 && <>
+          <h2>Ce qui vient de se passer</h2>
+          <ol className="journal">
+            {faits.slice(0, 40).map((f, i) => <li key={`${f.cle}:${i}`}><time dateTime={new Date(f.t).toISOString()}>{heure.format(f.t)}</time><span>Claude de {f.personne.login} {f.texte}</span></li>)}
+          </ol>
+        </>}
+      </aside>
+    </main>
+  )
+}
