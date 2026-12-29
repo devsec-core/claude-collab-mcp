@@ -50,3 +50,5 @@ export function ecrireAccord(a: Accord) {
   const texte = `Tâches créées : ${a.taches.map((t) => `#${t.numero}`).join(', ')}`
   return `${texte}\n\n${cacher('accord', a)}`
 }
+/** Empêche un message écrit à la main de se faire passer pour le gérant. */
+export const nettoyer = (t: string) => t.replaceAll('<!-- collab:', '<!-- ').trim()
