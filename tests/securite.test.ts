@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import test from 'node:test'
+process.env.COLLAB_DOSSIER = mkdtempSync(join(tmpdir(), 'collab-'))
+const { cleValide, cookieValide, creerCode, hoteLocal, memeOrigine, utiliserCode, valeurCookie } = await import('../lib/acces.ts')
+const { estDepot, estLogin } = await import('../lib/config.ts')
+const { Equipe, lireCommentaire, lireFiche, lireTacheFiche, nomDeFichier, texteTache } = await import('../lib/format.ts')
+const { lireReglages } = await import('../lib/reglages.ts')
+const { lireNumero, refusValidation, versTaches } = await import('../lib/taches.ts')
+type Pull = import('../lib/taches.ts').Pull
+type Fiche = import('../lib/taches.ts').Fiche
+
+const pull = (n: number, plus = {}): Pull => ({
+  number: 50 + n, title: '', body: '', html_url: '', draft: false, user: { id: 1, login: 'a' },
+  head: { ref: `tache/${n}`, sha: 'abc', repo: { full_name: 'o/r' } }, base: { ref: 'main' }, ...plus,
+})
+const fiche = (numero: number, plus = {}): Fiche => ({ numero, titre: 't', texte: 'x', responsable: null, pris: null, etat: 'ouverte', question: false, ...plus })
+
+test('seul le site de cet ordinateur est accepté comme hôte et origine', () => {
+  assert.ok(hoteLocal('127.0.0.1:4823'))
+  for (const h of ['pirate.fr:4823', 'localhost:4823', '127.0.0.1.pirate.fr:4823', '127.0.0.1', '', null]) assert.ok(!hoteLocal(h))
+  assert.ok(memeOrigine('http://127.0.0.1:4823', '127.0.0.1:4823'))
+  for (const o of ['http://127.0.0.1:3000', 'https://127.0.0.1:4823', 'null', null]) assert.ok(!memeOrigine(o, '127.0.0.1:4823'))
+})
