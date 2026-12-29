@@ -1,0 +1,97 @@
+import type { Lien, Noeud } from '../lib/graphe.ts'
+import type { Etat } from '../lib/taches.ts'
+
+import type { Lieu } from '../lib/atelier.ts'
+export type { Lieu }
+export type Bornes = { x0: number; y0: number; x1: number; y1: number }
+/** Place gardée en haut et en bas de l'écran pour les boutons. */
+const HAUT = 74, BAS = 74
+
+/** Ce que l'usine et le réseau partagent : couleurs du site, photos, déplacement, zoom et sélection. */
+export abstract class Scene {
+  protected readonly c: CanvasRenderingContext2D
+  protected k: Record<string, string> = {}
+  protected police = 'sans-serif'
+  protected photos = new Map<number, HTMLImageElement>()
+  protected vue = { x: 0, y: 0, z: 1 }
+  protected survol: string | null = null
+  /** Suit le réglage de l'ordinateur, sauf si la personne a choisi elle-même. */
+  anime = true
+  private libre = false
+  private pose = false
+  private image = 0
+  private avant = 0
+  private tenu: { id: string | null; x: number; y: number; bouge: boolean } | null = null
+  private doigts = new Map<number, Lieu>()
+  private readonly taille: ResizeObserver
+  private readonly fin = new AbortController()
+  choisi: string | null = null
+
+  constructor(protected readonly toile: HTMLCanvasElement, private readonly choisir: (id: string | null) => void) {
+    this.c = toile.getContext('2d')!
+    this.lireCouleurs()
+    const signal = this.fin.signal
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => this.lireCouleurs(), { signal })
+    this.taille = new ResizeObserver(() => { this.ajuster(); this.disposer() })
+    this.ajuster()
+  }
+  demarrer() { this.taille.observe(this.toile); this.image = requestAnimationFrame(this.boucle) }
+  arreter() { cancelAnimationFrame(this.image); this.taille.disconnect(); this.fin.abort() }
+
+  abstract donner(noeuds: Noeud[], liens: Lien[], personnes: number[]): void
+  /** Un vrai événement va d'un élément à un autre. */
+  abstract passer(de: string, vers: string, retard: number): void
+  protected abstract disposer(): void
+  /** Un soixantième de seconde. */
+  protected abstract avancer(): void
+  protected abstract bornes(): Bornes | null
+  protected abstract dessiner(t: number): void
+  protected abstract sous(p: Lieu): string | null
+  /** Déplace un élément à la main ; faux si la scène ne le permet pas. */
+  protected tirer(_id: string, _p: Lieu) { return false }
+
+  protected get l() { return this.toile.clientWidth }
+  protected get h() { return this.toile.clientHeight }
+  private lireCouleurs() {
+    this.police = getComputedStyle(this.toile).fontFamily
+    const s = document.createElement('i')
+    this.toile.parentElement!.append(s)
+    for (const v of ['fond', 'cote', 'gris', 'champ', 'trait', 'bord', 'encre', 'doux', 'accent', 'sur', 'vert']) {
+      s.style.color = `var(--${v})`
+      this.k[v] = getComputedStyle(s).color
+    }
+    s.remove()
+  }
+  private ajuster() {
+    const d = devicePixelRatio || 1
+    this.toile.width = this.l * d
+    this.toile.height = this.h * d
+  }
+  protected echelle(b: Bornes) {
+    return Math.min(1.5, Math.max(0.1, Math.min((this.l - 24) / (b.x1 - b.x0), (this.h - HAUT - BAS) / (b.y1 - b.y0))))
+  }
+  private cadrer() {
+    const b = this.bornes()
+    if (this.libre || !b || !this.l) return
+    const z = this.echelle(b), k = this.pose && this.anime ? 0.08 : 1
+    const but = { z, x: -(b.x0 + b.x1) / 2 * z, y: -(b.y0 + b.y1) / 2 * z + (HAUT - BAS) / 2 }
+    this.vue = { z: this.vue.z + (but.z - this.vue.z) * k, x: this.vue.x + (but.x - this.vue.x) * k, y: this.vue.y + (but.y - this.vue.y) * k }
+    this.pose = true
+  }
+
+  private boucle = (t: number) => {
+    // Pas fixes : la vitesse ne dépend pas de l'écran.
+    const pas = Math.min(5, Math.floor((t - this.avant) * 0.06))
+    for (let i = 0; i < pas; i++) { this.avancer(); this.cadrer() }
+    if (pas) this.avant = pas === 5 ? t : this.avant + pas / 0.06
+    const { c, vue } = this, d = devicePixelRatio || 1
+    c.setTransform(d, 0, 0, d, 0, 0)
+    c.clearRect(0, 0, this.l, this.h)
+    c.translate(this.l / 2 + vue.x, this.h / 2 + vue.y)
+    c.scale(vue.z, vue.z)
+    this.dessiner(this.anime ? t : 0)
+    c.globalAlpha = 1
+    this.image = requestAnimationFrame(this.boucle)
+  }
+
+}
