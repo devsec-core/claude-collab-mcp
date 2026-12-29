@@ -72,6 +72,57 @@ const distant = () => !!lireReglages().projet?.depot
 export const enregistrer = (d: string, p: Personne, message: string) => gitOk(d, [...auteur(p), 'commit', '--quiet', '--no-verify', '-m', message])
 const tete = async (ref = 'HEAD') => (await git(dossierCoffre(), ['rev-parse', '--verify', '--quiet', ref])).out.trim()
 
+/** Garde ce que la personne a changé à la main dans le dossier, par exemple avec Obsidian. */
+async function capturer() {
+  const d = dossierCoffre()
+  // La liste des membres ne se modifie que depuis le site.
+  await git(d, ['checkout', '--quiet', 'HEAD', '--', 'equipe.json'])
+  const etat = (await gitOk(d, ['status', '--porcelain', '-z', '--untracked-files=all', '--no-renames'])).split('\0').filter(Boolean).map((l) => l.slice(3))
+  if (!etat.length) return
+  const gros: string[] = []
+  // Un nom refusé par Windows bloquerait la synchronisation des autres.
+  for (const f of etat) if (NOM_REFUSE.test(f) || ((await stat(join(d, f)).catch(() => null))?.size ?? 0) > TROP_GROS) gros.push(f)
+  const garder = etat.filter((f) => !gros.includes(f))
+  if (gros.length) memoire().erreur = `Fichier non partagé, car trop lourd ou mal nommé : ${gros[0]}`
+  if (!garder.length) return
+  await gitOk(d, ['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'], garder.map((f) => `:(literal)${f}`).join('\0'))
+  if ((await git(d, ['diff', '--cached', '--quiet'])).code) { await enregistrer(d, moi(), 'Modifie des fichiers du dossier'); memoire().version++ }
+}
+
+/** Récupère le travail des autres et le réunit au nôtre. En cas de conflit, notre version est gardée à part. */
+async function integrer() {
+  const m = memoire(), d = dossierCoffre()
+  m.erreur = null
+  await capturer()
+  if (!distant()) { m.synchro = Date.now(); return }
+  await gitOk(d, ['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', '+refs/activite/*:refs/activite/*'])
+  const [ici, la] = [await tete(), await tete('refs/remotes/origin/main')]
+  if (ici !== la) {
+    if (!(await git(d, ['merge-base', '--is-ancestor', ici, la])).code) await gitOk(d, ['merge', '--quiet', '--ff-only', la])
+    else if ((await git(d, ['merge-base', '--is-ancestor', la, ici])).code && (await git(d, [...auteur(moi()), 'rebase', '--quiet', la])).code) {
+      await git(d, ['rebase', '--abort'])
+      await garderACote(la)
+    }
+    m.version++
+    if (await tete() !== la) await pousser()
+  }
+  m.synchro = Date.now()
+}
+async function garderACote(la: string) {
+  const d = dossierCoffre(), depart = (await gitOk(d, ['merge-base', 'HEAD', la])).trim()
+  const mien = await tete()
+  const changes = (await gitOk(d, ['diff', '--name-only', '--no-renames', '--diff-filter=AM', '-z', depart, mien])).split('\0').filter(Boolean)
+  const copies: [string, string][] = []
+  for (const f of changes) {
+    const [a, b] = [await git(d, ['show', `${mien}:${f}`]), await git(d, ['show', `${la}:${f}`])]
+    if (a.out !== b.out) copies.push([join(dirname(f), `${basename(f, extname(f))} (copie de ${moi().login} ${mien.slice(0, 7)})${extname(f)}`), a.out])
+  }
+  await gitOk(d, ['update-ref', `refs/sauvegardes/${mien}`, mien])
+  await gitOk(d, ['reset', '--quiet', '--hard', la])
+  for (const [f, texte] of copies) await deposer(f, texte)
+  await capturer()
+}
+const pousser = () => gitOk(dossierCoffre(), ['push', '--quiet', 'origin', 'HEAD:refs/heads/main'])
 async function deposer(chemin: string, texte: string) {
   const f = join(dossierCoffre(), chemin)
   await mkdir(dirname(f), { recursive: true })
