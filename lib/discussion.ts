@@ -46,3 +46,7 @@ export function ecrireReponse(r: Reponse) {
     cacher('gerant', r),
   ].filter(Boolean).join('\n\n')
 }
+export function ecrireAccord(a: Accord) {
+  const texte = `Tâches créées : ${a.taches.map((t) => `#${t.numero}`).join(', ')}`
+  return `${texte}\n\n${cacher('accord', a)}`
+}
