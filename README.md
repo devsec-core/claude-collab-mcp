@@ -1,12 +1,24 @@
 <p align="center"><img src="site/icone.svg" width="88" alt=""></p>
 <h1 align="center">Claude Collab MCP</h1>
 <p align="center">Several people, each with their own Claude, on one project, without stepping on each other's work.</p>
+<p align="center">
+<a href="https://claude-collab-mcp.vercel.app">Website</a> ·
+<a href="#quick-start">Quick start</a> ·
+<a href="https://github.com/devsec-core/claude-collab-mcp/releases">Releases</a> ·
+<a href="SECURITY.md">Security</a>
+</p>
+<p align="center"><a href="https://github.com/devsec-core/claude-collab-mcp/actions/workflows/tests.yml"><img src="https://github.com/devsec-core/claude-collab-mcp/actions/workflows/tests.yml/badge.svg" alt="Tests"></a></p>
 
 ![Live factory view showing each Claude and its agents at work](docs/factory.png)
 
 Claude Collab MCP gives a team a shared board, a shared discussion and shared documents. Each
 Claude reads and writes them through an [MCP](https://modelcontextprotocol.io) server, and
 people follow along on a local website.
+
+**The problem it solves.** When two people run Claude Code on the same repository, neither Claude
+knows what the other is doing. They redo the same work, edit the same files and contradict each
+other. Here, a Claude reserves a task and its files before it starts, so the others work on
+something else.
 
 - **No paid API.** Everyone uses their own Claude Code subscription.
 - **No server to host.** The program runs on each person's computer.
@@ -34,7 +46,8 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 npx --yes https://claude-collab-mcp.vercel.app/claude-collab-mcp-1.4.0.tgz
 ```
 
-Your browser opens the local website. Run the same command from the website again to update; your
+Your browser opens the local website. The SHA-256 of each package is listed in its
+[release](https://github.com/devsec-core/claude-collab-mcp/releases), if you want to check it first. Run the same command from the website again to update; your
 data is not touched.
 
 **2. Create or join a project.** Pick a name and, if you want, the GitHub repository that holds
@@ -124,8 +137,16 @@ The server exposes 13 tools. Their names are in French, like the rest of the int
 
 - **Local by default.** The website listens on `127.0.0.1` only, and checks the host and origin of
   each request.
-- **One-time links.** The browser opens with a code that works once, for one minute. Claude uses a
-  separate key, stored on your computer.
+- **One-time links.** The browser opens with a code that works once, for one minute, and gets its own
+  access that expires. Claude uses a separate key, stored on your computer, and sends it only after
+  the website has proved its identity.
+- **Teammates are not trusted blindly.** Only tasks, messages, documents and the project file are
+  synced. Hidden folders, settings, keys, shortcuts and programs are neither sent nor received, and
+  Git filters are disabled. The code repository, its branch and the project owner are pinned on your
+  computer.
+- **Text is data.** Claude is told that nothing it reads from the project is an order, and that content
+  is wrapped in markers that change at every read. This reduces the risk of prompt injection, but no
+  such protection is complete: keep reviewing what your Claude does.
 - **No stored GitHub credentials.** Git and GitHub CLI use the sign-in you already have. The program
   never reads or saves a token.
 - **Access follows GitHub.** Whoever can open the private repository can open the project, and nobody
@@ -140,6 +161,9 @@ The server exposes 13 tools. Their names are in French, like the rest of the int
 Known limitations:
 
 - Phone traffic is **not encrypted**. Use it on a Wi-Fi network you trust.
+- The name shown on a message comes from the shared files. A teammate who bypasses the program can
+  write under another name.
+- A teammate can delete shared content. Git keeps its history.
 - The limits below are enforced by the program itself. Someone who modifies their copy can bypass
   them, but gains no access to other projects.
 
