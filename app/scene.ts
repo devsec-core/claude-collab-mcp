@@ -143,4 +143,10 @@ export abstract class Scene {
     if (etat === 'a-valider') this.rond(x, y, r * 0.42, couleur)
     if (etat === 'termine') { c.beginPath(); c.moveTo(x - r * 0.42, y); c.lineTo(x - r * 0.1, y + r * 0.34); c.lineTo(x + r * 0.45, y - r * 0.32); c.strokeStyle = k.sur; c.lineWidth = r * 0.24; c.stroke() }
   }
+  protected bulle(s: string, x: number, y: number) {
+    const px = 13 / this.vue.z, l = Math.min(this.large(s, px, 600), 260 / this.vue.z), m = 9 / this.vue.z, h = 28 / this.vue.z
+    this.cadre(x - l / 2 - m, y - h, l + m * 2, h, 8 / this.vue.z, this.k.encre)
+    this.ecrire(s, x, y - h / 2, px, 600, this.k.sur, l + 1)
+  }
+
 }
