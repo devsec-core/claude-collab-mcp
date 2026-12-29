@@ -1,6 +1,28 @@
 {
   "name": "claude-collab-mcp",
   "private": true,
+  "description": "A shared board for teams where everyone has their own Claude Code: tasks, discussion, documents and a live view, over MCP.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "ai-agents",
+    "multi-agent",
+    "collaboration",
+    "local-first"
+  ],
+  "homepage": "https://claude-collab-mcp.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/devsec-core/claude-collab-mcp.git"
+  },
+  "bugs": "https://github.com/devsec-core/claude-collab-mcp/issues",
+  "author": "devsec-core",
+  "engines": {
+    "node": ">=22"
+  },
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
