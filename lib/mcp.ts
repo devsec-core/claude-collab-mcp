@@ -92,5 +92,16 @@ export function serveur(moi_: Personne | null, equipe: Equipe | null, port: stri
     description: 'Les derniers messages échangés sur le site par l’équipe et ses Claude.' },
   () => repondre(async () => versTexte(await lireSalon()) || 'La discussion est vide.'))
 
+  s.registerTool('repondre', { title: 'Écrire dans la discussion', annotations: ecriture, inputSchema: Reponse.shape,
+    description: 'Écrit dans la discussion commune. Peut poser une question à choix et proposer des tâches, que les personnes acceptent sur le site. Texte simple, sans Markdown.' },
+  (r) => repondre(async () => {
+    const c = await lire(), inconnu = r.directives.find((d) => !membre(c, d.responsable))
+    if (inconnu) throw new Refus(`« ${inconnu.responsable} » ne fait pas partie de l'équipe. Choix : ${c.equipe.membres.map((p) => p.login).join(', ')}.`)
+    if (r.directives.length > 12) throw new Refus('Proposez 12 tâches au plus.')
+    await publier(personne, ecrireReponse({ ...r, message: nettoyer(r.message), directives: r.directives.map((d, i) => ({ ...d, apresDirectives: d.apresDirectives.filter((n) => n >= 1 && n <= i) })) }))
+    faire('écrit dans la discussion')
+    return 'Message publié dans la discussion.'
+  }))
+
   return s
 }
