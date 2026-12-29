@@ -128,3 +128,39 @@ async function deposer(chemin: string, texte: string) {
   await mkdir(dirname(f), { recursive: true })
   await writeFile(f, texte)
 }
+
+const DEPASSE = /\[rejected\]|fetch first|non-fast-forward|cannot lock ref|failed to update ref|incorrect old value/i
+/**
+ * Écrit dans le coffre comme une seule opération : dernière version, décision, envoi.
+ * Si quelqu'un a écrit entre-temps, `decider` est rappelé sur la nouvelle version. Une tâche ne peut donc pas être prise deux fois.
+ */
+export function ecrire<T>(message: string, decider: (c: Contenu) => Ecriture<T>): Promise<T> {
+  memoire().usage = Date.now()
+  return verrou(async () => {
+    const m = memoire(), d = dossierCoffre()
+    for (let essai = 0; essai < 8; essai++) {
+      try { await integrer() } catch (e) { if (e instanceof ErreurGit && DEPASSE.test(e.message)) continue; m.erreur = expliquer(e); throw e }
+      const avant = await tete()
+      const { valeur, fichiers } = decider(await charger())
+      try {
+        for (const [f, t] of Object.entries(fichiers)) await deposer(f, t)
+        await gitOk(d, ['add', '--', ...Object.keys(fichiers)])
+        if ((await git(d, ['diff', '--cached', '--quiet'])).code) {
+          await enregistrer(d, moi(), message)
+          if (distant()) await pousser()
+        }
+        m.version++
+        m.synchro = Date.now()
+        return valeur
+      } catch (e) {
+        await git(d, ['reset', '--quiet', '--hard', avant])
+        for (const f of Object.keys(fichiers)) if ((await git(d, ['cat-file', '-e', `${avant}:${f}`])).code) await rm(join(d, f), { force: true })
+        m.version++
+        if (!(e instanceof ErreurGit && DEPASSE.test(e.message))) throw e
+        await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (essai + 1)))
+      }
+    }
+    throw new Refus('Beaucoup de personnes écrivent en même temps. Réessayez dans un instant.')
+  })
+}
+export const expliquer = (e: unknown) => (e instanceof HorsLigne ? 'GitHub est injoignable. Vous voyez la dernière version reçue.' : 'La synchronisation a échoué. Nouvel essai en cours.')
