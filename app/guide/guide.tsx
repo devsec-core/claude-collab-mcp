@@ -10,6 +10,7 @@ export function Guide({ etapes, nouveau }: { etapes: Etape[]; nouveau: boolean }
   useEffect(() => { if (i) titre.current?.focus() }, [i])
   return (
     <main className="guide">
+      <title>{nouveau ? 'Nouveautés' : 'Guide'}</title>
       <header>
         <p>{nouveau ? 'Nouveautés' : 'Guide'}, {i + 1} sur {etapes.length}</p>
         <form action={terminerGuide}><button className="lien">Passer</button></form>

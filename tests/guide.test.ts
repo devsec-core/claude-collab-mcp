@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { VERSION } from '../lib/config.ts'
-import { etapesDepuis, guide } from '../lib/guide.ts'
+import { astuces, dejaLues, etapesDepuis, guide } from '../lib/guide.ts'
 
 const lire = (f: string) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 test('chaque outil de Claude et chaque écran est expliqué dans le guide', () => {
@@ -14,8 +14,17 @@ test('chaque outil de Claude et chaque écran est expliqué dans le guide', () =
 test('la version suit la dernière nouveauté du guide', () => {
   assert.equal(guide.map((e) => e.version).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1), VERSION)
 })
-test('tout le guide la première fois, puis seulement les nouveautés', () => {
-  assert.equal(etapesDepuis(undefined).length, guide.length)
+test('quatre étapes la première fois, puis seulement les nouveautés', () => {
+  assert.deepEqual(etapesDepuis(undefined).map((e) => e.id), ['coffre', 'claude', 'discussion', 'taches'])
+  assert.ok(guide.every((e) => e.depart || e.page), 'chaque étape est montrée quelque part')
   assert.equal(etapesDepuis('0.9.0').length, guide.length)
   assert.equal(etapesDepuis(VERSION).length, 0)
+})
+test('chaque page explique une chose à la fois, et jamais deux fois', () => {
+  assert.deepEqual(astuces({}), {})
+  const debut = { guide: VERSION, vus: ['coffre', 'claude', 'discussion', 'taches'] }
+  assert.equal(astuces(debut).taches?.id, 'objectifs')
+  assert.equal(astuces({ ...debut, vus: [...debut.vus, 'objectifs'] }).taches?.id, 'tableau')
+  assert.equal(astuces({ guide: '1.2.0' }).taches, undefined)
+  assert.ok(dejaLues({ guide: '1.2.0' }).includes('confort') && !dejaLues({ guide: '1.2.0' }).includes('telephone'))
 })

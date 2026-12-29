@@ -1,45 +1,63 @@
+import type { Vue } from '../app/entete.tsx'
+
 /**
- * Le guide montré à la première ouverture, puis à chaque nouveauté.
+ * Le guide : quelques étapes (`depart`) à la première ouverture, puis chaque nouveauté.
+ * Les autres étapes s'affichent à la première visite de leur `page`.
  * Une fonctionnalité ajoutée doit avoir une étape ici, avec la nouvelle VERSION de config.ts :
  * tests/guide.test.ts échoue si un écran ou un outil de Claude n'est expliqué nulle part.
  */
-export type Etape = { id: string; version: string; titre: string; texte: string[]; lien?: { nom: string; adresse: string }; vues: string[]; outils: string[] }
+export type Etape = { id: string; version: string; titre: string; texte: string[]; lien?: { nom: string; adresse: string }; vues: string[]; outils: string[]; depart?: true; page?: Vue }
 
 export const guide: Etape[] = [
-  { id: 'coffre', version: '1.0.0', titre: 'Tout est dans votre dossier', vues: [], outils: [],
+  { id: 'coffre', depart: true, version: '1.0.0', titre: 'Tout est dans votre dossier', vues: [], outils: [],
     texte: ['Les tâches, la discussion et les documents sont de simples fichiers texte, dans le dossier ClaudeCollab de votre ordinateur. Obsidian peut l’ouvrir.',
       'Si vous êtes plusieurs, le dossier se synchronise par un dépôt GitHub privé. Le site public ne reçoit aucune de vos données.'] },
-  { id: 'claude', version: '1.0.0', titre: 'Branchez votre Claude', vues: ['claude'], outils: ['etat_du_projet', 'ouvrir_site'],
+  { id: 'claude', depart: true, version: '1.0.0', titre: 'Branchez votre Claude', vues: ['claude'], outils: ['etat_du_projet', 'ouvrir_site'],
     texte: ['Chaque personne utilise son propre Claude, avec son propre abonnement. Aucune API payante n’est appelée.', 'La page « Mon Claude » donne la phrase à lui envoyer. C’est à faire une seule fois.'],
     lien: { nom: 'Ouvrir Mon Claude', adresse: '/claude' } },
-  { id: 'discussion', version: '1.0.0', titre: 'Discutez au même endroit', vues: ['discussion'], outils: ['lire_discussion', 'repondre'],
+  { id: 'discussion', depart: true, version: '1.0.0', titre: 'Discutez au même endroit', vues: ['discussion'], outils: ['lire_discussion', 'repondre'],
     texte: ['Ce que vous écrivez est visible par toute l’équipe et par les Claude. Un Claude répond quand la personne le lui demande.', 'Il peut poser une question avec des choix, ou proposer des tâches. Rien n’est créé avant votre accord.'],
     lien: { nom: 'Ouvrir la discussion', adresse: '/?vue=discussion' } },
-  { id: 'taches', version: '1.0.0', titre: 'Répartissez le travail', vues: ['taches'], outils: ['creer_taches', 'lire_tache', 'modifier_tache', 'prendre_tache', 'rendre_tache', 'commenter_tache'],
+  { id: 'taches', depart: true, version: '1.0.0', titre: 'Répartissez le travail', vues: ['taches'], outils: ['creer_taches', 'lire_tache', 'modifier_tache', 'prendre_tache', 'rendre_tache', 'commenter_tache'],
     texte: ['Un Claude réserve une tâche avant de commencer. Deux Claude ne peuvent pas prendre la même, ni travailler sur les mêmes fichiers en même temps.', 'Une fois le travail prêt, une autre personne le relit et le valide. Dans un projet à une seule personne, vous le validez vous-même.'],
     lien: { nom: 'Ouvrir les tâches', adresse: '/?vue=taches' } },
-  { id: 'graphique', version: '1.0.0', titre: 'Regardez les Claude travailler', vues: ['graphe'], outils: ['suivi'],
+  { id: 'graphique', page: 'graphe', version: '1.0.0', titre: 'Regardez les Claude travailler', vues: ['graphe'], outils: ['suivi'],
     texte: ['L’usine montre le travail réel de chaque Claude et de ses agents. Elle s’agrandit avec leur nombre. La vue Réseau montre les liens entre tâches, agents et fichiers.', 'Vos demandes et le contenu de vos fichiers n’y sont jamais envoyés.'],
     lien: { nom: 'Ouvrir le graphique', adresse: '/?vue=graphe' } },
-  { id: 'equipe', version: '1.0.0', titre: 'Invitez votre équipe', vues: ['equipe'], outils: [],
+  { id: 'equipe', page: 'equipe', version: '1.0.0', titre: 'Invitez votre équipe', vues: ['equipe'], outils: [],
     texte: ['Un projet accueille dix Claude au plus, un par personne. Chaque personne a un seul projet à la fois.', 'La page « Équipe » permet d’inviter quelqu’un avec son pseudo GitHub, ou de quitter le projet.'],
     lien: { nom: 'Ouvrir Équipe', adresse: '/equipe' } },
-  { id: 'documents', version: '1.1.0', titre: 'Écrivez vos règles et vos notes', vues: ['documents'], outils: ['lire_documents', 'ecrire_document'],
-    texte: ['La page « Documents » garde les règles, les décisions et les notes du projet. Vous pouvez les lire et les modifier, et votre Claude aussi.', 'Si deux personnes modifient le même document, la seconde est prévenue et rien n’est écrasé.'],
+  { id: 'documents', page: 'documents', version: '1.1.0', titre: 'Écrivez vos règles et vos notes', vues: ['documents'], outils: ['lire_documents', 'ecrire_document'],
+    texte: ['La page « Documents » garde les règles, les décisions et les notes du projet. Vous pouvez les lire et les modifier, et votre Claude aussi.', 'Si deux personnes modifient le même document, la seconde est prévenue et rien n’est écrasé.'],
     lien: { nom: 'Ouvrir les documents', adresse: '/documents' } },
-  { id: 'objectifs', version: '1.1.0', titre: 'Suivez vos objectifs', vues: [], outils: [],
-    texte: ['Donnez un même objectif à plusieurs tâches, comme « Page d’accueil prête ». La page « Tâches » montre combien sont finies.', 'L’objectif se choisit en créant la tâche, ou plus tard dans sa page. Votre Claude peut aussi les ranger.'],
+  { id: 'objectifs', page: 'taches', version: '1.1.0', titre: 'Suivez vos objectifs', vues: [], outils: [],
+    texte: ['Donnez un même objectif à plusieurs tâches, comme « Page d’accueil prête ». La page « Tâches » montre combien sont finies.', 'L’objectif se choisit en créant la tâche, ou plus tard dans sa page. Votre Claude peut aussi les ranger.'],
     lien: { nom: 'Ouvrir les tâches', adresse: '/?vue=taches' } },
-  { id: 'retrouver', version: '1.1.0', titre: 'Retrouvez ce qui s’est passé', vues: ['recherche'], outils: [],
+  { id: 'retrouver', page: 'recherche', version: '1.1.0', titre: 'Retrouvez ce qui s’est passé', vues: ['recherche'], outils: [],
     texte: ['Après une absence, la discussion affiche les nouveaux messages et les tâches finies depuis votre dernière visite.', 'La recherche regarde dans les tâches, les messages et les documents. En bas de chaque tâche, l’historique dit qui l’a créée, prise et validée.'],
     lien: { nom: 'Ouvrir la recherche', adresse: '/recherche' } },
-  { id: 'tableau', version: '1.2.0', titre: 'Voyez toutes les tâches d’un coup d’œil', vues: [], outils: [],
-    texte: ['Les tâches sont rangées en colonnes, de « À faire » à « Terminé ». Sur grand écran, une tâche s’ouvre à côté de la liste.', 'Dans l’usine, touchez un employé pour voir sa tâche en cours et l’ouvrir.'],
+  { id: 'tableau', page: 'taches', version: '1.2.0', titre: 'Voyez toutes les tâches d’un coup d’œil', vues: [], outils: [],
+    texte: ['Les tâches sont rangées en colonnes, de « À faire » à « Terminé ». Sur grand écran, une tâche s’ouvre à côté de la liste.', 'Dans l’usine, touchez un employé pour voir sa tâche en cours et l’ouvrir.'],
     lien: { nom: 'Ouvrir les tâches', adresse: '/?vue=taches' } },
-  { id: 'confort', version: '1.2.0', titre: 'Allez plus vite', vues: [], outils: [],
-    texte: ['Ctrl + K, ou ⌘ + K sur Mac, ouvre la recherche depuis n’importe quelle page. Les résultats arrivent pendant que vous écrivez.', 'Un document s’affiche mis en forme pendant que vous l’écrivez. Le bouton rond, à côté de « Guide », choisit le thème clair ou sombre.'] },
+  { id: 'confort', page: 'documents', version: '1.2.0', titre: 'Allez plus vite', vues: [], outils: [],
+    texte: ['Ctrl + K, ou ⌘ + K sur Mac, ouvre la recherche depuis n’importe quelle page. Les résultats arrivent pendant que vous écrivez.', 'Un document s’affiche mis en forme pendant que vous l’écrivez. Le thème clair ou sombre se choisit dans le menu de votre photo.'] },
+  { id: 'suspens', page: 'discussion', version: '1.3.0', titre: 'Voyez ce qui vous attend', vues: [], outils: [],
+    texte: ['En haut de la discussion, « À faire par vous » réunit les questions, les tâches proposées et le travail à valider.'],
+    lien: { nom: 'Ouvrir la discussion', adresse: '/?vue=discussion' } },
+  { id: 'telephone', page: 'equipe', version: '1.3.0', titre: 'Suivez le projet depuis votre téléphone', vues: ['telephone'], outils: [],
+    texte: ['Le menu de votre photo permet d’ouvrir le projet sur un téléphone, avec un code à scanner. Votre ordinateur doit rester allumé, sur le même Wi-Fi.', 'C’est désactivé au départ. Vous pouvez retirer un téléphone à tout moment.'],
+    lien: { nom: 'Ouvrir cette page', adresse: '/telephone' } },
 ]
 
 const nombre = (v: string) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0)
-/** Tout le guide la première fois, puis seulement ce qui est nouveau depuis la dernière lecture. */
-export const etapesDepuis = (vu: string | undefined) => (vu ? guide.filter((e) => nombre(e.version) > nombre(vu)) : guide)
+/** L'essentiel la première fois, puis seulement ce qui est nouveau depuis la dernière lecture. */
+export const etapesDepuis = (vu: string | undefined) => guide.filter((e) => (vu ? nombre(e.version) > nombre(vu) : e.depart))
+
+/** Étapes déjà lues. Une personne venue d'une ancienne version avait lu tout le guide d'alors. */
+export const dejaLues = (r: { guide?: string; vus?: string[] }) => r.vus ?? (r.guide ? guide.filter((e) => nombre(e.version) <= nombre(r.guide!)).map((e) => e.id) : [])
+/** L'étape à montrer sur chaque page, une seule à la fois. */
+export function astuces(r: { guide?: string; vus?: string[] }): Partial<Record<Vue, Etape>> {
+  if (!r.guide) return {}
+  const lues = dejaLues(r)
+  return Object.fromEntries(guide.filter((e) => e.page && !lues.includes(e.id)).reverse().map((e) => [e.page, e]))
+}
