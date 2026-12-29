@@ -346,7 +346,7 @@ export const anglais = {
   'Aucune tâche prise sur cette période.': 'No task taken over this period.',
   'Terminées': 'Done',
   'Encore en cours': 'Still in progress',
-  'Rendues sans être finies': 'Given back unfinished',
+  'Rendues sans être finies': 'Given back',
   'Temps de travail {0}': 'Working time {0}',
   'Aucun temps mesuré sur cette période.': 'No time measured over this period.',
   'Tâches terminées {0}': 'Tasks done {0}',
