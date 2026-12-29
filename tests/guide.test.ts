@@ -14,3 +14,8 @@ test('chaque outil de Claude et chaque écran est expliqué dans le guide', () =
 test('la version suit la dernière nouveauté du guide', () => {
   assert.equal(guide.map((e) => e.version).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1), VERSION)
 })
+test('tout le guide la première fois, puis seulement les nouveautés', () => {
+  assert.equal(etapesDepuis(undefined).length, guide.length)
+  assert.equal(etapesDepuis('0.9.0').length, guide.length)
+  assert.equal(etapesDepuis(VERSION).length, 0)
+})
