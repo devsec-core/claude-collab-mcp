@@ -19,3 +19,9 @@ test('le premier accord l’emporte', () => {
   const a = (proposition: number) => ecrireAccord({ proposition, etat: 'fait', taches: [] })
   assert.equal(accordDe(lireMessages([c(6, a(4)), c(7, a(5), 2), c(8, a(5))], gens), 5)?.id, 7)
 })
+test('le dernier message humain attend une réponse et l’auteur de chaque message est clair', () => {
+  const ms = lireMessages([c(1, 'un'), c(2, ecrireReponse(r)), c(3, 'deux', 2)], gens)
+  assert.equal(enAttente(ms)?.id, 3)
+  assert.equal(enAttente(ms.slice(0, 2)), null)
+  assert.match(versTexte(ms), /a : un[\s\S]*Claude de a : Très bien[\s\S]*b : deux/)
+})
