@@ -32,9 +32,9 @@ const parcourir = (d) => { for (const f of readdirSync(d)) {
 parcourir(join(p, 'site'))
 for (const f of ['installer.mjs', 'commun.mjs', 'mcp.mjs', 'brancher.mjs']) cpSync(join(import.meta.dirname, f), join(p, f))
 cpSync(join(racine, 'lib', 'declencheurs.json'), join(p, 'declencheurs.json'))
-cpSync(join(racine, 'LICENSE'), join(p, 'LICENSE'))
+for (const f of ['LICENSE', 'NOTICE']) cpSync(join(racine, f), join(p, f))
 writeFileSync(join(p, 'THIRD-PARTY-LICENSES.txt'), licences(racine))
-writeFileSync(join(p, 'package.json'), JSON.stringify({ name: 'claude-collab-mcp', version: VERSION, license: 'SEE LICENSE IN LICENSE', type: 'module', bin: { 'claude-collab-mcp': 'installer.mjs' }, engines: { node: '>=22' } }, null, 2))
+writeFileSync(join(p, 'package.json'), JSON.stringify({ name: 'claude-collab-mcp', version: VERSION, license: 'Apache-2.0', type: 'module', bin: { 'claude-collab-mcp': 'installer.mjs' }, engines: { node: '>=22' } }, null, 2))
 const site = join(racine, 'site')
 for (const f of readdirSync(site)) if (f.endsWith('.tgz')) rmSync(join(site, f))
 const nom = `claude-collab-mcp-${VERSION}.tgz`

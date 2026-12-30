@@ -1,4 +1,9 @@
-Thank you, but pull requests are not accepted for now. See
-[CONTRIBUTING.md](https://github.com/devsec-core/claude-collab-mcp/blob/main/CONTRIBUTING.md).
+**What people will see or be able to do after this change**
 
-Please open an issue instead and describe the problem and the cause you found.
+
+**How you checked it**
+
+
+- [ ] `npm test` and `npm run types` pass
+- [ ] New texts exist in French and in English, or I need help with one of them
+- [ ] For anything bigger than a small fix, an issue exists: #
