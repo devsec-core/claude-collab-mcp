@@ -15,6 +15,9 @@ export function proxy(req: NextRequest) {
   if (chemin === '/ferme' || chemin === '/ouvrir' || chemin === '/relier' || ICONES.test(chemin)) return NextResponse.next()
   if (!cookieValide(req.cookies.get(COOKIE)?.value, hote))
     return chemin.startsWith('/api/') ? NextResponse.json({ erreur: tr('Accès refusé.') }, { status: 401 }) : NextResponse.redirect(`http://${hote}/ferme`)
-  return NextResponse.next()
+  // La page demandée, pour que son squelette ait la bonne forme.
+  const entetes = new Headers(req.headers)
+  entetes.set('x-adresse', chemin + req.nextUrl.search)
+  return NextResponse.next({ request: { headers: entetes } })
 }
 export const config = { matcher: ['/((?!_next/static/).*)'] }

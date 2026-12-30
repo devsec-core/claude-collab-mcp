@@ -3,6 +3,10 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.8.1
+
+- Reloading a page shows its outline while it loads, as after the guide.
+
 ## 1.8.0
 
 - The phone page shows which phones are connected right now, when the others were last seen, and until

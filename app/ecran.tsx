@@ -24,3 +24,9 @@ export function Ecran() {
   }, [])
   return null
 }
+
+/** Une adresse peut viser une section qui n'existait pas encore pendant le squelette. */
+export function Section() {
+  useEffect(() => { if (location.hash && !scrollY) document.getElementById(location.hash.slice(1))?.scrollIntoView() }, [])
+  return null
+}
