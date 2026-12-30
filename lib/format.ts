@@ -60,6 +60,17 @@ export function lireOccupation(texte: string): Occupation {
   try { return Occupe.parse(JSON.parse(texte)) } catch { return { tient: [], attend: [] } }
 }
 
+// La fin d'une tâche : ce qui a été vérifié, le résumé pour la suite, et l'avis d'un autre Claude.
+const Login = z.string().refine(estLogin), Le = z.string().refine((d) => !Number.isNaN(Date.parse(d)))
+const Livraison = z.object({ par: Login, le: Le, sha: z.string().max(64).nullable(), commande: z.string().max(500).nullable(), constat: z.string().max(3000), relais: z.string().max(3000) })
+const Relecture = z.object({ par: Login, le: Le, sha: z.string().max(64), avis: z.enum(['favorable', 'corriger']), resume: z.string().max(5000) })
+/** `sha` : le travail exact qui a été vérifié, ou null sans dépôt de code. `commande` : vue réussir par ce programme, ou null. */
+export type Livraison = z.infer<typeof Livraison>
+export type Relecture = z.infer<typeof Relecture>
+const lireJson = <T>(forme: z.ZodType<T>, texte: string | null): T | undefined => { try { return texte === null ? undefined : forme.parse(JSON.parse(texte)) } catch { return undefined } }
+export const lireLivraison = (t: string | null) => lireJson(Livraison, t)
+export const lireRelecture = (t: string | null) => lireJson(Relecture, t)
+
 export const texteCommentaire = (c: Commentaire) =>
   ecrireFiche({ auteur: c.user?.login ?? null, compte: c.user?.id ?? null, date: c.created_at }, c.body)
 export function lireCommentaire(id: number, texte: string): Commentaire | null {

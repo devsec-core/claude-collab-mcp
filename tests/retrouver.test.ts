@@ -8,7 +8,7 @@ import { avancer, PAUSE } from '../lib/visite.ts'
 
 const alice = { id: 1, login: 'alice' }
 const fiche = (numero: number, plus: Partial<Fiche> = {}): Fiche => ({ numero, titre: `Tâche ${numero}`, texte: '', responsable: null, pris: null, etat: 'ouverte', question: false, objectif: null, ...plus })
-const contenu = (plus: Partial<Contenu>): Contenu => ({ equipe: { version: 1, nom: 'x', code: null, branche: 'main', createur: 1, ferme: false, membres: [alice] }, taches: [], discussion: [], echanges: {}, documents: [], occupations: {}, ...plus })
+const contenu = (plus: Partial<Contenu>): Contenu => ({ equipe: { version: 1, nom: 'x', code: null, branche: 'main', createur: 1, ferme: false, membres: [alice] }, taches: [], discussion: [], echanges: {}, documents: [], occupations: {}, livraisons: {}, relectures: {}, ...plus })
 
 test('la recherche ignore les accents, exige tous les mots et couvre tout le projet', () => {
   const c = contenu({

@@ -5,7 +5,7 @@ import type { Personne } from './config.ts'
 import { erreurPulls, lireFusionnes, lirePulls } from './depot.ts'
 import { accordDe, ecrireAccord, lireMessages, type Commentaire, type Directive } from './discussion.ts'
 import { lireObjectif, memeDocument, nouvelId, texteCommentaire, texteTache } from './format.ts'
-import { avecFichiers, dependances, ecrireDirective, pullDe, rubriques, versTaches, type Fiche, type Tache } from './taches.ts'
+import { avecFichiers, avecLivraisons, dependances, ecrireDirective, pullDe, rubriques, versTaches, type Fiche, type Tache } from './taches.ts'
 import { tr, versFiche } from './langue.ts'
 import { dossierCoffre } from './reglages.ts'
 
@@ -49,12 +49,12 @@ export async function lireTableau(neuf = false) {
   const c = await lire(), { equipe, occupations } = c
   const taches = versTaches(c.taches, await lirePulls(equipe.code, neuf), equipe.code, equipe.branche)
   void constater(c, taches).catch(() => {})
-  return avecFichiers(taches, occupations)
+  return avecLivraisons(avecFichiers(taches, occupations), c)
 }
 /** Tout ce que montre une page, avec une marque de version pour ne renvoyer que les changements. */
 export async function lireEtat() {
   const c = await lire()
-  const taches = avecFichiers(versTaches(c.taches, await lirePulls(c.equipe.code), c.equipe.code, c.equipe.branche), c.occupations)
+  const taches = avecLivraisons(avecFichiers(versTaches(c.taches, await lirePulls(c.equipe.code), c.equipe.code, c.equipe.branche), c.occupations), c)
   void constater(c, taches).catch(() => {})
   const m = memoire()
   const pulls = taches.map((t) => t.pull && `${t.pull.number}${t.pull.head.sha}${t.pull.draft}`).join()
@@ -146,7 +146,7 @@ export const corrigerTache = (n: number, x: Correction, vu: string) => changerTa
 export const empreinte = (t: string) => createHash('sha256').update(t).digest('hex')
 
 /** Modifie une tâche selon son état le plus récent. */
-export async function changerTache(n: number, titre: string, f: (t: Tache, fiche: Fiche, toutes: Tache[], c: Contenu) => Partial<Fiche>, message?: { moi: Personne; body: string } | null, plus?: Record<string, string>) {
+export async function changerTache(n: number, titre: string, f: (t: Tache, fiche: Fiche, toutes: Tache[], c: Contenu) => Partial<Fiche>, message?: { moi: Personne; body: string } | null, plus?: Record<string, string | null>) {
   const { equipe } = await lire()
   const pulls = await lirePulls(equipe.code)
   return ecrire(titre, (c) => {
@@ -156,6 +156,6 @@ export async function changerTache(n: number, titre: string, f: (t: Tache, fiche
     const neuve = { ...fiche, ...f(t, fiche, toutes, c) }
     if (neuve.responsable && neuve.responsable !== fiche.responsable) verifier(c, neuve.responsable)
     const m = message && commentaire(c.echanges[n] ?? [], message.moi, message.body)
-    return { valeur: { ...t, texte: neuve.texte }, fichiers: { [cheminTache(n)]: texteTache(neuve), ...(m && { [`taches/${n}/${m.id}.md`]: texteCommentaire(m) }), ...plus } }
+    return { valeur: { ...t, texte: neuve.texte, message: m?.id }, fichiers: { [cheminTache(n)]: texteTache(neuve), ...(m && { [`taches/${n}/${m.id}.md`]: texteCommentaire(m) }), ...plus } }
   })
 }

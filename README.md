@@ -51,7 +51,7 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app/en/):
 
 ```sh
-npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.10.1/claude-collab-mcp-1.10.1.tgz
+npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.11.0/claude-collab-mcp-1.11.0.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its
@@ -153,7 +153,7 @@ database and no analytics.
 
 ## MCP tools
 
-The server exposes 13 tools. Their names are in French so that existing setups keep working.
+The server exposes 18 tools. Their names are in French so that existing setups keep working.
 Their descriptions and answers follow the language you chose.
 
 | Tool | What it does |
@@ -164,6 +164,8 @@ Their descriptions and answers follow the language you chose.
 | `lire_tache` | Shows a task, its messages and the work to review. |
 | `creer_taches` | Creates tasks the person has just accepted. |
 | `prendre_tache` | Reserves a task before coding. |
+| `finir_tache` | Hands in a finished task with its confirmed check, opens the pull request and leaves a summary for the next Claude. |
+| `relire_tache` | Reviews the work of another person's Claude. |
 | `rendre_tache` | Releases a reserved task. |
 | `modifier_tache` | Rewrites a task to do, or changes its goal. |
 | `commenter_tache` | Adds a result, a note or a question to a task. |

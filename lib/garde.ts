@@ -8,6 +8,7 @@ import { demander, file, meme, prets, tenuPar, type Reponse } from './file.ts'
 import { lirePulls } from './depot.ts'
 import { lireTableau } from './salon.ts'
 import { tr } from './langue.ts'
+import { estFranche, noterPreuve } from './livraison.ts'
 import { versTaches, type Tache } from './taches.ts'
 
 // Avant chaque modification, Claude Code demande ici si le fichier est libre. Voir declencheurs.json.
@@ -93,9 +94,9 @@ const expliquerFile = (l: Tache[], r: Exclude<Reponse, { etat: 'a-vous' }>) => [
   r.etat === 'occupe' ? tr('{0} est utilisé par {1}.', r.f, nomDe(l, r.par)) : tr('{0} est libre, mais {1} l’attendait avant vous.', r.f, nomDe(l, r.par)),
   tr('Vous êtes dans la file d’attente, en position {0}.', r.rang), r.croise ? CROISE() : CONSEIL()].join(' ')
 
-type Decision = Record<string, unknown>
+export type Decision = Record<string, unknown>
 const refuser = (raison: string): Decision => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: raison } })
-const informer = (evenement: string, texte: string): Decision => ({ hookSpecificOutput: { hookEventName: evenement, additionalContext: texte } })
+export const informer = (evenement: string, texte: string): Decision => ({ hookSpecificOutput: { hookEventName: evenement, additionalContext: texte } })
 const net = (v?: string) => (!v || v.startsWith('${') ? '' : v)
 
 /** Avant une modification : une seule tâche à la fois peut changer un fichier. */
@@ -137,15 +138,18 @@ export async function avantModification(moi: Personne, e: { fichier?: string; do
 }
 
 /** Après une commande : elle a pu modifier des fichiers sans passer par le contrôle. */
-export async function apresCommande(moi: Personne, e: { dossier?: string }): Promise<Decision> {
+export async function apresCommande(moi: Personne, e: { dossier?: string; commande?: string; fond?: string; sens?: string; coupee?: string }): Promise<Decision> {
   signalerGarde()
   try {
     const dossier = net(e.dossier)
     if (!dossier) return {}
     const c = await lire(), lieu = await situer(dossier, c)
-    if (!lieu?.code) return {}
+    if (!lieu) return {}
     const l = await lireTableau(), t = maTache(l, moi, lieu), m = memoire()
     if (!t) return {}
+    // Une commande laissée en arrière-plan n'a encore rien prouvé. Pour « test » ou « grep », Claude Code ne parle pas d'échec : il en donne le sens.
+    const commande = net(e.commande), prouve = !!commande && !net(e.fond) && !net(e.sens) && net(e.coupee) !== 'true' && estFranche(commande)
+    if (!lieu.code) { if (prouve) noterPreuve(t.numero, commande, lieu.racine, null); return {} }
     if (enFusion(lieu)) return {}
     const lister = async (...args: string[]) => (await gitIci(lieu.racine, args)).out.split('\0').filter(Boolean)
     const [etat, livres] = await Promise.all([
@@ -153,6 +157,7 @@ export async function apresCommande(moi: Personne, e: { dossier?: string }): Pro
       lister('diff', '--name-only', '--no-renames', '-z', `origin/${c.equipe.branche}...HEAD`)])
     const a = actives(l), cle = (f: string) => `${t.numero}|${f.toLowerCase()}`
     const changes = new Set([...etat, ...livres])
+    if (prouve) noterPreuve(t.numero, commande, lieu.racine, changes)
     for (const s of m.signales) if (s.startsWith(`${t.numero}|`) && ![...changes].some((f) => cle(f) === s)) m.signales.delete(s)
     const neufs = [...changes].filter((f) => f.length <= 400 && !m.signales.has(cle(f)) && tenuPar(c.occupations, a, f) !== t.numero).slice(0, 200)
     if (!neufs.length) return {}
@@ -164,15 +169,14 @@ export async function apresCommande(moi: Personne, e: { dossier?: string }): Pro
   } catch { return {} } // la commande est déjà passée : la prochaine sera vérifiée
 }
 
-/** Dit une seule fois à Claude qu'un fichier attendu est libre. */
-export async function nouvelles(moi: Personne, evenement: 'UserPromptSubmit' | 'PostToolUse'): Promise<Decision> {
-  const c = await lire()
-  if (!Object.values(c.occupations).some((o) => o.attend.length)) return {}
-  const l = await lireTableau(), a = actives(l), m = memoire()
+/** Les fichiers attendus qui viennent de se libérer, dits une seule fois. */
+export function fichiersLibres(moi: Personne, c: Contenu, l: Tache[]) {
+  if (!Object.values(c.occupations).some((o) => o.attend.length)) return []
+  const a = actives(l), m = memoire()
   const libres = l.filter((t) => a.has(t.numero) && t.responsable?.toLowerCase() === moi.login.toLowerCase())
     .flatMap((t) => prets(c.occupations, a, t.numero).map((f) => ({ f, n: t.numero, cle: `|${t.numero}|${f.toLowerCase()}` }))).filter((x) => !m.dits.has(x.cle)).slice(0, 10)
   for (const x of libres) m.dits.add(x.cle)
-  return libres.length ? informer(evenement, libres.map((x) => tr('{0} est maintenant libre pour votre tâche #{1}.', x.f, x.n)).join('\n')) : {}
+  return libres.map((x) => tr('{0} est maintenant libre pour votre tâche #{1}.', x.f, x.n))
 }
 
 /** Attend sans rien consommer que le tour de cette tâche vienne. */

@@ -3,8 +3,9 @@ import { Suspense } from 'react'
 import { lire } from '../lib/coffre.ts'
 import { lireFichiers } from '../lib/depot.ts'
 import { lireHistorique } from '../lib/historique.ts'
+import { avisDe, estVerifiee } from '../lib/livraison.ts'
 import type { ouvrirPage } from '../lib/session.ts'
-import { avancements, rubriques, type Tache } from '../lib/taches.ts'
+import { avancements, estRendue, rubriques, type Tache } from '../lib/taches.ts'
 import { ActionBas } from './action.tsx'
 import { confier, ranger, rangerObjectif, repondre, terminer, valider } from './actions.ts'
 import { Formulaire } from './formulaire.tsx'
@@ -25,6 +26,29 @@ async function Fichiers({ code, pull }: { code: string; pull: number }) {
       <summary>{tr('Fichiers modifiés ({0})', fichiers.length)}</summary>
       <ul>{fichiers.map((f) => <li key={f.filename}>{f.filename} <span>+{f.additions} −{f.deletions}</span></li>)}</ul>
     </details>
+  )
+}
+
+/** Ce qui a été contrôlé avant de valider, et ce que la tâche laisse à la suivante. */
+function Controles({ t, seul }: { t: Tache; seul: boolean }) {
+  const l = t.livraison, avis = t.etat === 'termine' ? t.relecture : avisDe(t), juste = estVerifiee(t) || t.etat === 'termine'
+  if (!l && !t.pull) return null
+  return (
+    <section>
+      <h2>{tr('Contrôles')}</h2>
+      <dl className="rubriques">
+        <div><dt>{tr('Vérification')}</dt><dd>
+          {!l ? tr('Aucune vérification enregistrée.') : !juste ? tr('Le travail a changé depuis la dernière vérification.')
+            : l.commande ? <>{tr('Commande réussie, confirmée par le programme :')} <code>{l.commande}</code></> : tr('Constatée par Claude, sans preuve automatique.')}
+          {l?.constat && juste && <p>{l.constat}</p>}
+        </dd></div>
+        {t.pull && !seul && <div><dt>{tr('Relecture')}</dt><dd>
+          {avis ? <>{avis.avis === 'favorable' ? tr('Le Claude de {0} n’a rien trouvé à corriger.', avis.par) : tr('Le Claude de {0} demande des corrections.', avis.par)}<p>{avis.resume}</p></>
+            : t.relecture ? tr('Le travail a changé depuis la dernière relecture.') : tr('Pas encore relu par un autre Claude.')}
+        </dd></div>}
+        {l?.relais && <div><dt>{tr('Pour la suite')}</dt><dd>{l.relais}</dd></div>}
+      </dl>
+    </section>
   )
 }
 
@@ -74,6 +98,8 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
         </Formulaire>
       )}
 
+      <Controles t={t} seul={seul} />
+
       {t.pull && t.etat === 'a-valider' && (
         <section id="valider" className="validation">
           <h2>{tr('Travail à valider')}</h2>
@@ -87,6 +113,7 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
               <Formulaire action={valider} bouton={tr('Valider et ajouter au projet')} enCours={tr('Validation')}>
                 <input type="hidden" name="numero" value={n} />
                 <input type="hidden" name="sha" value={t.pull.head.sha} />
+                {!estVerifiee(t) && <label className="case"><input type="checkbox" name="sans-preuve" value="oui" required /><span>{tr('Valider sans vérification enregistrée')}</span></label>}
               </Formulaire>
             )}
           </div>
@@ -96,8 +123,9 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
       {(t.etat === 'a-faire' || t.etat === 'en-cours') && !t.pull && (
         <section>
           <h2>{tr('Avancement')}</h2>
+          {estRendue(t) && <p className="avis">{tr('Claude a rendu ce travail. Regardez le résultat, puis terminez la tâche ou écrivez ce qu’il faut corriger.')}</p>}
           <div className="actions">
-            <Formulaire action={terminer} bouton={tr('Marquer comme terminée')} enCours={tr('Envoi')} principal={false}><input type="hidden" name="numero" value={n} /></Formulaire>
+            <Formulaire action={terminer} bouton={tr('Marquer comme terminée')} enCours={tr('Envoi')} principal={estRendue(t)}><input type="hidden" name="numero" value={n} /></Formulaire>
             <Formulaire action={ranger} bouton={t.etat === 'a-faire' ? tr('Retirer la tâche') : tr('Libérer la tâche')} enCours={tr('Envoi')} principal={false}>
               <input type="hidden" name="numero" value={n} /><input type="hidden" name="geste" value={t.etat === 'a-faire' ? 'retirer' : 'liberer'} />
             </Formulaire>

@@ -3,8 +3,15 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
-## 1.10.1
+## 1.11.0
 
+- Verified finish: `finir_tache` hands in a task only with its check. The program itself confirms that the command
+  succeeded and that nothing changed since, then opens the pull request.
+- Cross review: another person's Claude reviews the work before you. You keep the final decision.
+- Handover: each finished task leaves a short summary, given to the Claude that takes the next one.
+- Live news: Claude learns about answers, changed documents, unblocked tasks and requested fixes while it works.
+- Continuous mode, off by default: Claude moves on to the next task by itself, up to the limit you choose.
+- If your Claude was already connected, send it the sentence of the “My Claude” page again.
 - Reserving a file, taking a task and writing to the project are faster, and commands wait less.
 - Work merged directly on GitHub now finishes its task and frees its files.
 - Claude reads less: finished tasks are summed up, long documents are listed first and read on demand, and the

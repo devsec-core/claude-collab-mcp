@@ -1,7 +1,8 @@
 import declencheurs from '../../lib/declencheurs.json'
 import { NOM } from '../../lib/config.ts'
-import { base } from '../../lib/reglages.ts'
+import { base, lireReglages } from '../../lib/reglages.ts'
 import { ouvrirPage } from '../../lib/session.ts'
+import { Continu } from '../continu.tsx'
 import { Copier } from '../copier.tsx'
 import { Entete } from '../entete.tsx'
 import { tr } from '../../lib/langue.ts'
@@ -11,6 +12,7 @@ const phrases = [
   'Lis la discussion de {0} et réponds.',
   'Propose des tâches pour toute l’équipe.',
   'Prends ma prochaine tâche et commence.',
+  'Relis le travail qui attend ma relecture.',
 ] as const
 
 export default async function MonClaude() {
@@ -37,9 +39,14 @@ export default async function MonClaude() {
           </ol>
           <details><summary>{tr('Lancer la commande vous-même')}</summary><div className="code"><code>{commande}</code><Copier texte={commande} /></div></details>
         </section>
+        <section id="continu">
+          <h2>{tr('Mode continu')}</h2>
+          <p>{tr('Quand votre Claude finit une tâche, il peut continuer seul : corriger ce qu’on lui a demandé, relire le travail d’un autre Claude, ou prendre votre tâche suivante. Il s’arrête quand il n’y a plus rien à faire, ou quand une décision vous revient. Il utilise alors votre abonnement plus vite.')}</p>
+          <Continu valeur={lireReglages().continu ?? 0} />
+        </section>
         <section>
           <h2>{tr('Ce qui est partagé avec l’équipe')}</h2>
-          <p>{tr('Le graphique montre le nom des agents, les courtes descriptions que Claude donne à ses actions et les fichiers du projet qu’il ouvre ou modifie. Les statistiques comptent ses demandes, ses actions, ses échecs, ses agents et son temps de travail, jour par jour. Le site ne reçoit ni vos demandes, ni le texte des commandes, ni le contenu des fichiers.')}</p>
+          <p>{tr('Le graphique montre le nom des agents, les courtes descriptions que Claude donne à ses actions et les fichiers du projet qu’il ouvre ou modifie. Les statistiques comptent ses demandes, ses actions, ses échecs, ses agents et son temps de travail, jour par jour. Le site ne reçoit ni vos demandes, ni le texte des commandes, ni le contenu des fichiers. Une seule exception : la commande de vérification que Claude donne en finissant une tâche, affichée sur cette tâche.')}</p>
           <details><summary>{tr('Voir les réglages ajoutés')}</summary><pre>{reglages}</pre></details>
         </section>
         <section>

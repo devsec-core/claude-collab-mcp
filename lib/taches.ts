@@ -1,4 +1,5 @@
 import { file, tenuPar, type Occupations } from './file.ts'
+import type { Livraison, Relecture } from './format.ts'
 import { tr } from './langue.ts'
 
 /** Une tâche telle qu'elle est écrite dans le coffre. `pris` : la personne dont le Claude l'a réservée. */
@@ -21,7 +22,9 @@ export type Tache = {
   tient?: { fichier: string; file: number }[]
   /** Fichiers qu'elle attend. `par` : la tâche qui les utilise, ou null si son tour est venu. */
   attend?: { fichier: string; par: number | null; rang: number }[]
+  livraison?: Livraison; relecture?: Relecture
 }
+export const noms = { 'a-faire': 'à faire', 'en-cours': 'en cours', 'a-valider': 'à valider', termine: 'terminée' }
 
 /** La demande de validation d'une tâche : même dépôt, branche tache/N, vers la branche principale. */
 export function pullDe(numero: number, pulls: Pull[], repo: string, branche = 'main') {
@@ -49,6 +52,12 @@ export function avecFichiers(taches: Tache[], o: Occupations): Tache[] {
   })
 }
 
+/** Ajoute à chaque tâche sa preuve de vérification et l'avis d'un autre Claude. */
+export const avecLivraisons = (taches: Tache[], c: { livraisons: Record<number, Livraison>; relectures: Record<number, Relecture> }): Tache[] =>
+  taches.map((t) => { const livraison = c.livraisons[t.numero], relecture = c.relectures[t.numero]; return livraison || relecture ? { ...t, ...(livraison && { livraison }), ...(relecture && { relecture }) } : t })
+/** Un travail rendu dans un projet sans dépôt de code : une personne doit le regarder. */
+export const estRendue = (t: Tache) => t.etat === 'en-cours' && t.livraison?.sha === null
+
 /** Avancement de chaque objectif, d'après ses tâches. Les objectifs atteints viennent en dernier. */
 export function avancements(taches: Tache[]) {
   const l = new Map<string, { nom: string; finies: number; total: number }>()
@@ -61,7 +70,7 @@ export function avancements(taches: Tache[]) {
 
 /** Une question sans réponse, ou le travail de quelqu'un d'autre à relire. */
 export const attendUneDecision = (t: Tache, id: number, seul = false) =>
-  t.question || (t.etat === 'a-valider' && (seul || t.pull?.user.id !== id))
+  t.question || estRendue(t) || (t.etat === 'a-valider' && (seul || t.pull?.user.id !== id))
 
 /** Raison pour laquelle cette personne ne peut pas valider, ou null si elle le peut. */
 export function refusValidation(p: Pull | null, idPersonne: number, shaVu: string, seul = false): string | null {

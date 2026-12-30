@@ -4,13 +4,13 @@ import { ErreurGit, git, gitOk, HorsLigne } from './commandes.ts'
 import type { Personne } from './config.ts'
 import type { Commentaire } from './discussion.ts'
 import type { Occupations } from './file.ts'
-import { Equipe, lireCommentaire, lireOccupation, lireTacheFiche } from './format.ts'
+import { Equipe, lireCommentaire, lireLivraison, lireOccupation, lireRelecture, lireTacheFiche, type Livraison, type Relecture } from './format.ts'
 import { base, changerReglages, dossierCoffre, lireReglages } from './reglages.ts'
 import type { Fiche } from './taches.ts'
 import { tr } from './langue.ts'
 
 export type Document = { nom: string; texte: string }
-export type Contenu = { equipe: Equipe; taches: Fiche[]; discussion: Commentaire[]; echanges: Record<number, Commentaire[]>; documents: Document[]; occupations: Occupations }
+export type Contenu = { equipe: Equipe; taches: Fiche[]; discussion: Commentaire[]; echanges: Record<number, Commentaire[]>; documents: Document[]; occupations: Occupations; livraisons: Record<number, Livraison>; relectures: Record<number, Relecture> }
 /** Un fichier à `null` est supprimé. Git garde ses anciennes versions. */
 export type Ecriture<T> = { valeur: T; fichiers: Record<string, string | null> }
 export class Refus extends Error {}
@@ -110,9 +110,12 @@ async function charger(): Promise<Contenu> {
     const texte = await lireTexte(join(d, 'taches', String(t.numero), 'fichiers.json'))
     return texte === null ? null : [t.numero, lireOccupation(texte)] as const
   }))).filter((x) => x !== null))
+  const annexes = async <T>(nom: string, forme: (t: string | null) => T | undefined): Promise<Record<number, T>> => Object.fromEntries((await Promise.all(taches.map(async (t) =>
+    [t.numero, forme(await lireTexte(join(d, 'taches', String(t.numero), nom)))] as const))).filter((x): x is readonly [number, T & {}] => x[1] !== undefined))
+  const [livraisons, relectures] = await Promise.all([annexes('livraison.json', lireLivraison), annexes('relecture.json', lireRelecture)])
   const documents = (await Promise.all(docs.filter((n) => n.endsWith('.md')).sort().map(async (nom) => ({ nom, texte: await lireTexte(join(d, 'documents', nom)) }))))
     .filter((x): x is Document => x.texte !== null)
-  const contenu = { equipe: fixer(equipe), taches, discussion, echanges, documents, occupations }
+  const contenu = { equipe: fixer(equipe), taches, discussion, echanges, documents, occupations, livraisons, relectures }
   m.lu = { version, contenu }
   return contenu
 }
@@ -247,6 +250,16 @@ export function expliquer(e: unknown) {
 }
 
 export const synchroniser = () => verrou(integrer).catch((e) => { memoire().erreur = expliquer(e) })
+
+/** Après une pause, Claude lisait une copie ancienne : elle est d'abord mise à jour, sans attendre trop longtemps GitHub. */
+export async function rafraichir(patience = 6000) {
+  const m = memoire()
+  if (!distant() || Date.now() - Math.max(m.synchro, m.essai) < 15_000) return
+  m.essai = Date.now()
+  let fin: NodeJS.Timeout | undefined
+  await Promise.race([synchroniser(), new Promise((f) => { fin = setTimeout(f, patience) })])
+  clearTimeout(fin)
+}
 
 /** Toutes les 5 secondes quand le site ou Claude est utilisé, sinon toutes les 2 minutes. */
 function demarrer() {

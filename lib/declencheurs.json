@@ -12,7 +12,8 @@
               "session": "${session_id}",
               "agent": "${agent_id}",
               "type": "${agent_type}",
-              "garde": "oui"
+              "garde": "oui",
+              "preuves": "oui"
             },
             "timeout": 5
           }
@@ -109,9 +110,29 @@
             "tool": "garde",
             "input": {
               "moment": "apres",
-              "dossier": "${cwd}"
+              "dossier": "${cwd}",
+              "commande": "${tool_input.command}",
+              "fond": "${tool_response.backgroundTaskId}",
+              "sens": "${tool_response.returnCodeInterpretation}",
+              "coupee": "${tool_response.interrupted}"
             },
             "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__claude-collab-mcp__finir_tache|mcp__claude-collab-mcp__relire_tache",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "claude-collab-mcp",
+            "tool": "suivi",
+            "input": {
+              "evenement": "etape",
+              "session": "${session_id}",
+              "agent": "${agent_id}"
+            },
+            "timeout": 5
           }
         ]
       }
@@ -184,9 +205,10 @@
               "evenement": "pause",
               "session": "${session_id}",
               "agent": "${agent_id}",
-              "type": "${agent_type}"
+              "type": "${agent_type}",
+              "fond": "${background_tasks}"
             },
-            "timeout": 5
+            "timeout": 30
           }
         ]
       }

@@ -14,6 +14,8 @@ export const dossierCoffre = () => join(base(), 'coffre')
 export type Appareil = { id: string; nom: string; empreinte: string; ajoute: string; vu?: string }
 /** Réglages de cet ordinateur, jamais partagés. `cle` protège le site local des autres programmes et des autres sites. */
 export type Reglages = { cle: string; moi?: Personne; projet?: { depot: string | null; fixe?: Pick<Equipe, 'code' | 'branche' | 'createur'> }; guide?: string; theme?: 'clair' | 'sombre'; langue?: Langue; port?: number; vus?: string[]
+  /** Combien de tâches Claude peut enchaîner seul après une demande. Absent : il s'arrête après chacune. */
+  continu?: number
   /** Projet dont cet ordinateur est déconnecté. Son dossier attend sous un autre nom. */
   pause?: { moi: Personne; nom: string; dossier: string; projet: NonNullable<Reglages['projet']> }
   /** Adresse de cet ordinateur sur le réseau où les téléphones sont acceptés. Absente : aucun accès. */

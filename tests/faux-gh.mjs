@@ -54,6 +54,12 @@ if (suite.startsWith('collaborators/')) {
   garder(); sortir(204)
 }
 if (suite === 'pulls' && q.includes('state=closed')) sortir(200, e.fusionnes?.[d.nom] ?? [])
+if (suite === 'pulls' && methode === 'POST') {
+  const l = (e.pulls[d.nom] ??= []), r = git(bare(d.nom), 'rev-parse', `refs/heads/${corps.head}`), sha = r.stdout.trim()
+  if (r.status || sha === git(bare(d.nom), 'rev-parse', `refs/heads/${corps.base}`).stdout.trim() || l.some((p) => p.head.ref === corps.head)) sortir(422)
+  const p = { number: ++e.n, title: corps.title, body: corps.body, html_url: `https://github.com/${d.nom}/pull/${e.n}`, draft: false, user: { id: id(MOI), login: MOI }, head: { ref: corps.head, sha, repo: { full_name: d.nom } }, base: { ref: corps.base } }
+  l.push(p); garder(); sortir(201, p)
+}
 if (suite === 'pulls') sortir(200, e.pulls[d.nom] ?? [])
 if (/^pulls\/\d+\/files$/.test(suite)) sortir(200, [{ filename: 'app/page.tsx', additions: 3, deletions: 1 }])
 if (/^pulls\/\d+\/merge$/.test(suite)) { const n = Number(suite.split('/')[1]); if (e.pulls[d.nom].find((p) => p.number === n).head.sha !== corps.sha) sortir(409); e.pulls[d.nom] = e.pulls[d.nom].filter((p) => p.number !== n); garder(); sortir(200, {}) }

@@ -1,3 +1,4 @@
+import { Refus } from './coffre.ts'
 import { ErreurGitHub, gh, ghListe } from './commandes.ts'
 import { expliquerErreur } from './erreurs.ts'
 import type { Pull } from './taches.ts'
@@ -32,6 +33,17 @@ export const lireFusionnes = async (depot: string, branche: string) =>
   (await gh<(Pull & { merged_at: string | null })[]>(`repos/${depot}/pulls?state=closed&base=${encodeURIComponent(branche)}&sort=updated&direction=desc&per_page=50`)).filter((p) => p.merged_at)
 export const lireFichiers = (depot: string, pull: number) =>
   ghListe<{ filename: string; additions: number; deletions: number }>(`repos/${depot}/pulls/${pull}/files`)
+
+/** Le dernier commit d'une branche, ou null si elle n'est pas sur GitHub. */
+export const lireBranche = (depot: string, branche: string) => gh<{ object: { sha: string } }>(`repos/${depot}/git/ref/heads/${branche}`)
+  .then((r) => r.object.sha, (e) => { if (e instanceof ErreurGitHub && e.status === 404) return null; throw e })
+export async function ouvrirPull(depot: string, vers: string, branche: string, title: string, body: string) {
+  const p: Pull = await gh<Pull>(`repos/${depot}/pulls`, 'POST', { title: title.slice(0, 200), body, head: branche, base: vers })
+    .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus(tr('GitHub refuse la pull request. La branche contient-elle un changement par rapport à {0} ?', vers)) : e })
+  const v: Vu | undefined = vus().get(depot)
+  if (v) v.pulls = [...v.pulls.filter((x) => x.number !== p.number), p]
+  return p
+}
 
 /** Prépare la branche d'une tâche. Si elle existe déjà, le travail y reprend. */
 export async function preparerBranche(depot: string, branche: string, n: number) {

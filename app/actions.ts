@@ -6,6 +6,7 @@ import { VERSION } from '../lib/config.ts'
 import { fusionner, lirePulls } from '../lib/depot.ts'
 import { nettoyer } from '../lib/discussion.ts'
 import { expliquerErreur } from '../lib/erreurs.ts'
+import { cheminLivraison } from '../lib/livraison.ts'
 import * as projet from '../lib/projet.ts'
 import { changerReglages, lireReglages } from '../lib/reglages.ts'
 import { changerObjectif, changerTache, corrigerTache, creerTaches, ecrireDocument, supprimerDocument } from '../lib/salon.ts'
@@ -88,7 +89,10 @@ export async function repondre(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerSession()
   const n = lireNumero(f.get('numero')), body = nettoyer(texte(f, 'message', 10_000))
   if (!n || !body) return { erreur: tr('Écrivez un message.') }
-  return essayer(async () => { await changerTache(n, `Écrit sur la tâche ${n}`, () => ({ question: false }), { moi, body }); return tr('Message envoyé.') })
+  return essayer(async () => {
+    // Sans dépôt de code, un message sur un travail rendu demande une correction : la tâche n'est plus rendue.
+    const rendu = (await lire()).livraisons[n]?.sha === null
+    await changerTache(n, `Écrit sur la tâche ${n}`, () => ({ question: false }), { moi, body }, rendu ? { [cheminLivraison(n)]: null } : undefined); return tr('Message envoyé.') })
 }
 
 /** Rend une tâche commencée, ou retire une tâche qui ne se fera pas. */
@@ -113,11 +117,13 @@ export async function valider(_: Retour, f: FormData): Promise<Retour> {
   const n = lireNumero(f.get('numero')), sha = texte(f, 'sha', 64)
   if (!n || !/^[0-9a-f]{40,64}$/.test(sha)) return { erreur: tr('Rechargez la page, puis réessayez.') }
   return essayer(async () => {
-    const { equipe } = await lire()
+    const { equipe, livraisons } = await lire()
     if (!equipe.code) throw new Refus(tr('Ce projet n’a pas de dépôt de code.'))
     const pull = pullDe(n, await lirePulls(equipe.code, true), equipe.code, equipe.branche)
     const refus = refusValidation(pull, moi.id, sha, equipe.membres.length === 1)
     if (refus || !pull) throw new Refus(refus ?? tr('Rien à valider.'))
+    // La personne garde la décision, mais elle doit savoir qu'aucune vérification ne porte sur ce travail.
+    if (livraisons[n]?.sha !== sha && f.get('sans-preuve') !== 'oui') throw new Refus(tr('Aucune vérification ne porte sur cette version. Cochez la case pour valider quand même.'))
     await fusionner(equipe.code, pull.number, sha, n)
     try { await changerTache(n, `Valide la tâche ${n}`, () => ({ etat: 'finie', pris: null, question: false, responsable: pull.user.login })) } catch {
       throw new Refus(tr('Le travail est bien ajouté au code, mais la tâche n’a pas pu être marquée comme terminée. Utilisez « Marquer comme terminée ».'))
@@ -230,6 +236,12 @@ export async function quitter(_: Retour, f: FormData): Promise<Retour> {
 export async function choisirTheme(v: string) {
   await exigerSession()
   changerReglages({ theme: v === 'clair' || v === 'sombre' ? v : undefined })
+}
+/** Combien de tâches le Claude de cet ordinateur peut enchaîner seul. 0 : il s'arrête après chacune. */
+export async function reglerContinu(n: number): Promise<Retour> {
+  await exigerSession()
+  if (![0, 2, 3, 5, 10].includes(n)) return { erreur: tr('Rechargez la page, puis réessayez.') }
+  return essayer(async () => { changerReglages({ continu: n || undefined }); return n ? tr('Mode continu activé.') : tr('Claude s’arrêtera après chaque tâche.') })
 }
 /** Possible avant d'avoir un projet : la page d'accueil le propose aussi. */
 export async function choisirLangue(v: string) {

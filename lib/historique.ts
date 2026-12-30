@@ -18,6 +18,8 @@ const GESTES: [RegExp, (qui: string, m: RegExpExecArray) => string][] = [
   [/^Valide la tâche/, (q) => tr('Travail validé et ajouté au code par {0}', q)],
   [/^Constate la fusion/, () => tr('Travail fusionné sur GitHub, tâche terminée')],
   [/^Termine la tâche/, (q) => tr('Marquée comme terminée par {0}', q)],
+  [/^Livre la tâche/, (q) => tr('Travail vérifié et rendu par le Claude de {0}', q)],
+  [/^Relit la tâche \d+ : (favorable|à corriger)$/, (q, m) => (m[1] === 'favorable' ? tr('Relue par le Claude de {0}, rien à corriger', q) : tr('Relue par le Claude de {0}, corrections demandées', q))],
   [/^Modifie des fichiers du dossier$/, (q) => tr('Modifiée dans le dossier par {0}', q)],
 ]
 
@@ -31,6 +33,6 @@ export function raconter(journal: string): Pas[] {
   })
 }
 export async function lireHistorique(n: number) {
-  const r = await git(dossierCoffre(), ['log', '--reverse', '--format=%an%x1f%aI%x1f%s', '--', `taches/${n}.md`])
+  const r = await git(dossierCoffre(), ['log', '--reverse', '--format=%an%x1f%aI%x1f%s', '--', `taches/${n}.md`, `taches/${n}/livraison.json`, `taches/${n}/relecture.json`])
   return r.code ? null : raconter(r.out)
 }
