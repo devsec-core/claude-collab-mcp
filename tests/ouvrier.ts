@@ -25,6 +25,14 @@ const gestes: Record<string, () => Promise<unknown>> = {
   objectif: async () => { const { changerObjectif } = await import('../lib/salon.ts'); await changerObjectif(Number(a[0]), a[1]); return (await lire()).taches.map((t) => t.objectif) },
   document: async () => { const { ecrireDocument } = await import('../lib/salon.ts'); await ecrireDocument(a[0], a[1], a[2] || null) },
   empreinte: async () => { const { empreinte } = await import('../lib/salon.ts'); await (await import('../lib/coffre.ts')).synchroniser(); return empreinte((await lire()).documents.find((d) => d.nom === a[0])!.texte) },
+  supprimer: async () => { const { supprimerDocument } = await import('../lib/salon.ts'); await supprimerDocument(a[0], a[1]) },
+  corriger: async () => {
+    const { corrigerTache, empreinteTache } = await import('../lib/salon.ts'), n = Number(a[0])
+    await (await import('../lib/coffre.ts')).synchroniser()
+    const vu = a[2] || empreinteTache((await lire()).taches.find((t) => t.numero === n)!)
+    await corrigerTache(n, JSON.parse(a[1]), vu)
+    return { vu, fiche: (await lire()).taches.find((t) => t.numero === n) }
+  },
   historique: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return (await (await import('../lib/historique.ts')).lireHistorique(Number(a[0])))!.map((h) => h.texte) },
   visiter: async () => {
     const v = await import('../lib/visite.ts'), moi = await quiSuisJe()

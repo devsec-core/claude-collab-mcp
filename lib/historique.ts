@@ -11,6 +11,7 @@ const GESTES: [RegExp, (qui: string, m: RegExpExecArray) => string][] = [
   [/^Prend la tâche/, (q) => tr('Prise par le Claude de {0}', q)],
   [/^Rend la tâche/, (q) => tr('Rendue par le Claude de {0}', q)],
   [/^Précise la tâche/, (q) => tr('Précisée par le Claude de {0}', q)],
+  [/^Corrige la tâche/, (q) => tr('Modifiée par {0}', q)],
   [/^Range la tâche \d+ dans « (.+) »$/, (q, m) => tr('Rangée dans l’objectif « {0} » par {1}', m[1], q)],
   [/^Retire l’objectif/, (q) => tr('Sortie de son objectif par {0}', q)],
   [/^Libère la tâche/, (q) => tr('Libérée par {0}', q)],

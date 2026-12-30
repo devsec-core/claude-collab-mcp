@@ -8,7 +8,7 @@ import { nettoyer } from '../lib/discussion.ts'
 import { expliquerErreur } from '../lib/erreurs.ts'
 import * as projet from '../lib/projet.ts'
 import { changerReglages, lireReglages } from '../lib/reglages.ts'
-import { changerObjectif, changerTache, creerTaches, ecrireDocument } from '../lib/salon.ts'
+import { changerObjectif, changerTache, corrigerTache, creerTaches, ecrireDocument, supprimerDocument } from '../lib/salon.ts'
 import { exigerOrdinateur, exigerSession, navigateurAutorise, surOrdinateur } from '../lib/session.ts'
 import { nomDeDocument } from '../lib/format.ts'
 import qrcode from 'qrcode-generator'
@@ -61,6 +61,19 @@ export async function confier(_: Retour, f: FormData): Promise<Retour> {
       return { responsable }
     })
     return tr('Tâche confiée à {0}.', responsable)
+  })
+}
+
+export async function modifierTache(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const n = lireNumero(f.get('numero')), vu = texte(f, 'vu', 64), titre = texte(f, 'titre', 200), libre = f.has('texte')
+  if (!n || !vu) return { erreur: tr('Rechargez la page, puis réessayez.') }
+  const resultat = texte(f, 'resultat', 5000)
+  if (!titre || (!libre && !resultat)) return { erreur: tr('Indiquez un titre et le résultat attendu.') }
+  return essayer(async () => {
+    await corrigerTache(n, libre ? { titre, texte: texte(f, 'texte', 20_000) }
+      : { titre, resultat, zone: texte(f, 'zone', 1000), depend: texte(f, 'depend', 200), verification: texte(f, 'verification', 2000), consignes: texte(f, 'consignes', 5000) }, vu)
+    return tr('Tâche modifiée.')
   })
 }
 
@@ -143,6 +156,14 @@ export async function modifierDocument(_: Retour, f: FormData): Promise<Retour> 
   const r = await essayer(() => ecrireDocument(nom, texte(f, 'texte', 200_000), texte(f, 'vu', 64)))
   if (r.erreur) return r
   redirect(`/documents/${encodeURIComponent(nom)}`)
+}
+export async function retirerDocument(_: Retour, f: FormData): Promise<Retour> {
+  await exigerSession()
+  const nom = f.get('nom')
+  if (typeof nom !== 'string' || f.get('sur') !== 'oui') return { erreur: tr('Rechargez la page, puis réessayez.') }
+  const r = await essayer(async () => { await supprimerDocument(nom, texte(f, 'vu', 64)) })
+  if (r.erreur) return r
+  redirect('/documents')
 }
 
 /** La personne a lu le résumé de ce qui a changé. */

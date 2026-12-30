@@ -9,7 +9,7 @@ import { Theme } from './theme.tsx'
 import { tr } from '../lib/langue.ts'
 
 /** Le compte, le dépôt et les réglages, réunis sous la photo. */
-export function Menu({ moi, depot, vue, ordinateur }: { moi: Personne; depot: string | null; vue?: Vue; ordinateur: boolean }) {
+export function Menu({ moi, depot, vue, ordinateur, neuve }: { neuve: string | null; moi: Personne; depot: string | null; vue?: Vue; ordinateur: boolean }) {
   const boite = useRef<HTMLDetailsElement>(null)
   const fermer = () => { if (boite.current) boite.current.open = false }
   useEffect(() => {
@@ -34,6 +34,7 @@ export function Menu({ moi, depot, vue, ordinateur }: { moi: Personne; depot: st
         <a href={`https://github.com/${depot ?? moi.login}`} target="_blank" rel="noreferrer" onClick={fermer}><span>{tr('Ouvrir sur GitHub')}<small>{depot ?? moi.login}</small></span></a>
         <Link href="/equipe" aria-current={ici('equipe')} onClick={fermer}>{tr('Équipe')}</Link>
         {ordinateur && <Link href="/telephone" aria-current={ici('telephone')} onClick={fermer}>{tr('Ouvrir sur téléphone')}</Link>}
+        {neuve && <Link href="/equipe#mise-a-jour" onClick={fermer}>{tr('Installer la version {0}', neuve)}</Link>}
         <Link href="/guide?tout" onClick={fermer}>{tr('Guide')}</Link>
         <Theme />
         <Langues />

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { appliquer, cheminDansProjet, claudeActif, lireSuivi, vide, type Evenement } from '../lib/activite.ts'
-import { construire, gesteDe, journal } from '../lib/graphe.ts'
+import { construire, gesteDe, journal, sansNouvelle } from '../lib/graphe.ts'
 
 const jouer = (es: Evenement[], t = 1000) => es.reduce((s, e, i) => appliquer(s, { session: 's', ...e }, t + i), vide())
 const gens = [{ id: 1, login: 'a' }, { id: 2, login: 'b' }]
@@ -43,6 +43,15 @@ test('sans nouvelle, un Claude n’est plus montré au travail', () => {
   assert.equal(vu(5 * 60_000 + 1000), 'Lit la demande, sans nouvelle depuis 5 min')
   assert.equal(gesteDe(vu(5 * 60_000 + 1000)), 'attendre')
   assert.equal(claudeActif(appliquer(s, { evenement: 'pause', session: 's' }, 2000), 2001), false)
+})
+test('un agent silencieux n’est pas montré au travail quand son Claude est en pause', () => {
+  const MIN = 60_000, s = jouer([{ evenement: 'debut' }, { evenement: 'agent', agent: 'x', type: 'Explore' }, { evenement: 'pause' }], 0)
+  const agent = (x: typeof s, t: number) => construire({ nom: 'p', code: null }, gens, [], { a: x }, t).noeuds.find((n) => n.genre === 'agent')
+  assert.equal(agent(s, 30_000)?.actif, true, 'un agent peut continuer seul')
+  assert.ok(sansNouvelle(agent(s, 5 * MIN)!.detail), 'le site n’écrit alors plus « Actif »')
+  assert.equal(agent(s, 17 * MIN), undefined)
+  const suite = appliquer(s, { session: 's', evenement: 'debut' }, 16 * MIN)
+  assert.ok(agent(suite, 17 * MIN), 'son Claude travaille encore : l’agent reste, sans nouvelle')
 })
 test('le suivi se relit et reste léger', () => {
   const es = Array.from({ length: 200 }, (_, i): Evenement => ({ evenement: 'outil', agent: `agent-${i}`, type: 'é'.repeat(60), outil: 'Edit', dossier: '/p', fichier: `/p/${'d'.repeat(150)}${i}` }))

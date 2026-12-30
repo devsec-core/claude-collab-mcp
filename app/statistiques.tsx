@@ -118,7 +118,7 @@ export function Statistiques({ personnes, choix }: { personnes: Personne[]; choi
         <fieldset className="formes"><legend className="masque">{tr('Période')}</legend>
           {PERIODES.map(([n, nom]) => <label key={n}><input type="radio" name="periode" checked={periode === n} onChange={() => setPeriode(n)} />{dire(nom)}</label>)}
         </fieldset>
-        {personnes.length > 1 && <ChoixPersonne personnes={personnes} qui={logins.includes(qui) ? qui : ''} choisir={setQui} />}
+        {personnes.length > 1 && <ChoixPersonne claude personnes={personnes} qui={logins.includes(qui) ? qui : ''} choisir={setQui} />}
       </div>
       {erreur && <p role="alert" className="erreur">{erreur}</p>}
       {!b ? !erreur && <p className="avis" role="status">{tr('Lecture des chiffres')}</p> : <>

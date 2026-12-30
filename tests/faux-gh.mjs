@@ -16,6 +16,7 @@ const [route, q = ''] = chemin.split('?'), page = Number(new URLSearchParams(q).
 const id = (l) => (e.comptes[l] ??= ++e.n), vue = (d) => ({ full_name: d.nom, owner: { id: id(d.nom.split('/')[0]) }, topics: d.sujets, default_branch: 'main', archived: false, permissions: { push: true } })
 const bare = (nom) => join(D, `${nom}.git`)
 if (page > 1) sortir(200, [])
+if (route === 'repos/devsec-core/claude-collab-mcp/releases/latest' && process.env.COLLAB_FAUX_VERSION) sortir(200, { tag_name: process.env.COLLAB_FAUX_VERSION })
 if (route === 'user') sortir(200, { login: MOI, id: id(MOI) })
 if (route === 'user/repos' && methode === 'GET') sortir(200, Object.values(e.depots).filter((d) => d.acces.includes(MOI)).map(vue))
 if (route === 'user/repos') {

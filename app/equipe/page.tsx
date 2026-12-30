@@ -1,4 +1,5 @@
-import { ADRESSE, MAX_MEMBRES, VERSION } from '../../lib/config.ts'
+import { MAX_MEMBRES, VERSION } from '../../lib/config.ts'
+import { commande, nouveaute } from '../../lib/nouveaute.ts'
 import { lireInconnus, lireInvitations } from '../../lib/projet.ts'
 import { dossierCoffre, lireReglages } from '../../lib/reglages.ts'
 import { ouvrirPage } from '../../lib/session.ts'
@@ -15,7 +16,7 @@ export default async function Equipe() {
   const chef = equipe.createur === moi.id, depot = lireReglages().projet?.depot
   const [invites, inconnus] = chef ? await Promise.all([lireInvitations(), lireInconnus(equipe)]) : [[], []]
   const places = MAX_MEMBRES - equipe.membres.length - invites.length
-  const dossier = dossierCoffre()
+  const dossier = dossierCoffre(), { neuve, verifiee } = ordinateur ? nouveaute() : { neuve: null, verifiee: false }
   return (
     <div className="cadre">
       <Entete {...entete} vue="equipe" />
@@ -57,8 +58,15 @@ export default async function Equipe() {
           <h2>{tr('Où sont vos données')}</h2>
           <div className="code"><code>{dossier}</code><Copier texte={dossier} /></div>
           <p>{depot ? <>{tr('Ce dossier est partagé par le dépôt privé')} <a href={`https://github.com/${depot}`} target="_blank" rel="noreferrer">{depot}</a>.</> : tr('Ce dossier n’est pas partagé.')}</p>
-          <p className="avis">{tr('Version {0}. La commande de mise à jour est sur le', VERSION)} <a href={ADRESSE} target="_blank" rel="noreferrer">{tr('site public')}</a>.</p>
         </section>
+        {ordinateur && <section id="mise-a-jour">
+          <h2>{tr('Mise à jour')}</h2>
+          {neuve ? <>
+            <p>{tr('La version {0} est disponible. Vous utilisez la {1}.', neuve, VERSION)} <a href={`https://github.com/devsec-core/claude-collab-mcp/releases/tag/v${neuve}`} target="_blank" rel="noreferrer">{tr('Voir les nouveautés')}</a></p>
+            <p>{tr('Copiez cette commande dans un terminal. Vos données ne changent pas.')}</p>
+            <div className="code"><code>{commande(neuve)}</code><Copier texte={commande(neuve)} /></div>
+          </> : <p className="avis">{verifiee ? tr('Vous avez la dernière version, la {0}.', VERSION) : tr('Version {0}. GitHub n’a pas encore dit s’il en existe une plus récente.', VERSION)}</p>}
+        </section>}
         {ordinateur && <section>
           <h2>{chef ? tr('Fermer le projet') : tr('Quitter le projet')}</h2>
           <p>{chef && !seul ? `${tr('Le projet se ferme pour toute l’équipe.')} ` : ''}{tr('Rien n’est effacé : le dossier est renommé et les dépôts GitHub restent en place. Vous pourrez ensuite créer ou rejoindre un autre projet.')}</p>

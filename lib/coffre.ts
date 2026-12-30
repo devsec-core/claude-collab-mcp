@@ -10,7 +10,8 @@ import { tr } from './langue.ts'
 
 export type Document = { nom: string; texte: string }
 export type Contenu = { equipe: Equipe; taches: Fiche[]; discussion: Commentaire[]; echanges: Record<number, Commentaire[]>; documents: Document[] }
-export type Ecriture<T> = { valeur: T; fichiers: Record<string, string> }
+/** Un fichier à `null` est supprimé. Git garde ses anciennes versions. */
+export type Ecriture<T> = { valeur: T; fichiers: Record<string, string | null> }
 export class Refus extends Error {}
 
 type Memoire = {
@@ -199,7 +200,7 @@ export function ecrire<T>(message: string, decider: (c: Contenu) => Ecriture<T>)
       // La personne qui dirige le projet remet les bons réglages en écrivant.
       const fichiers = m.alerte && contenu.equipe.createur === moi().id ? { 'equipe.json': `${JSON.stringify(contenu.equipe, null, 2)}\n`, ...decision.fichiers } : decision.fichiers
       try {
-        for (const [f, t] of Object.entries(fichiers)) await deposer(f, t)
+        for (const [f, t] of Object.entries(fichiers)) await (t === null ? rm(join(d, f), { force: true }) : deposer(f, t))
         await gitOk(d, ['add', '-f', '--', ...Object.keys(fichiers)])
         if ((await git(d, ['diff', '--cached', '--quiet'])).code) {
           await enregistrer(d, moi(), message)

@@ -70,11 +70,11 @@ async function exigerLibre(moi: Personne, enLigne = true) {
   if (mien) throw new Refus(tr('Vous faites déjà partie de « {0} ». Une personne ne peut avoir qu’un projet.', mien.equipe.nom))
 }
 
-const LISEZ = (nom: string) => tr('# {0}\n\nCoffre de Claude Collab Mcp : tâches, discussion et documents de l\'équipe, en texte simple.\nVous pouvez l\'ouvrir avec Obsidian. Ce que vous ajoutez dans `documents/` est partagé avec l\'équipe.\nN\'y mettez ni mot de passe, ni clé.\n', nom)
+const LISEZ = (nom: string) => tr('# {0}\n\nCoffre de Claude Collab MCP : tâches, discussion et documents de l\'équipe, en texte simple.\nVous pouvez l\'ouvrir avec Obsidian. Ce que vous ajoutez dans `documents/` est partagé avec l\'équipe.\nN\'y mettez ni mot de passe, ni clé.\n', nom)
 const IGNORES = '.obsidian/\n.trash/\n.DS_Store\nThumbs.db\ndesktop.ini\n.env\n.env.*\n*.pem\n*.key\n~$*\n*.tmp\n'
 
 async function publierCoffre(nom: string) {
-  const d = await gh<Depot>('user/repos', 'POST', { name: `claude-collab-${nomDeFichier(nom) || 'projet'}`, private: true, has_issues: false, has_wiki: false, has_projects: false, description: tr('Coffre privé de Claude Collab Mcp') })
+  const d = await gh<Depot>('user/repos', 'POST', { name: `claude-collab-${nomDeFichier(nom) || 'projet'}`, private: true, has_issues: false, has_wiki: false, has_projects: false, description: tr('Coffre privé de Claude Collab MCP') })
     .catch((e) => { throw e instanceof ErreurGitHub && e.status === 422 ? new Refus(tr('Vous avez déjà un dépôt GitHub de ce nom. Choisissez un autre nom de projet.')) : e })
   const dossier = dossierCoffre()
   if ((await git(dossier, ['remote', 'add', 'origin', adresseGit(d.full_name)])).code) await gitOk(dossier, ['remote', 'set-url', 'origin', adresseGit(d.full_name)])

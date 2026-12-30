@@ -10,6 +10,7 @@ import type { Etape } from '../lib/guide.ts'
 import type { Resume } from '../lib/visite.ts'
 import { fermerVisite } from './actions.ts'
 import { Astuce } from './astuce.tsx'
+import { ChoixPersonne } from './choix-personne.tsx'
 import { Copier } from './copier.tsx'
 import { Entete, type Vue } from './entete.tsx'
 import { Graphe } from './graphe.tsx'
@@ -38,7 +39,7 @@ const PHRASE = () => tr('Lis la discussion de {0} et réponds.', NOM)
 
 type Panneau = { numero: number; contenu: ReactNode }
 
-export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Personne; ordinateur: boolean; astuces: Partial<Record<Vue, Etape>>; panneau: Panneau | null; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro; resume: Resume | null } }) {
+export function Salle({ moi, ordinateur, astuces, initial, panneau, neuve }: { neuve: string | null; moi: Personne; ordinateur: boolean; astuces: Partial<Record<Vue, Etape>>; panneau: Panneau | null; initial: { messages: Message[]; taches: Tache[]; equipe: Equipe; version: string; synchro: Synchro; resume: Resume | null } }) {
   const [messages, setMessages] = useState(initial.messages)
   const [taches, setTaches] = useState(initial.taches)
   const [equipe, setEquipe] = useState(initial.equipe)
@@ -156,10 +157,11 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
 
   return (
     <div className="cadre salle">
-      <Entete moi={moi} depot={equipe.code} vue={vue} titre={visible ? taches.find((t) => t.numero === visible.numero)?.titre : undefined} attente={decisions.length} total={decisions.length + suspens.length} ordinateur={ordinateur} choisir={(a) => window.history.pushState(null, '', a)} />
+      <Entete moi={moi} depot={equipe.code} vue={vue} titre={visible ? taches.find((t) => t.numero === visible.numero)?.titre : undefined} attente={decisions.length} total={decisions.length + suspens.length} ordinateur={ordinateur} neuve={neuve} choisir={(a) => window.history.pushState(null, '', a)} />
 
       {synchro.erreur && <p role="status" className="synchro">{synchro.erreur}</p>}
       <main className="discussion" hidden={vue !== 'discussion'}>
+        {messages.length > 0 && <h1 className="masque">{tr('Discussion')}</h1>}
         {resume && <Depuis resume={resume} taches={taches} fermer={() => { setResume(null); void fermerVisite() }} voir={voir} />}
         <AFaire suspens={suspens} decisions={decisions} voir={voir} />
         <Astuce etape={astuces.discussion} />
@@ -235,7 +237,7 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau }: { moi: Per
       </main>
 
       {vue === 'graphe' && <Graphe astuce={astuces.graphe} projet={equipe} personnes={personnes} taches={taches} />}
-      {vue === 'taches' && <Taches astuce={astuces.taches} taches={taches} decisions={decisions} personnes={personnes} objectif={params.get('objectif')} panneau={visible} />}
+      {vue === 'taches' && <Taches astuce={astuces.taches} taches={taches} decisions={decisions} personnes={personnes} personne={params.get('personne')} objectif={params.get('objectif')} panneau={visible} />}
     </div>
   )
 }
@@ -386,9 +388,10 @@ function Proposition({ id, directives, personnes, accord, apres }: {
 const colonnes: [Etat, string][] = [['a-faire', 'À faire'], ['en-cours', 'En cours'], ['a-valider', 'À valider'], ['termine', 'Terminé']]
 const RECENTES = 10
 
-function Taches({ taches: toutes, decisions, personnes, objectif, panneau, astuce }: { astuce?: Etape; taches: Tache[]; decisions: Tache[]; personnes: Personne[]; objectif: string | null; panneau: Panneau | null }) {
+function Taches({ taches: toutes, decisions, personnes, objectif, personne, panneau, astuce }: { personne: string | null; astuce?: Etape; taches: Tache[]; decisions: Tache[]; personnes: Personne[]; objectif: string | null; panneau: Panneau | null }) {
   const objectifs = avancements(toutes), choisi = objectifs.find((o) => o.nom === objectif)
-  const taches = choisi ? toutes.filter((t) => t.objectif === choisi.nom) : toutes
+  const qui = personnes.some((p) => p.login === personne) ? personne! : ''
+  const taches = toutes.filter((t) => (!choisi || t.objectif === choisi.nom) && (!qui || t.responsable === qui))
   const attendent = decisions.filter((t) => taches.includes(t))
   // Sur téléphone, un seul état à la fois : d'abord là où quelque chose attend, sinon le premier qui n'est pas vide.
   const [onglet, setOnglet] = useState<Etat>(() => attendent[0]?.etat ?? colonnes.find(([e]) => taches.some((t) => t.etat === e))?.[0] ?? 'a-faire')
@@ -398,7 +401,7 @@ function Taches({ taches: toutes, decisions, personnes, objectif, panneau, astuc
   const [demandee, setDemandee] = useState<number | null>(null)
   const [attente, commencer] = useTransition()
   const routeur = useRouter(), cote = useRef<HTMLElement>(null)
-  const adresse = (tache?: number) => `/?${new URLSearchParams({ vue: 'taches', ...(choisi && { objectif: choisi.nom }), ...(tache && { tache: String(tache) }) })}`
+  const adresse = (tache?: number, nom = choisi?.nom, login = qui) => `/?${new URLSearchParams({ vue: 'taches', ...(nom && { objectif: nom }), ...(login && { personne: login }), ...(tache && { tache: String(tache) }) })}`
   const numero = panneau?.numero
 
   useEffect(() => {
@@ -447,19 +450,21 @@ function Taches({ taches: toutes, decisions, personnes, objectif, panneau, astuc
           <Link className="bouton secondaire" href="/nouvelle">{tr('Ajouter une tâche')}</Link>
         </div>
         <Astuce etape={astuce} />
-        {taches.length === 0 && <p className="rien">{tr('Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.')}</p>}
+        {toutes.length > 0 && personnes.length > 1 && <div className="filtre-taches"><ChoixPersonne personnes={personnes} qui={qui} choisir={(l) => window.history.replaceState(null, '', adresse(undefined, choisi?.nom, l))} /></div>}
+        {toutes.length > 0 && taches.length === 0 && <p className="rien">{tr('Aucune tâche ne correspond à ce filtre.')}</p>}
+        {toutes.length === 0 && <p className="rien">{tr('Aucune tâche pour le moment. Demandez à votre Claude d’en proposer, ou ajoutez-en une vous-même.')}</p>}
         {attendent.length > 0 && <p className="attend"><strong>{attendent.length > 1 ? tr('{0} tâches vous attendent', attendent.length) : tr('Une tâche vous attend')}</strong>
           {attendent.slice(0, 3).map((t) => <Link key={t.numero} href={`/tache/${t.numero}`} prefetch={false} onClick={(e) => { if (t.numero !== numero) ouvrir(e, t.numero); else e.preventDefault() }}>{t.titre}</Link>)}</p>}
         {objectifs.length > 0 && (
           <section className="objectifs">
             <h2>{tr('Objectifs')}</h2>
             <ul>{objectifs.map((o) => (
-              <li key={o.nom}><Link href={o === choisi ? '/?vue=taches' : `/?vue=taches&objectif=${encodeURIComponent(o.nom)}`} scroll={false} aria-current={o === choisi || undefined}>
+              <li key={o.nom}><Link href={adresse(undefined, o === choisi ? '' : o.nom)} scroll={false} aria-current={o === choisi || undefined}>
                 <span>{o.nom}</span><small>{o.finies === o.total ? (o.total > 1 ? tr('Atteint, {0} tâches', o.total) : tr('Atteint, une tâche')) : o.total > 1 ? tr('{0} sur {1} tâches finies', o.finies, o.total) : tr('{0} sur {1} tâche finie', o.finies, o.total)}</small>
                 <progress value={o.finies} max={o.total} aria-hidden="true" />
               </Link></li>
             ))}</ul>
-            {choisi && <Link className="tout" href="/?vue=taches" scroll={false}>{tr('Voir toutes les tâches')}</Link>}
+            {choisi && <Link className="tout" href={adresse(undefined, '')} scroll={false}>{tr('Voir tous les objectifs')}</Link>}
           </section>
         )}
         {taches.length > 0 && <fieldset className="onglets">

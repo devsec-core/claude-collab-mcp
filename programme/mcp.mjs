@@ -20,7 +20,7 @@ async function transmettre(ligne) {
     if (m.method === 'initialize') version = rep.result?.protocolVersion ?? null
     ecrire(rep)
   } catch (e) {
-    if (m.id !== undefined) ecrire({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: dire(`Claude Collab Mcp ne répond pas : ${e.message}`, `Claude Collab Mcp is not responding: ${e.message}`) } })
+    if (m.id !== undefined) ecrire({ jsonrpc: '2.0', id: m.id, error: { code: -32000, message: dire(`Claude Collab MCP ne répond pas : ${e.message}`, `Claude Collab MCP is not responding: ${e.message}`) } })
   }
 }
 const enCours = new Set()

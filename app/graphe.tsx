@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Personne } from '../lib/config.ts'
-import { construire, detailDe, journal, nomDe, tachesDe, type Suivis } from '../lib/graphe.ts'
+import { sansNouvelle, construire, detailDe, journal, nomDe, tachesDe, type Suivis } from '../lib/graphe.ts'
 import type { Etape } from '../lib/guide.ts'
 import type { Tache } from '../lib/taches.ts'
 import { Astuce } from './astuce.tsx'
@@ -128,11 +128,11 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
         <h2>{tr('En ce moment')}</h2>
         <ul className="equipe">
           {actifs.map((x) => (
-            <li key={x.id} className={x.genre} data-actif={x.actif}>
+            <li key={x.id} className={x.genre} data-actif={x.actif && !sansNouvelle(x.detail)}>
               <button onClick={() => setChoisi(x.id === choisi ? null : x.id)} aria-pressed={x.id === choisi}>
                 {x.genre === 'claude' ? <Photo id={x.personne!} taille={28} /> : <i />}
                 <span><strong>{nomDe(x)}</strong><small>{detailDe(x)}</small></span>
-                {x.actif && <em>{tr('Actif')}</em>}
+                {x.actif && !sansNouvelle(x.detail) && <em>{tr('Actif')}</em>}
               </button>
               {x.id === choisi && <div className="suite">{suite}</div>}
             </li>

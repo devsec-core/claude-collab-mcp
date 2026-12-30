@@ -15,10 +15,10 @@ const icones: Partial<Record<Vue, string>> = {
   documents: 'M4.75 2.5h5.5l3 3v10h-8.5zM10.25 2.5v3h3', graphe: 'M7 4a2 2 0 1 0 4 0a2 2 0 1 0-4 0M2 13.75a2 2 0 1 0 4 0a2 2 0 1 0-4 0M12 13.75a2 2 0 1 0 4 0a2 2 0 1 0-4 0M8.1 5.8L4.9 11.95M9.9 5.8l3.2 6.15M6 13.75h6', claude: 'M2.5 3.5h13v11h-13zM5.5 7l2 2-2 2M9.5 11h3',
 }
 
-/** `attente` : tâches à décider. `total` : tout ce qui attend la personne, écrit dans l'onglet du navigateur. */
-export type EnTete = { moi: Personne; depot: string | null; attente: number; total: number; ordinateur: boolean }
+/** `neuve` : version plus récente à installer. `attente` : tâches à décider. `total` : tout ce qui attend la personne, écrit dans l'onglet du navigateur. */
+export type EnTete = { moi: Personne; depot: string | null; attente: number; total: number; ordinateur: boolean; neuve: string | null }
 /** `choisir` change de vue sans recharger ; sans lui, ce sont de simples liens. */
-export function Entete({ moi, depot, vue, titre, attente, total, ordinateur, choisir }: EnTete & { vue?: Vue; titre?: string; choisir?: (adresse: string) => void }) {
+export function Entete({ moi, depot, vue, titre, attente, total, ordinateur, neuve, choisir }: EnTete & { vue?: Vue; titre?: string; choisir?: (adresse: string) => void }) {
   const nom = titre ?? (vue ? dire(noms[vue]) : tr('Guide'))
   const aller = (v: Vue) => (choisir && (v === 'discussion' || v === 'taches' || v === 'graphe') ? (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return
@@ -37,7 +37,8 @@ export function Entete({ moi, depot, vue, titre, attente, total, ordinateur, cho
       <span className="ici" aria-hidden="true">{nom}</span>
       <Chercher actif={vue === 'recherche'} />
       <nav aria-label={tr('Vues')}>{lien('discussion')}{lien('taches')}{lien('documents')}{lien('graphe')}{lien('claude')}</nav>
-      <Menu moi={moi} depot={depot} vue={vue} ordinateur={ordinateur} />
+      {neuve && <Link className="maj" href="/equipe#mise-a-jour"><strong>{tr('Version {0} disponible', neuve)}</strong><span>{tr('Voir comment l’installer')}</span></Link>}
+      <Menu moi={moi} depot={depot} vue={vue} ordinateur={ordinateur} neuve={neuve} />
     </header>
   )
 }

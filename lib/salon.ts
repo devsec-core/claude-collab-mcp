@@ -4,8 +4,8 @@ import type { Personne } from './config.ts'
 import { erreurPulls, lirePulls } from './depot.ts'
 import { accordDe, ecrireAccord, lireMessages, type Commentaire, type Directive } from './discussion.ts'
 import { lireObjectif, memeDocument, nouvelId, texteCommentaire, texteTache } from './format.ts'
-import { ecrireDirective, versTaches, type Fiche, type Tache } from './taches.ts'
-import { tr } from './langue.ts'
+import { dependances, ecrireDirective, rubriques, versTaches, type Fiche, type Tache } from './taches.ts'
+import { tr, versFiche } from './langue.ts'
 
 const cheminTache = (n: number) => `taches/${n}.md`
 const commentaire = (l: Commentaire[], moi: Personne, body: string): Commentaire =>
@@ -101,6 +101,26 @@ export async function ecrireDocument(nom: string, texte: string, vu: string | nu
     return { valeur: null, fichiers: { [`documents/${nom}`]: `${propre}\n` } }
   })
 }
+/** `vu` : le texte lu avant de supprimer, pour ne pas perdre ce que quelqu'un vient d'y écrire. */
+export const supprimerDocument = (nom: string, vu: string) => ecrire(`Supprime le document ${nom}`, (c) => {
+  const ici = c.documents.find((d) => d.nom === nom)
+  if (!ici) throw new Refus(tr('Ce document n’existe plus.'))
+  if (empreinte(ici.texte) !== vu) throw new Refus(tr('Quelqu’un a modifié ce document entre-temps. Rechargez la page, puis réessayez.'))
+  return { valeur: null, fichiers: { [`documents/${nom}`]: null } }
+})
+export const empreinteTache = (t: Pick<Fiche, 'titre' | 'texte'>) => empreinte(`${t.titre}\n${t.texte}`)
+export type Correction = { titre: string } & ({ texte: string } | { resultat: string; zone: string; depend: string; verification: string; consignes: string })
+/** Corrige une tâche à faire. `vu` : l'empreinte de la fiche affichée. */
+export const corrigerTache = (n: number, x: Correction, vu: string) => changerTache(n, `Corrige la tâche ${n}`, (t, fiche) => {
+  if (t.etat !== 'a-faire') throw new Refus(tr('Cette tâche est déjà commencée. Écrivez plutôt un message.'))
+  if (empreinteTache(fiche) !== vu) throw new Refus(tr('Quelqu’un a modifié cette tâche entre-temps. Copiez votre texte, puis rechargez la page.'))
+  if ('texte' in x) return { titre: x.titre, texte: versFiche(x.texte) }
+  const avant = dependances(fiche.texte), apres = [...new Set((x.depend.match(/\d{1,9}/g) ?? []).map(Number))].filter((d) => d !== n)
+  // Sans changement, la ligne garde ce qu'un Claude y avait écrit.
+  const garde = rubriques(fiche.texte)?.find((r) => r.nom === 'Dépend de')?.valeur
+  const depend = apres.join() === avant.join() && garde ? garde : apres.length ? apres.map((d) => `#${d}`).join(', ') : 'rien'
+  return { titre: x.titre, texte: ecrireDirective({ ...x, depend }) }
+})
 export const empreinte = (t: string) => createHash('sha256').update(t).digest('hex')
 
 /** Modifie une tâche selon son état le plus récent. */

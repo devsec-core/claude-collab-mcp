@@ -12,6 +12,6 @@ export default async function Accueil({ searchParams }: { searchParams: Promise<
   const { messages, taches, equipe, version, synchro, resume } = await avecResume(moi, page)
   if (!vue && etapesDepuis(lireReglages().guide).length) redirect('/guide')
   const n = vue === 'taches' ? lireNumero(tache ?? '') : null, t = n && taches.find((x) => x.numero === n)
-  return <Salle moi={moi} ordinateur={page.entete.ordinateur} astuces={page.astuces} initial={{ messages, taches, equipe, version, synchro, resume }}
+  return <Salle moi={moi} ordinateur={page.entete.ordinateur} neuve={page.entete.neuve} astuces={page.astuces} initial={{ messages, taches, equipe, version, synchro, resume }}
     panneau={t ? { numero: t.numero, contenu: <Detail key={t.numero} t={t} page={page} panneau /> } : null} />
 }

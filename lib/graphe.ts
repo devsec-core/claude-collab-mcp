@@ -20,6 +20,8 @@ const etats: Record<Etat, string> = { 'a-faire': 'À faire', 'en-cours': 'En cou
 const avecAge = (action: string, vu: number, t: number) =>
   t - vu < 2 * 60_000 ? action : `${action}, sans nouvelle depuis ${Math.floor((t - vu) / 60_000)} min`
 
+export const sansNouvelle = (detail: string) => /sans nouvelle depuis \d+ min$/.test(detail)
+
 /** Identifiant de nœud d'un acteur ou d'une cible d'événement. */
 export function noeudDe(p: Personne, cible: string | null) {
   if (cible === null) return `claude:${p.id}`
@@ -46,10 +48,12 @@ export function construire(projet: { nom: string; code: string | null }, personn
     noeuds.push({ id: moi, genre: 'claude', nom: `Claude de ${p.login}`, detail: !s ? 'Aucune activité reçue' : actif ? avecAge(s.action || 'Travaille', Math.max(s.t, ...Object.values(s.sessions).map((x) => x.t)), t) : 'En pause', actif, personne: p.id })
     liens.push({ a: 'projet', b: moi, genre: 'appartient' })
     if (!s) continue
-    const agents = s.agents.filter((a) => agentActif(a, t) || (!a.actif && t - a.t < 5 * 60_000))
+    // Un agent peut continuer seul quand son Claude attend. Au bout de dix minutes de silence, il est considéré comme arrêté.
+    const enVie = (a: (typeof s.agents)[number]) => agentActif(a, t) && (actif || t - a.t < 10 * 60_000)
+    const agents = s.agents.filter((a) => enVie(a) || (!a.actif && t - a.t < 5 * 60_000))
     const auteur = (id: string | null) => (id && agents.some((a) => a.id === id) ? noeudDe(p, id) : moi)
     for (const a of agents) {
-      const vit = agentActif(a, t)
+      const vit = enVie(a)
       noeuds.push({ id: noeudDe(p, a.id), genre: 'agent', nom: a.nom || a.type || 'Agent', detail: vit ? avecAge(a.action || 'Démarre', a.t, t) : a.action || 'Arrêté', actif: vit, personne: p.id })
       liens.push({ a: auteur(a.parent === a.id ? null : a.parent), b: noeudDe(p, a.id), genre: 'delegue' })
     }
@@ -74,7 +78,7 @@ export function journal(personnes: Personne[], suivis: Suivis) {
 export type Geste = 'ecrire' | 'lire' | 'chercher' | 'web' | 'lancer' | 'confier' | 'attendre'
 /** Le geste montré dans l'usine, d'après la dernière action signalée. */
 export function gesteDe(action: string): Geste {
-  if (/^(Démarre|Travail|En pause|A terminé|Aucune|Arrêté)|sans nouvelle depuis \d+ min$/.test(action)) return 'attendre'
+  if (/^(Démarre|Travail|En pause|A terminé|Aucune|Arrêté)/.test(action) || sansNouvelle(action)) return 'attendre'
   if (/^(Modifie|Écrit|Crée|Précise|Pose)/.test(action)) return 'ecrire'
   if (/^Lit /.test(action)) return 'lire'
   if (action === 'Cherche sur le web') return 'web'

@@ -6,6 +6,7 @@ import type { Personne } from './config.ts'
 import { enSuspens } from './discussion.ts'
 import { astuces } from './guide.ts'
 import { attendUneDecision } from './taches.ts'
+import { nouveaute } from './nouveaute.ts'
 import { quiSuisJe } from './projet.ts'
 import { lireReglages } from './reglages.ts'
 import { lireEtat } from './salon.ts'
@@ -34,6 +35,7 @@ export async function ouvrirPage() {
   const etat = await lireEtat()
   await visiter()
   const seul = etat.equipe.membres.length === 1
+  const ordinateur = await surOrdinateur()
   const attente = etat.taches.filter((t) => attendUneDecision(t, moi.id, seul)).length
-  return { moi, ...etat, seul, astuces: astuces(lireReglages()), entete: { moi, depot: etat.equipe.code, attente, total: attente + enSuspens(etat.messages).length, ordinateur: await surOrdinateur() } }
+  return { moi, ...etat, seul, astuces: astuces(lireReglages()), entete: { moi, depot: etat.equipe.code, attente, total: attente + enSuspens(etat.messages).length, ordinateur, neuve: ordinateur ? nouveaute().neuve : null } }
 }

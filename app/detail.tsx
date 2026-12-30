@@ -7,6 +7,7 @@ import { avancements, rubriques, type Tache } from '../lib/taches.ts'
 import { ActionBas } from './action.tsx'
 import { confier, ranger, rangerObjectif, repondre, terminer, valider } from './actions.ts'
 import { Formulaire } from './formulaire.tsx'
+import { Modifier } from './modifier.tsx'
 import { Objectif } from './objectif.tsx'
 import { Photo } from './photo.tsx'
 import { dates, dire, direRubrique, direValeur, tr, versLangue } from '../lib/langue.ts'
@@ -38,6 +39,8 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
       {details
         ? <dl className="rubriques">{details.map((r) => <div key={r.nom}><dt>{direRubrique(r.nom)}</dt><dd>{direValeur(r.valeur)}</dd></div>)}</dl>
         : <div className="texte">{versLangue(t.texte) || tr('Aucune description.')}</div>}
+
+      {t.etat === 'a-faire' && <Modifier t={t} />}
 
       {t.etat === 'a-faire' && (
         <Formulaire action={confier} bouton={tr('Confier')} enCours={tr('Envoi')} principal={false} ligne>

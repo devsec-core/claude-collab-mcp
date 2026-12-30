@@ -27,6 +27,7 @@ test('chaque page explique une chose à la fois, et jamais deux fois', () => {
   const debut = { guide: VERSION, vus: ['coffre', 'claude', 'discussion', 'taches'] }
   assert.equal(astuces(debut).taches?.id, 'objectifs')
   assert.equal(astuces({ ...debut, vus: [...debut.vus, 'objectifs'] }).taches?.id, 'tableau')
-  assert.equal(astuces({ guide: '1.2.0' }).taches, undefined)
+  assert.equal(astuces({ guide: '1.2.0' }).taches?.id, 'corriger', 'seulement ce qui est arrivé depuis')
+  assert.equal(astuces({ guide: VERSION }).taches, undefined)
   assert.ok(dejaLues({ guide: '1.2.0' }).includes('confort') && !dejaLues({ guide: '1.2.0' }).includes('telephone'))
 })

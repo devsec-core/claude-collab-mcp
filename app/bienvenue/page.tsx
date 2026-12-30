@@ -4,6 +4,7 @@ import { expliquerErreur } from '../../lib/erreurs.ts'
 import { mesProjets, verifierOutils } from '../../lib/projet.ts'
 import { base, lireReglages } from '../../lib/reglages.ts'
 import { navigateurAutorise, surOrdinateur } from '../../lib/session.ts'
+import { ChoixDepot } from './depot.tsx'
 import { creerProjet, rejoindre } from '../actions.ts'
 import { Copier } from '../copier.tsx'
 import { Formulaire } from '../formulaire.tsx'
@@ -67,13 +68,7 @@ export default async function Bienvenue() {
           {attendu.length > 0 && <h2>{tr('Créer le vôtre')}</h2>}
           <Formulaire action={creerProjet} bouton={tr('Créer le projet')} enCours={tr('Création')}>
             <label>{tr('Nom du projet')}<input name="nom" required maxLength={60} autoComplete="off" /></label>
-            <label>{tr('Dépôt GitHub du code')}
-              <select name="code" defaultValue="nouveau">
-                <option value="nouveau">{tr('Créer un dépôt privé')}</option>
-                <option value="">{tr('Aucun code pour ce projet')}</option>
-                {p.code.length > 0 && <optgroup label={tr('Vos dépôts')}>{p.code.map((c) => <option key={c}>{c}</option>)}</optgroup>}
-              </select>
-            </label>
+            <ChoixDepot depots={p.code} />
             <fieldset className="choix">
               <legend>{tr('Partage')}</legend>
               <label><input type="radio" name="partage" value="equipe" defaultChecked /><span><strong>{tr('En équipe')}</strong><small>{tr('Un dépôt GitHub privé relie vos ordinateurs.')}</small></span></label>

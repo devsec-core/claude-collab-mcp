@@ -44,7 +44,7 @@ async function page(lien) {
   return f
 }
 try {
-  console.log(dire('Installation de Claude Collab Mcp...', 'Installing Claude Collab Mcp...'))
+  console.log(dire('Installation de Claude Collab MCP...', 'Installing Claude Collab MCP...'))
   reglages()
   await mkdir(base, { recursive: true })
   const neuf = `${application}-neuf`, vieux = `${application}-ancien`
