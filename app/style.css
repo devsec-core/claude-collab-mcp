@@ -162,7 +162,7 @@ dl { margin:.25rem 0; font-size:.9375rem; } dt { font-weight:600; } dd { margin:
 .taches small { display:flex; align-items:center; gap:.4rem; font-size:.875rem; color:var(--doux); }
 .tableau { display:grid; gap:1rem; align-items:start; } .tableau section { min-width:0; padding:.85rem .6rem .6rem; border-radius:var(--carte); background:var(--cote); }
 .tableau h2 { display:flex; align-items:center; gap:.55rem; margin:0 .4rem .75rem; } .tableau h2 span { color:var(--doux); font-weight:500; } .tableau ul { display:grid; gap:.5rem; } .tableau .avis { margin:0 .4rem .5rem; font-size:.9375rem; } .tableau .lien { margin:.35rem .4rem 0; }
-.tableau li a { flex-direction:column; gap:.5rem; padding:.75rem .85rem; } .tableau li span { font-weight:500; } .tableau b { width:fit-content; padding:.15rem .6rem; border-radius:20px; background:var(--pale); color:var(--accent); font-size:.875rem; font-weight:600; }
+.tableau li a { flex-direction:column; gap:.5rem; padding:.75rem .85rem; } .tableau li span { font-weight:500; } .tableau b { width:fit-content; padding:.15rem .6rem; border-radius:20px; background:var(--pale); color:var(--accent); font-size:.875rem; font-weight:600; } .tableau em { color:var(--doux); font-style:normal; font-size:.9375rem; overflow-wrap:anywhere; }
 @container (min-width:36rem) { .tableau { grid-template-columns:repeat(2,minmax(0,1fr)); } } @container (min-width:62rem) { .tableau { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 .onglets { display:none; }
 @container (max-width:35.99rem) {
@@ -181,6 +181,7 @@ dl { margin:.25rem 0; font-size:.9375rem; } dt { font-weight:600; } dd { margin:
 .resume a { white-space:nowrap; }
 .rubriques { margin:0; border:1px solid var(--trait); border-radius:var(--carte); background:var(--champ); box-shadow:var(--ombre); font-size:1rem; }
 .rubriques div { display:grid; grid-template-columns:7.5rem minmax(0,1fr); gap:.15rem 1rem; padding:.8rem 1rem; } .rubriques div + div { border-top:1px solid var(--trait); }
+.fichiers { list-style:none; margin:0; padding:0; white-space:normal; } .fichiers li { margin:0; overflow-wrap:anywhere; } .fichiers li + li { margin-top:.35rem; } .fichiers small { color:var(--doux); font-size:.9375rem; }
 .rubriques dt { font-weight:500; color:var(--doux); } .rubriques dd { margin:0; white-space:pre-wrap; }
 .page .ligne { display:flex; flex-wrap:wrap; align-items:flex-end; gap:.75rem 1rem; } .ligne .confier { margin:0; } .ligne .retour { flex-basis:100%; margin:0; }
 .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .75rem; } .actions form > .retour:empty, form > .retour:empty { display:none; }

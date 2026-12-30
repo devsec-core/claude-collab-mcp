@@ -73,6 +73,8 @@ export async function git(dossier: string | null, args: string[], entree?: strin
     ...(process.env.COLLAB_GIT_URL ? [] : ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential']), ...args,
   ], entree)
 }
+/** Git dans le dossier de travail de la personne, avec ses propres réglages. */
+export const gitIci = (dossier: string, args: string[]) => lancer('git', ['-C', dossier, '-c', 'core.fsmonitor=false', '-c', 'core.quotePath=false', '-c', `core.hooksPath=${join(base(), 'aucun-declencheur')}`, ...args], undefined, 20_000)
 export async function gitOk(dossier: string | null, args: string[], entree?: string) {
   const r = await git(dossier, args, entree)
   if (!r.code) return r.out

@@ -3,6 +3,15 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.10.0
+
+- One file, one Claude at a time. The first task to edit a file keeps it until the task is done. Another
+  Claude is stopped before it touches that file, joins a queue, and is told when its turn comes.
+- When its turn comes, a Claude has to start from the latest version of the file.
+- Two tasks can now share a folder: only the files they really have in common wait.
+- A task's page shows the files it uses and the ones it is waiting for.
+- Everyone in the team has to update and connect their Claude again from the *My Claude* page.
+
 ## 1.9.1
 
 - The factory is calmer and roomier: only who is working and on what. Tasks are counted in one line at

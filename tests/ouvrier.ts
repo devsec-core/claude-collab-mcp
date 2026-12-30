@@ -9,6 +9,7 @@ const [geste, ...a] = process.argv.slice(2)
 const d = (titre: string) => ({ titre, resultat: 'ok', zone: `${titre}/`, verification: '', consignes: '', responsable: a[1] ?? 'alice', apresDirectives: [], apresTaches: [] })
 const gestes: Record<string, () => Promise<unknown>> = {
   creer: async () => creerProjet(await quiSuisJe(), { nom: a[0], code: a[1] || null, seul: a[2] === 'seul' }),
+  depot: async () => { const { gh } = await import('../lib/commandes.ts'); await gh('user/repos', 'POST', { name: a[0], private: true, auto_init: true }) },
   inviter: async () => inviter(await quiSuisJe(), a[0], true),
   rejoindre: async () => { const moi = await quiSuisJe(), p = await mesProjets(moi); return rejoindre(moi, a[0] ?? p.invitations[0].depot, a[0] ? undefined : p.invitations[0].id) },
   retirer: async () => (await retirer(await quiSuisJe(), Number(a[0]))) ?? '',
@@ -43,6 +44,23 @@ const gestes: Record<string, () => Promise<unknown>> = {
     const r = (await v.avecResume(moi, { version: '1', messages: await lireSalon() })).resume
     if (a[1] === 'fermer') v.fermerResume()
     return r && { finies: r.finies, messages: r.messages.length }
+  },
+  // Le contrôle des fichiers, comme le demande Claude Code avant et après chaque action.
+  avant: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return (await import('../lib/garde.ts')).avantModification(await quiSuisJe(), { dossier: a[0], fichier: a[1] }) },
+  apres: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return (await import('../lib/garde.ts')).apresCommande(await quiSuisJe(), { dossier: a[0] }) },
+  nouvelles: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return (await import('../lib/garde.ts')).nouvelles(await quiSuisJe(), 'UserPromptSubmit') },
+  attendre: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return (await import('../lib/garde.ts')).attendre(await quiSuisJe(), Number(a[0]), a[1], 0) },
+  rendreFichier: async () => (await import('../lib/garde.ts')).rendreFichier(await quiSuisJe(), Number(a[0]), a[1]),
+  outil: async () => {
+    const { Client } = await import('@modelcontextprotocol/sdk/client/index.js'), { InMemoryTransport } = await import('@modelcontextprotocol/sdk/inMemory.js')
+    const [x, y] = InMemoryTransport.createLinkedPair(), { serveur } = await import('../lib/mcp.ts'), { signalerGarde } = await import('../lib/garde.ts')
+    await (await import('../lib/coffre.ts')).synchroniser()
+    if (a[2] !== 'sans') signalerGarde()
+    await serveur(await quiSuisJe(), (await lire()).equipe, '1').connect(x)
+    const c = new Client({ name: 't', version: '1' }); await c.connect(y)
+    const r = await c.callTool({ name: a[0], arguments: JSON.parse(a[1]) }) as { content: { text: string }[]; isError?: boolean }
+    if (r.isError) throw new Error(r.content[0].text)
+    return r.content[0].text
   },
   noter: async () => { noter(await quiSuisJe(), { evenement: 'projet', description: a[0] }); await new Promise((r) => setTimeout(r, 2500)) },
   suivis: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return Object.entries(await lireSuivis(await quiSuisJe(), (await lire()).equipe)).map(([l, s]) => [l, s.action]) },

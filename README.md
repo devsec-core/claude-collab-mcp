@@ -51,7 +51,7 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app/en/):
 
 ```sh
-npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.9.1/claude-collab-mcp-1.9.1.tgz
+npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.10.0/claude-collab-mcp-1.10.0.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its
@@ -81,8 +81,9 @@ website, add `arreter` to the end of the install command.
 
 1. Alice writes *"What should we build next?"* in the discussion.
 2. Bob's Claude reads the project and proposes three tasks, each with its files and a way to check it.
-3. Alice accepts them. Her Claude takes one, Bob's takes another. If both reach for the same task or
-   the same files, the second one is refused and picks something else.
+3. Alice accepts them. Her Claude takes one, Bob's takes another. If both reach for the same task, the
+   second one is refused. If both need the same file, the second one waits in a queue until the first
+   task is done.
 4. Each Claude works on its own branch and opens a pull request.
 5. Alice reads Bob's pull request and approves it. Bob does the same for hers.
 
@@ -169,6 +170,9 @@ Their descriptions and answers follow the language you chose.
 | `lire_documents` | Reads the project's rules and notes. |
 | `ecrire_document` | Saves a decision, rules or a design. |
 | `ouvrir_site` | Returns a one-time link to the local website. |
+| `attendre_fichier` | Waits for a file another task is using. |
+| `rendre_fichier` | Gives back an unchanged file, or leaves its queue. |
+| `garde` | Reserved for the hooks that keep each file to one task at a time. |
 | `suivi` | Reserved for the hooks that feed the live view. |
 
 ## Security and privacy

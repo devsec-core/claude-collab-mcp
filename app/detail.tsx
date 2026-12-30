@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Suspense } from 'react'
 import { lire } from '../lib/coffre.ts'
 import { lireFichiers } from '../lib/depot.ts'
@@ -39,6 +40,20 @@ export async function Detail({ t, page, panneau = false }: { t: Tache; page: Awa
       {details
         ? <dl className="rubriques">{details.map((r) => <div key={r.nom}><dt>{direRubrique(r.nom)}</dt><dd>{direValeur(r.valeur)}</dd></div>)}</dl>
         : <div className="texte">{versLangue(t.texte) || tr('Aucune description.')}</div>}
+
+      {(t.tient || t.attend) && (
+        <section>
+          <h2>{tr('Fichiers')}</h2>
+          <dl className="rubriques">
+            {t.attend && <div><dt>{tr('Attend')}</dt><dd><ul className="fichiers">{t.attend.map((x) => (
+              <li key={x.fichier}><span>{x.fichier}</span> <small>{x.par ? <><Link href={`/tache/${x.par}`} prefetch={false}>{tr('utilisé par la tâche {0}', x.par)}</Link>, {tr('position {0} dans la file', x.rang)}</> : tr('c’est son tour')}</small></li>
+            ))}</ul></dd></div>}
+            {t.tient && <div><dt>{tr('Utilise')}</dt><dd><ul className="fichiers">{t.tient.map((x) => (
+              <li key={x.fichier}><span>{x.fichier}</span>{x.file > 0 && <> <small>{x.file > 1 ? tr('{0} tâches attendent ce fichier', x.file) : tr('une tâche attend ce fichier')}</small></>}</li>
+            ))}</ul></dd></div>}
+          </dl>
+        </section>
+      )}
 
       {t.etat === 'a-faire' && <Modifier t={t} />}
 

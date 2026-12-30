@@ -11,7 +11,8 @@
               "evenement": "debut",
               "session": "${session_id}",
               "agent": "${agent_id}",
-              "type": "${agent_type}"
+              "type": "${agent_type}",
+              "garde": "oui"
             },
             "timeout": 5
           }
@@ -19,6 +20,24 @@
       }
     ],
     "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "claude-collab-mcp",
+            "tool": "garde",
+            "input": {
+              "moment": "avant",
+              "fichier": "${tool_input.file_path}",
+              "carnet": "${tool_input.notebook_path}",
+              "dossier": "${cwd}"
+            },
+            "timeout": 60,
+            "onFailure": "block"
+          }
+        ]
+      },
       {
         "matcher": "Agent",
         "hooks": [
@@ -78,6 +97,21 @@
               "mesure": "oui"
             },
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "claude-collab-mcp",
+            "tool": "garde",
+            "input": {
+              "moment": "apres",
+              "dossier": "${cwd}"
+            },
+            "timeout": 30
           }
         ]
       }

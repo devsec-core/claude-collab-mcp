@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { estDepot, estLogin, MAX_MEMBRES } from './config.ts'
 import type { Commentaire } from './discussion.ts'
+import type { Occupation } from './file.ts'
 import type { Fiche } from './taches.ts'
 import { tr, versFiche } from './langue.ts'
 
@@ -50,6 +51,13 @@ export function lireTacheFiche(numero: number, texte: string): Fiche | null {
     responsable: ouNul(responsable), pris: ouNul(pris),
     etat: etat === 'finie' || etat === 'abandonnee' ? etat : 'ouverte', question: question === true, objectif: lireObjectif(objectif),
   }
+}
+
+const Fichier = z.string().min(1).max(400).refine((f) => !/[\p{C}\p{Zl}\p{Zp}]/u.test(f))
+const Occupe = z.object({ tient: z.array(z.object({ f: Fichier, t: z.number() })).max(2000), attend: z.array(z.object({ f: Fichier, t: z.number(), libre: z.number().optional() })).max(2000) })
+/** Les fichiers d'une tâche. Un texte abîmé compte comme vide : il ne doit pas bloquer le projet. */
+export function lireOccupation(texte: string): Occupation {
+  try { return Occupe.parse(JSON.parse(texte)) } catch { return { tient: [], attend: [] } }
 }
 
 export const texteCommentaire = (c: Commentaire) =>

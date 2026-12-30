@@ -437,6 +437,7 @@ function Taches({ taches: toutes, decisions, personnes, objectif, personne, pann
         <Link id={`t-${t.numero}`} href={`/tache/${t.numero}`} prefetch={false} onClick={(e) => ouvrir(e, t.numero)} aria-current={t.numero === numero || undefined} aria-busy={(attente && demandee === t.numero) || undefined}>
           <span>{t.titre}</span>
           {note && <b>{note}</b>}
+          {t.attend && <em>{tr('Attend {0}', t.attend[0].fichier.split('/').at(-1)!)}{t.attend.length > 1 && ` +${t.attend.length - 1}`}</em>}
           <small>{p && <Photo id={p.id} taille={20} />}{t.responsable ?? tr('Sans responsable')}</small>
         </Link>
       </li>

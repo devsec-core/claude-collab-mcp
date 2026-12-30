@@ -3,13 +3,14 @@ import { basename, dirname, extname, join } from 'node:path'
 import { ErreurGit, git, gitOk, HorsLigne } from './commandes.ts'
 import type { Personne } from './config.ts'
 import type { Commentaire } from './discussion.ts'
-import { Equipe, lireCommentaire, lireTacheFiche } from './format.ts'
+import type { Occupations } from './file.ts'
+import { Equipe, lireCommentaire, lireOccupation, lireTacheFiche } from './format.ts'
 import { base, changerReglages, dossierCoffre, lireReglages } from './reglages.ts'
 import type { Fiche } from './taches.ts'
 import { tr } from './langue.ts'
 
 export type Document = { nom: string; texte: string }
-export type Contenu = { equipe: Equipe; taches: Fiche[]; discussion: Commentaire[]; echanges: Record<number, Commentaire[]>; documents: Document[] }
+export type Contenu = { equipe: Equipe; taches: Fiche[]; discussion: Commentaire[]; echanges: Record<number, Commentaire[]>; documents: Document[]; occupations: Occupations }
 /** Un fichier à `null` est supprimé. Git garde ses anciennes versions. */
 export type Ecriture<T> = { valeur: T; fichiers: Record<string, string | null> }
 export class Refus extends Error {}
@@ -105,9 +106,13 @@ async function charger(): Promise<Contenu> {
   const [equipe, taches, discussion, docs] = await Promise.all([
     lireEquipe(), lireDossier(join(d, 'taches'), lireTacheFiche), lireDossier(join(d, 'discussion'), lireCommentaire), noms(join(d, 'documents'))])
   const echanges = Object.fromEntries(await Promise.all(taches.map(async (t) => [t.numero, await lireDossier(join(d, 'taches', String(t.numero)), lireCommentaire)])))
+  const occupations: Occupations = Object.fromEntries((await Promise.all(taches.filter((t) => t.etat === 'ouverte').map(async (t) => {
+    const texte = await lireTexte(join(d, 'taches', String(t.numero), 'fichiers.json'))
+    return texte === null ? null : [t.numero, lireOccupation(texte)] as const
+  }))).filter((x) => x !== null))
   const documents = (await Promise.all(docs.filter((n) => n.endsWith('.md')).sort().map(async (nom) => ({ nom, texte: await lireTexte(join(d, 'documents', nom)) }))))
     .filter((x): x is Document => x.texte !== null)
-  const contenu = { equipe: fixer(equipe), taches, discussion, echanges, documents }
+  const contenu = { equipe: fixer(equipe), taches, discussion, echanges, documents, occupations }
   m.lu = { version, contenu }
   return contenu
 }

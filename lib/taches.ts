@@ -1,3 +1,4 @@
+import { file, tenuPar, type Occupations } from './file.ts'
 import { tr } from './langue.ts'
 
 /** Une tâche telle qu'elle est écrite dans le coffre. `pris` : la personne dont le Claude l'a réservée. */
@@ -16,6 +17,10 @@ export type Etat = 'a-faire' | 'en-cours' | 'a-valider' | 'termine'
 export type Tache = {
   numero: number; titre: string; texte: string; etat: Etat
   responsable: string | null; question: boolean; pull: Pull | null; objectif: string | null
+  /** Fichiers réservés par cette tâche, et combien d'autres tâches les attendent. */
+  tient?: { fichier: string; file: number }[]
+  /** Fichiers qu'elle attend. `par` : la tâche qui les utilise, ou null si son tour est venu. */
+  attend?: { fichier: string; par: number | null; rang: number }[]
 }
 
 /** La demande de validation d'une tâche : même dépôt, branche tache/N, vers la branche principale. */
@@ -29,6 +34,18 @@ export function versTaches(fiches: Fiche[], pulls: Pull[], repo: string | null, 
     const pull = repo ? pullDe(f.numero, pulls, repo, branche) : null
     const etat: Etat = f.etat === 'finie' ? 'termine' : pull && !pull.draft ? 'a-valider' : pull || f.pris ? 'en-cours' : 'a-faire'
     return { numero: f.numero, titre: f.titre, texte: f.texte, etat, pull, objectif: f.objectif, responsable: f.pris ?? f.responsable, question: f.etat === 'ouverte' && f.question }
+  })
+}
+
+/** Ajoute à chaque tâche en cours les fichiers qu'elle tient et ceux qu'elle attend. */
+export function avecFichiers(taches: Tache[], o: Occupations): Tache[] {
+  const actives = new Set(taches.filter((t) => t.etat === 'en-cours' || t.etat === 'a-valider').map((t) => t.numero))
+  return taches.map((t) => {
+    const x = actives.has(t.numero) ? o[t.numero] : undefined
+    if (!x) return t
+    const tient = x.tient.filter((y) => tenuPar(o, actives, y.f) === t.numero).map((y) => ({ fichier: y.f, file: file(o, actives, y.f).length }))
+    const attend = x.attend.map((y) => { const l = file(o, actives, y.f), rang = l.indexOf(t.numero) + 1; return { fichier: y.f, rang, par: tenuPar(o, actives, y.f) ?? (rang > 1 ? l[0] : null) } })
+    return { ...t, ...(tient.length && { tient }), ...(attend.length && { attend }) }
   })
 }
 
