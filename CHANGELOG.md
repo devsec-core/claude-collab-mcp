@@ -3,6 +3,11 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.7.1
+
+- The page that creates or joins a project has a proper header: the program on the left, the GitHub
+  account in use on the right.
+
 ## 1.7.0
 
 - The project is now open source, under the Apache License 2.0. Its author, devsec-core, stays credited in

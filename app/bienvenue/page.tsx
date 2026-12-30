@@ -15,6 +15,14 @@ import { tr } from '../../lib/langue.ts'
 
 export const dynamic = 'force-dynamic'
 
+/** Le programme à gauche, le compte GitHub utilisé à droite. */
+const Tete = ({ moi }: { moi?: { id: number; login: string } }) => (
+  <header className="tete-depart">
+    <span className="nom-programme"><Logo taille={32} />{NOM}</span>
+    {moi && <span className="compte"><span><small>{tr('Compte GitHub')}</small><strong>{moi.login}</strong></span><Photo id={moi.id} taille={36} /></span>}
+  </header>
+)
+
 export default async function Bienvenue() {
   if (!await navigateurAutorise() || !await surOrdinateur()) redirect('/ferme')
   if (lireReglages().projet) redirect('/')
@@ -22,7 +30,7 @@ export default async function Bienvenue() {
   if (!o.git || !o.gh || !o.moi) return (
     <main className="page depart">
       <title>{NOM}</title>
-      <Logo taille={40} />
+      <Tete />
       <h1>{tr('Avant de commencer')}</h1>
       <p>{NOM} {tr('utilise deux outils gratuits, déjà connus de Claude Code. Il ne voit jamais votre mot de passe.')}</p>
       <ol className="outils">
@@ -44,8 +52,7 @@ export default async function Bienvenue() {
   return (
     <main className="page depart">
       <title>{NOM}</title>
-      <Logo taille={40} />
-      <p className="identite"><Photo id={o.moi.id} taille={28} />{o.moi.login}</p>
+      <Tete moi={o.moi} />
       {p.mien ? <>
         <h1>{tr('Reprendre votre projet')}</h1>
         <p>{tr('Vous faites partie de « {0} ». Une personne a un seul projet à la fois.', p.mien.equipe.nom)}</p>
