@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { duo, monde, ok } from './monde.ts'
@@ -37,6 +37,42 @@ test('un projet par personne, même depuis un autre ordinateur, et dix personnes
   assert.match((await alice('inviter', 'carla')).refus!, /10 Claude au plus/)
   ok(await m.pc('bob')('quitter'))
   ok(await m.pc('bob')('creer', 'Le mien', '', 'seul'))
+})
+test('se déconnecter garde tout, et le projet se rouvre tel quel', async () => {
+  const m = monde(), alice = await duo(m), bob = m.pc('bob')
+  ok(await bob('taches', 'un')); ok(await bob('deconnecter'))
+  assert.equal(existsSync(m.coffre('bob')), false)
+  assert.match((await bob('creer', 'Autre', '', 'seul')).refus!, /déjà partie/)
+  assert.equal(ok(await alice('lire')).equipe.membres.length, 2, 'il reste dans l’équipe')
+  ok(await bob('reprendre')); assert.ok((await bob('reprendre')).refus)
+  assert.equal(ok(await bob('lire')).taches.length, 1)
+})
+test('supprimer n’efface que ce qui est confirmé, et rien si un contrôle échoue', async () => {
+  const m = monde(), alice = m.pc('alice'), depot = (n: string) => existsSync(join(m.D, 'alice', `${n}.git`))
+  ok(await alice('creer', 'Boutique', 'nouveau', 'equipe')); ok(await alice('inviter', 'bob')); ok(await m.pc('bob')('rejoindre'))
+  const intact = () => assert.ok(existsSync(m.coffre('alice')) && depot('boutique') && depot('claude-collab-boutique'))
+  intact()
+  assert.match((await m.pc('bob')('supprimerProjet', 'Boutique')).refus!, /Seule/); intact()
+  assert.match((await alice('supprimerProjet', 'boutique')).refus!, /exactement/); intact()
+  assert.match((await alice('supprimerProjet', 'Boutique', 'alice/autre')).refus!, /exactement/); intact()
+  writeFileSync(join(m.D, 'sans-droit'), '')
+  assert.match((await alice('supprimerProjet', 'Boutique', 'alice/boutique')).refus!, /delete_repo/); intact()
+  rmSync(join(m.D, 'sans-droit')); m.couper('alice', true)
+  assert.ok((await alice('supprimerProjet', 'Boutique', 'alice/boutique')).refus); intact()
+  m.couper('alice', false)
+  ok(await alice('supprimerProjet', 'Boutique'))
+  assert.ok(depot('boutique'), 'le code reste'); assert.ok(!depot('claude-collab-boutique')); assert.ok(!existsSync(m.coffre('alice')))
+  ok(await m.pc('bob')('quitter')) // le projet n'existe plus : on peut quand même en sortir
+  ok(await alice('creer', 'Deux', 'nouveau', 'seul')); assert.ok(depot('deux'))
+  ok(await alice('supprimerProjet', 'Deux', 'alice/deux'))
+  assert.ok(!depot('deux') && depot('boutique')); assert.ok(!existsSync(m.coffre('alice')))
+})
+test('le dépôt du code d’une autre personne ne peut pas être supprimé', async () => {
+  const m = monde(), alice = m.pc('alice'), bob = m.pc('bob')
+  ok(await alice('creer', 'Boutique', 'nouveau', 'equipe')); ok(await alice('inviter', 'bob')); ok(await bob('rejoindre')); ok(await bob('quitter'))
+  ok(await bob('creer', 'Le mien', 'alice/boutique', 'seul'))
+  assert.match((await bob('supprimerProjet', 'Le mien', 'alice/boutique')).refus!, /ne vous appartient pas/)
+  assert.ok(existsSync(m.coffre('bob')) && existsSync(join(m.D, 'alice', 'boutique.git')))
 })
 test('hors ligne on lit sans pouvoir réserver, et rien n’est perdu ni à moitié écrit', async () => {
   const m = monde(), alice = await duo(m), bob = m.pc('bob')

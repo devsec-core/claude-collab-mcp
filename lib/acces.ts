@@ -1,5 +1,5 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { changerReglages, lireReglages } from './reglages.ts'
+import { changerReglages, lireReglages, type Appareil } from './reglages.ts'
 import { tr } from './langue.ts'
 
 export const COOKIE = 'claude-collab'
@@ -12,11 +12,27 @@ const empreinte = (v: string, genre: Genre = 'telephone') => createHash('sha256'
 const JOUR = 86_400_000
 /** Durée d'un accès, en jours. Vérifiée ici : un jeton copié ne vit pas plus longtemps que son cookie. */
 export const DUREE_ACCES = { ordinateur: 180, telephone: 90 }
+export const finAcces = (a: Appareil) => Date.parse(a.ajoute) + DUREE_ACCES.telephone * JOUR
+export const appareilsValides = () => (lireReglages().appareils ?? []).filter((a) => Date.now() < finAcces(a))
+
+// Dernier passage de chaque téléphone : en mémoire, et sur le disque toutes les cinq minutes au plus.
+const p = globalThis as { __passages?: Map<string, number> }
+const passages = () => (p.__passages ??= new Map())
+export const dernierPassage = (a: Appareil) => passages().get(a.id) ?? Date.parse(a.vu ?? a.ajoute)
+/** Un téléphone ouvert se signale toutes les dix secondes. */
+export const estConnecte = (a: Appareil) => passages().has(a.id) && Date.now() - passages().get(a.id)! < 25_000
+function noterPassage(a: Appareil) {
+  const t = Date.now()
+  passages().set(a.id, t)
+  if (t - Date.parse(a.vu ?? a.ajoute) > 5 * 60_000) changerReglages({ appareils: lireReglages().appareils?.map((x) => (x.id === a.id ? { ...x, vu: new Date(t).toISOString() } : x)) })
+}
 /** Sur l'ordinateur, le cookie du navigateur ; sur un téléphone, le jeton de ce téléphone. L'un ne remplace jamais l'autre. */
 export const cookieValide = (v: string | undefined, hote: string | null) => {
   if (!v) return false
   if (hoteLocal(hote)) return (lireReglages().navigateurs ?? []).some((n) => n.fin > Date.now() && egal(empreinte(v, 'ordinateur'), n.empreinte))
-  return hoteTelephone(hote) && (lireReglages().appareils ?? []).some((a) => Date.now() - Date.parse(a.ajoute) < DUREE_ACCES.telephone * JOUR && egal(empreinte(v), a.empreinte))
+  const a = hoteTelephone(hote) && appareilsValides().find((x) => egal(empreinte(v), x.empreinte))
+  if (a) noterPassage(a)
+  return !!a
 }
 export const cleValide = (entete: string | null) => !!entete?.startsWith('Bearer ') && egal(entete.slice(7), lireReglages().cle)
 
@@ -64,7 +80,7 @@ export function ajouterNavigateur(ancien?: string) {
 export const MAX_APPAREILS = 5
 /** Autorise un téléphone et rend son jeton, qui n'est gardé nulle part sur l'ordinateur. */
 export function ajouterAppareil(navigateur: string) {
-  const jeton = randomBytes(32).toString('base64url'), l = (lireReglages().appareils ?? []).filter((a) => Date.now() - Date.parse(a.ajoute) < DUREE_ACCES.telephone * JOUR)
+  const jeton = randomBytes(32).toString('base64url'), l = appareilsValides()
   if (l.length >= MAX_APPAREILS) return null
   const nom = /iPhone/.test(navigateur) ? 'iPhone' : /iPad/.test(navigateur) ? 'iPad' : /Android/.test(navigateur) ? tr('Téléphone Android') : tr('Autre appareil')
   changerReglages({ appareils: [...l, { id: randomBytes(8).toString('hex'), nom, empreinte: empreinte(jeton), ajoute: new Date().toISOString() }] })

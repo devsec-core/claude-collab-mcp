@@ -7,7 +7,7 @@ export const Squelette = () => (
     <title>{tr('Discussion')}</title>
     <p role="status" className="masque">{tr('Ouverture du projet')}</p>
     <div className="barre" aria-hidden="true">
-      <span className="marque"><Logo /></span><span className="ici"><i /></span><span className="loupe"><i /></span>
+      <span className="marque"><Logo /><i /></span><span className="ici"><i /></span><span className="loupe"><i /></span>
       <nav>{[62, 44, 70, 66, 74].map((l, n) => <a key={n}><i /><i style={{ width: `${l}%` }} /></a>)}</nav>
       <span className="compte-vide"><i /><i /></span>
     </div>

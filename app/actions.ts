@@ -203,6 +203,23 @@ export async function retirer(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerOrdinateur(), id = lireNumero(f.get('id'))
   return id ? essayer(() => projet.retirer(moi, id)) : { erreur: tr('Rechargez la page.') }
 }
+export async function deconnecter(_: Retour, _f: FormData): Promise<Retour> {
+  const moi = await exigerOrdinateur()
+  const r = await essayer(async () => { await projet.deconnecter(moi); await desactiver(); oublierSuivi() })
+  if (r.erreur) return r
+  redirect('/bienvenue')
+}
+export async function reprendre(_: Retour, _f: FormData): Promise<Retour> {
+  const r = await essayer(async () => projet.reprendre(await moiSansProjet()))
+  if (r.erreur) return r
+  redirect('/')
+}
+export async function supprimerProjet(_: Retour, f: FormData): Promise<Retour> {
+  const moi = await exigerOrdinateur(), avecCode = f.get('portee') === 'code'
+  const r = await essayer(async () => { await projet.supprimer(moi, { nom: texte(f, 'nom', 60), code: avecCode ? texte(f, 'code', 200) : null }); await desactiver(); oublierSuivi() })
+  if (r.erreur) return r
+  redirect('/bienvenue')
+}
 export async function quitter(_: Retour, f: FormData): Promise<Retour> {
   const moi = await exigerOrdinateur()
   if (f.get('sur') !== 'oui') return { erreur: tr('Cochez la case pour confirmer.') }

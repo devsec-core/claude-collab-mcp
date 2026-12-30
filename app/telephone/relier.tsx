@@ -20,6 +20,12 @@ export function Relier({ nombre, plein }: { nombre: number; plein: boolean }) {
     return () => clearInterval(t)
   }, [code, routeur])
   useEffect(() => {
+    if (code || !nombre) return
+    // Les connexions restent à jour tant que la page est affichée.
+    const t = setInterval(() => { if (!document.hidden) routeur.refresh() }, 5000)
+    return () => clearInterval(t)
+  }, [code, nombre, routeur])
+  useEffect(() => {
     if (code && nombre > avant.current) { setCode(null); setFait(true) }
     avant.current = nombre
   }, [nombre, code])

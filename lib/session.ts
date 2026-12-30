@@ -37,5 +37,5 @@ export async function ouvrirPage() {
   const seul = etat.equipe.membres.length === 1
   const ordinateur = await surOrdinateur()
   const attente = etat.taches.filter((t) => attendUneDecision(t, moi.id, seul)).length
-  return { moi, ...etat, seul, astuces: astuces(lireReglages()), entete: { moi, depot: etat.equipe.code, attente, total: attente + enSuspens(etat.messages).length, ordinateur, neuve: ordinateur ? nouveaute().neuve : null } }
+  return { moi, ...etat, seul, astuces: astuces(lireReglages()), entete: { projet: etat.equipe.nom, moi, depot: etat.equipe.code, attente, total: attente + enSuspens(etat.messages).length, ordinateur, neuve: ordinateur ? nouveaute().neuve : null } }
 }

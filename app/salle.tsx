@@ -157,7 +157,7 @@ export function Salle({ moi, ordinateur, astuces, initial, panneau, neuve }: { n
 
   return (
     <div className="cadre salle">
-      <Entete moi={moi} depot={equipe.code} vue={vue} titre={visible ? taches.find((t) => t.numero === visible.numero)?.titre : undefined} attente={decisions.length} total={decisions.length + suspens.length} ordinateur={ordinateur} neuve={neuve} choisir={(a) => window.history.pushState(null, '', a)} />
+      <Entete projet={equipe.nom} moi={moi} depot={equipe.code} vue={vue} titre={visible ? taches.find((t) => t.numero === visible.numero)?.titre : undefined} attente={decisions.length} total={decisions.length + suspens.length} ordinateur={ordinateur} neuve={neuve} choisir={(a) => window.history.pushState(null, '', a)} />
 
       {synchro.erreur && <p role="status" className="synchro">{synchro.erreur}</p>}
       <main className="discussion" hidden={vue !== 'discussion'}>

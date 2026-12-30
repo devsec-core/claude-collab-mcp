@@ -46,7 +46,7 @@ export const guide: Etape[] = [
     texte: ['En haut de la discussion, « À faire par vous » réunit les questions, les tâches proposées et le travail à valider.'],
     lien: { nom: 'Ouvrir la discussion', adresse: '/?vue=discussion' } },
   { id: 'telephone', groupe: 'reglages', page: 'equipe', version: '1.3.0', titre: 'Suivez le projet depuis votre téléphone', vues: ['telephone'], outils: [],
-    texte: ['Le menu de votre photo permet d’ouvrir le projet sur un téléphone, avec un code à scanner. Votre ordinateur doit rester allumé, sur le même Wi-Fi.', 'C’est désactivé au départ. Vous pouvez retirer un téléphone à tout moment.'],
+    texte: ['Le menu de votre photo permet d’ouvrir le projet sur un téléphone, avec un code à scanner. Votre ordinateur doit rester allumé, sur le même Wi-Fi.', 'C’est désactivé au départ. Vous voyez quels téléphones sont connectés, et vous pouvez en retirer un à tout moment.'],
     lien: { nom: 'Ouvrir cette page', adresse: '/telephone' } },
   { id: 'statistiques', groupe: 'suivre', page: 'graphe', version: '1.4.0', titre: 'Mesurez le travail des Claude', vues: [], outils: [],
     texte: ['Dans « Graphique », « Statistiques » montre les tâches finies, le temps de travail, les actions réussies et ce que fait chaque Claude.', 'Si votre Claude était déjà branché, renvoyez-lui la phrase de la page « Mon Claude » pour mesurer aussi ses échecs.'],
@@ -62,6 +62,12 @@ export const guide: Etape[] = [
   { id: 'mise-a-jour', groupe: 'reglages', page: 'equipe', version: '1.7.0', titre: 'Restez à jour', vues: [], outils: [],
     texte: ['Quand une nouvelle version sort, le site vous prévient et donne la commande à copier. Rien ne s’installe sans vous.'],
     lien: { nom: 'Ouvrir Équipe', adresse: '/equipe#mise-a-jour' } },
+  { id: 'fichiers', groupe: 'suivre', page: 'documents', version: '1.8.0', titre: 'Parcourez les fichiers du projet', vues: [], outils: [],
+    texte: ['Dans « Documents », l’onglet « Fichiers du projet » montre les dossiers de votre code sur GitHub. Un clic ouvre le fichier.'],
+    lien: { nom: 'Ouvrir les fichiers', adresse: '/documents?vue=fichiers' } },
+  { id: 'partir', groupe: 'reglages', page: 'equipe', version: '1.8.0', titre: 'Déconnectez-vous, ou supprimez le projet', vues: [], outils: [],
+    texte: ['En bas de la page « Équipe », vous pouvez vous déconnecter de cet ordinateur et reprendre plus tard, sans rien perdre.', 'La personne qui a créé le projet peut aussi le supprimer, avec ou sans le dépôt du code.'],
+    lien: { nom: 'Ouvrir Équipe', adresse: '/equipe#partir' } },
 ]
 
 const nombre = (v: string) => v.split('.').reduce((n, x) => n * 1000 + Number(x), 0)

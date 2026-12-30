@@ -1,5 +1,5 @@
 // Joue une personne sur son ordinateur, dans son propre processus. Utilisé par coffre.test.ts.
-import { creerProjet, inviter, lireInconnus, mesProjets, quiSuisJe, quitter, rejoindre, retirer } from '../lib/projet.ts'
+import { creerProjet, deconnecter, inviter, lireInconnus, mesProjets, quiSuisJe, quitter, rejoindre, reprendre, retirer, supprimer } from '../lib/projet.ts'
 import { lire } from '../lib/coffre.ts'
 import { accepter, changerTache, creerTaches, lireSalon, publier } from '../lib/salon.ts'
 import { Refus } from '../lib/coffre.ts'
@@ -14,6 +14,9 @@ const gestes: Record<string, () => Promise<unknown>> = {
   retirer: async () => (await retirer(await quiSuisJe(), Number(a[0]))) ?? '',
   inconnus: async () => lireInconnus((await lire()).equipe),
   quitter: async () => quitter(await quiSuisJe()),
+  deconnecter: async () => deconnecter(await quiSuisJe()),
+  reprendre: async () => reprendre(await quiSuisJe()),
+  supprimerProjet: async () => supprimer(await quiSuisJe(), { nom: a[0], code: a[1] ?? null }),
   taches: async () => creerTaches(a[0].split(',').map(d)),
   prendre: async () => { const moi = await quiSuisJe(); return (await changerTache(Number(a[0]), `Prend la tâche ${a[0]}`, (t) => { if (t.etat !== 'a-faire') throw new Refus('prise'); return { pris: moi.login } })).numero },
   publier: async () => { const moi = await quiSuisJe(); for (const t of a[0].split(',')) await publier(moi, t) },

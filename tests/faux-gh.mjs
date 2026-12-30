@@ -1,6 +1,6 @@
 // Faux « gh » pour les tests : un fichier d'état partagé et de vrais dépôts Git locaux.
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, rmdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const { COLLAB_FAUX_DOSSIER: D, COLLAB_FAUX_MOI: MOI } = process.env
@@ -17,6 +17,7 @@ const id = (l) => (e.comptes[l] ??= ++e.n), vue = (d) => ({ full_name: d.nom, ow
 const bare = (nom) => join(D, `${nom}.git`)
 if (page > 1) sortir(200, [])
 if (route === 'repos/devsec-core/claude-collab-mcp/releases/latest' && process.env.COLLAB_FAUX_VERSION) sortir(200, { tag_name: process.env.COLLAB_FAUX_VERSION })
+if (route === 'user' && process.argv.includes('--include')) { console.log(`HTTP/2.0 200 OK\nX-Oauth-Scopes: ${existsSync(join(D, 'sans-droit')) ? 'repo' : 'delete_repo, repo'}\n`); sortir(200, {}) }
 if (route === 'user') sortir(200, { login: MOI, id: id(MOI) })
 if (route === 'user/repos' && methode === 'GET') sortir(200, Object.values(e.depots).filter((d) => d.acces.includes(MOI)).map(vue))
 if (route === 'user/repos') {
@@ -38,6 +39,7 @@ if ((m = /^user\/repository_invitations\/(\d+)$/.exec(route))) {
 m = /^repos\/([^/]+\/[^/]+)(?:\/(.*))?$/.exec(route)
 const d = m && e.depots[m[1]], suite = m?.[2]
 if (!d || !d.acces.includes(MOI)) sortir(404)
+if (!suite && methode === 'DELETE') { if (!d.nom.startsWith(`${MOI}/`) || existsSync(join(D, 'sans-droit'))) sortir(403); delete e.depots[d.nom]; rmSync(bare(d.nom), { recursive: true, force: true }); garder(); sortir(204) }
 if (!suite) sortir(200, vue(d))
 if (suite === 'topics') { d.sujets = corps.names; garder(); sortir(200, {}) }
 if (suite === 'contents/equipe.json') { const r = git(bare(d.nom), 'show', 'main:equipe.json'); if (r.status) sortir(404); sortir(200, { content: Buffer.from(r.stdout).toString('base64') }) }
@@ -55,6 +57,7 @@ if (suite === 'pulls') sortir(200, e.pulls[d.nom] ?? [])
 if (/^pulls\/\d+\/files$/.test(suite)) sortir(200, [{ filename: 'app/page.tsx', additions: 3, deletions: 1 }])
 if (/^pulls\/\d+\/merge$/.test(suite)) { const n = Number(suite.split('/')[1]); if (e.pulls[d.nom].find((p) => p.number === n).head.sha !== corps.sha) sortir(409); e.pulls[d.nom] = e.pulls[d.nom].filter((p) => p.number !== n); garder(); sortir(200, {}) }
 if (suite.startsWith('git/ref/heads/')) { const r = git(bare(d.nom), 'rev-parse', suite.replace('git/ref/', 'refs/')); r.status ? sortir(404) : sortir(200, { object: { sha: r.stdout.trim() } }) }
+if (suite.startsWith('git/trees/')) { const r = git(bare(d.nom), 'ls-tree', '-r', '-z', decodeURIComponent(suite.slice(10))); if (r.status) sortir(409); sortir(200, { truncated: false, tree: r.stdout.split('\0').filter(Boolean).map((l) => ({ type: l.split(' ')[1], path: l.split('\t')[1] })) }) }
 if (suite === 'git/refs') { const r = git(bare(d.nom), 'update-ref', corps.ref, corps.sha, '0'.repeat(40)); r.status ? sortir(422) : sortir(201, {}) }
 if (suite.startsWith('git/refs/')) { git(bare(d.nom), 'update-ref', '-d', suite.replace('git/', '')); sortir(204) }
 sortir(404)

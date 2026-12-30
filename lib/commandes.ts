@@ -45,6 +45,12 @@ export async function gh<T>(chemin: string, method = 'GET', corps?: unknown): Pr
   }
   return (r.out.trim() ? JSON.parse(r.out) : null) as T
 }
+/** Droits accordés à GitHub CLI. `null` si GitHub ne les dit pas. */
+export async function droitsGitHub() {
+  const args = ['api', 'user', '--method', 'GET', '--include'], f = faux()
+  const r = await (f ? lancer(process.execPath, [f, ...args]) : lancer('gh', args)), l = /^x-oauth-scopes:(.*)$/im.exec(r.out)
+  return l ? l[1].split(',').map((x) => x.trim()).filter(Boolean) : null
+}
 export async function ghListe<T>(chemin: string): Promise<T[]> {
   const tout: T[] = []
   for (let page = 1; page <= 10; page++) {

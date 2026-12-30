@@ -11,9 +11,11 @@ export const base = () => process.env.COLLAB_DOSSIER || join(homedir(), 'ClaudeC
 export const dossierCoffre = () => join(base(), 'coffre')
 
 /** Un téléphone autorisé. Seule l'empreinte de son jeton est gardée. */
-export type Appareil = { id: string; nom: string; empreinte: string; ajoute: string }
+export type Appareil = { id: string; nom: string; empreinte: string; ajoute: string; vu?: string }
 /** Réglages de cet ordinateur, jamais partagés. `cle` protège le site local des autres programmes et des autres sites. */
 export type Reglages = { cle: string; moi?: Personne; projet?: { depot: string | null; fixe?: Pick<Equipe, 'code' | 'branche' | 'createur'> }; guide?: string; theme?: 'clair' | 'sombre'; langue?: Langue; port?: number; vus?: string[]
+  /** Projet dont cet ordinateur est déconnecté. Son dossier attend sous un autre nom. */
+  pause?: { moi: Personne; nom: string; dossier: string; projet: NonNullable<Reglages['projet']> }
   /** Adresse de cet ordinateur sur le réseau où les téléphones sont acceptés. Absente : aucun accès. */
   telephone?: { ip: string }; appareils?: Appareil[]
   /** Navigateurs de cet ordinateur. Seule l'empreinte de leur jeton est gardée. */

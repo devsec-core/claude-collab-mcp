@@ -1,11 +1,11 @@
 import { redirect } from 'next/navigation'
 import { MAX_MEMBRES, NOM } from '../../lib/config.ts'
 import { expliquerErreur } from '../../lib/erreurs.ts'
-import { mesProjets, verifierOutils } from '../../lib/projet.ts'
+import { enPause, mesProjets, verifierOutils } from '../../lib/projet.ts'
 import { base, lireReglages } from '../../lib/reglages.ts'
 import { navigateurAutorise, surOrdinateur } from '../../lib/session.ts'
 import { ChoixDepot } from './depot.tsx'
-import { creerProjet, rejoindre } from '../actions.ts'
+import { creerProjet, rejoindre, reprendre } from '../actions.ts'
 import { Copier } from '../copier.tsx'
 import { Formulaire } from '../formulaire.tsx'
 import { Langues } from '../langue.tsx'
@@ -43,11 +43,22 @@ export default async function Bienvenue() {
       <Langues />
     </main>
   )
+  const patience = tr('Vos fichiers se préparent. Cela prend quelques secondes.')
+  const pause = enPause(o.moi)
+  if (pause) return (
+    <main className="page depart">
+      <title>{NOM}</title>
+      <Tete moi={o.moi} />
+      <h1>{tr('Reprendre votre projet')}</h1>
+      <p>{tr('Cet ordinateur est déconnecté de « {0} ». Vous le retrouverez tel que vous l’avez laissé.', pause.nom)}</p>
+      <Formulaire action={reprendre} bouton={tr('Ouvrir sur cet ordinateur')} enCours={tr('Ouverture')} scene={{ titre: tr('Ouverture du projet'), texte: patience }}><></></Formulaire>
+      <Langues />
+    </main>
+  )
   const p = await mesProjets(o.moi).catch((e: unknown) => expliquerErreur(e))
   if (typeof p === 'string') return (
     <main className="connexion"><h1>{tr('Vos projets n’ont pas pu être lus')}</h1><p>{p}</p><a className="bouton" href="/bienvenue">{tr('Réessayer')}</a></main>
   )
-  const patience = tr('Vos fichiers se préparent. Cela prend quelques secondes.')
   const attendu = [...p.invitations.map((i) => ({ ...i, nom: i.depot.split('/')[1].replace('claude-collab-', '') })),
     ...p.accessibles.map((a) => ({ id: 0, depot: a.depot, par: a.depot.split('/')[0], nom: a.equipe.nom }))]
   return (

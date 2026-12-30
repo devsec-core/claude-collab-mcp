@@ -38,7 +38,7 @@ input:checked::before { scale:1; }
 /* Cadre : barre latérale et contenu */
 .cadre { min-height:100dvh; display:grid; grid-template-columns:15rem minmax(0,1fr); }
 .barre { position:sticky; top:0; height:100dvh; display:flex; flex-direction:column; padding:1.1rem .75rem; background:var(--cote); border-right:1px solid var(--trait); }
-.marque { display:grid; place-items:center; width:44px; height:44px; margin:-.35rem 0 .75rem .1rem; border-radius:var(--r); } .marque:hover { background:var(--gris); } .logo { display:block; } .connexion .logo { margin-bottom:1.25rem; } .ici { display:none; }
+.marque { display:flex; align-items:center; gap:.65rem; min-height:44px; margin:-.35rem 0 .75rem; padding:0 .5rem; border-radius:var(--r); text-decoration:none; } .marque .logo { flex:none; } .marque strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:650; letter-spacing:-.01em; } .marque:hover { background:var(--gris); } .logo { display:block; } .connexion .logo { margin-bottom:1.25rem; } .ici { display:none; }
 .loupe { display:flex; align-items:center; gap:.65rem; min-height:var(--h); margin-bottom:.9rem; padding:.4rem .6rem; border:1px solid var(--trait); border-radius:var(--r); background:var(--champ); color:var(--doux); text-decoration:none; } .loupe:hover { border-color:var(--bord); } .loupe[aria-current] { border-color:var(--encre); color:var(--encre); }
 .loupe span { flex:1; } kbd { font:inherit; font-size:.8125rem; }
 .barre nav { display:grid; gap:.15rem; }
@@ -55,6 +55,18 @@ input:checked::before { scale:1; }
 .nombre { display:grid; place-items:center; min-width:20px; height:20px; padding:0 6px; margin-left:auto; border-radius:10px; background:var(--accent); color:var(--sur); font-size:.8125rem; font-weight:600; }
 
 .maj { display:grid; margin:auto 0 .5rem; padding:.6rem .75rem; border:1px solid var(--trait); border-radius:var(--r); background:var(--champ); font-size:.875rem; line-height:1.4; text-decoration:none; } .maj:hover { border-color:var(--bord); } .maj strong { font-weight:600; } .maj span { color:var(--doux); } .maj + .menu { margin-top:0; }
+
+.ici small { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--doux); font-size:.8125rem; font-weight:500; }
+.squelette .marque i { width:6rem; } .menu > div > .partir { margin-top:.4rem; border-top:1px solid var(--trait); border-radius:0 0 var(--r) var(--r); }
+#partir .sujets form { margin:.25rem 0 1rem; } #partir .sujets .choix { margin:1rem 0; }
+/* Téléphones reliés, et fichiers du projet */
+.titre-liste { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.25rem 1rem; margin-bottom:.6rem; } .titre-liste h2, .titre-liste p { margin:0; } .titre-liste p { color:var(--doux); font-size:.9375rem; }
+.presence { flex:none; width:10px; height:10px; border:2px solid var(--bord); border-radius:50%; } .presence.relie { border-color:var(--vert); background:var(--vert); box-shadow:0 0 0 4px color-mix(in srgb,var(--vert) 18%,transparent); } .membres .connecte { color:var(--vert); font-weight:600; }
+.volets { display:flex; gap:1.5rem; margin-bottom:1.5rem; border-bottom:1px solid var(--trait); } .volets a { display:flex; align-items:center; min-height:max(44px,var(--h)); margin-bottom:-1px; border-bottom:2px solid transparent; color:var(--doux); font-weight:600; text-decoration:none; } .volets a:hover { color:var(--encre); } .volets [aria-current] { border-color:var(--encre); color:var(--encre); }
+.filtre-fichiers { display:block; margin-bottom:1rem; font-weight:600; }
+.arbre { padding:.4rem; border:1px solid var(--trait); border-radius:var(--carte); background:var(--champ); box-shadow:var(--ombre); overflow-wrap:anywhere; } .arbre ul ul { margin-left:.95rem; padding-left:.55rem; border-left:1px solid var(--trait); }
+.arbre details { margin:0; } .arbre summary { width:100%; padding:.15rem .6rem; border-radius:var(--r); } .arbre summary span { flex:1; min-width:0; } .arbre summary small { flex:none; color:var(--doux); font-size:.8125rem; font-weight:400; }
+.arbre a { display:flex; align-items:center; min-height:var(--h); padding:.15rem .6rem .15rem 1.65rem; border-radius:var(--r); text-decoration:none; } .arbre a:hover, .arbre summary:hover { background:var(--gris); } ul.arbre a { padding-left:.6rem; }
 
 /* Attentes : création d'un projet, puis arrivée sur le site */
 .attente { width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:1.5rem; border:0; background:var(--fond); color:inherit; text-align:center; animation:paraitre .25s; } .attente[open] { display:grid; place-content:center; justify-items:center; gap:1.75rem; }
@@ -309,7 +321,7 @@ pre { max-height:20rem; overflow:auto; padding:1rem; border:1px solid var(--trai
   /* Le menu flotte au-dessus de la page : --menu est la place qu'il prend, marge comprise. */
   .cadre { --marge:max(.75rem,env(safe-area-inset-bottom)); --menu:calc(3.75rem + var(--marge)); display:flex; flex-direction:column; padding-bottom:var(--menu); }
   .barre { position:static; height:auto; display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:.35rem; padding:.35rem .75rem; border:0; border-bottom:1px solid var(--trait); }
-  .marque { margin:0; } .ici { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.0625rem; font-weight:650; }
+  .marque { justify-content:center; width:44px; margin:0; padding:0; } .marque strong, .squelette .marque i, .squelette .ici small { display:none; } .ici { display:block; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:1.0625rem; font-weight:650; }
   .maj { display:none; }
   .loupe { justify-content:center; width:44px; min-height:44px; margin:0; padding:0; border-color:transparent; background:none; color:inherit; } .loupe span, .loupe kbd { display:none; }
   .menu { margin:0; } .menu > summary { justify-content:center; width:44px; min-height:44px; padding:0; } .menu > summary > span:not(.masque) { display:none; } .menu > div { left:auto; right:0; top:calc(100% + .35rem); bottom:auto; width:min(18rem,calc(100vw - 1.5rem)); }

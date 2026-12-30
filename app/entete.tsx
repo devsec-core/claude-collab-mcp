@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { MouseEvent } from 'react'
-import { NOM, type Personne } from '../lib/config.ts'
+import type { Personne } from '../lib/config.ts'
 import { Chercher } from './chercher.tsx'
 import { Logo } from './logo.tsx'
 import { Menu } from './menu.tsx'
@@ -16,9 +16,9 @@ const icones: Partial<Record<Vue, string>> = {
 }
 
 /** `neuve` : version plus récente à installer. `attente` : tâches à décider. `total` : tout ce qui attend la personne, écrit dans l'onglet du navigateur. */
-export type EnTete = { moi: Personne; depot: string | null; attente: number; total: number; ordinateur: boolean; neuve: string | null }
+export type EnTete = { projet: string; moi: Personne; depot: string | null; attente: number; total: number; ordinateur: boolean; neuve: string | null }
 /** `choisir` change de vue sans recharger ; sans lui, ce sont de simples liens. */
-export function Entete({ moi, depot, vue, titre, attente, total, ordinateur, neuve, choisir }: EnTete & { vue?: Vue; titre?: string; choisir?: (adresse: string) => void }) {
+export function Entete({ projet, moi, depot, vue, titre, attente, total, ordinateur, neuve, choisir }: EnTete & { vue?: Vue; titre?: string; choisir?: (adresse: string) => void }) {
   const nom = titre ?? (vue ? dire(noms[vue]) : tr('Guide'))
   const aller = (v: Vue) => (choisir && (v === 'discussion' || v === 'taches' || v === 'graphe') ? (e: MouseEvent) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return
@@ -33,8 +33,8 @@ export function Entete({ moi, depot, vue, titre, attente, total, ordinateur, neu
   return (
     <header className="barre">
       <title>{`${total ? `(${total}) ` : ''}${nom}`}</title>
-      <Link className="marque" href="/" aria-label={tr('{0}, accueil', NOM)} title={NOM} onClick={aller('discussion')}><Logo /></Link>
-      <span className="ici" aria-hidden="true">{nom}</span>
+      <Link className="marque" href="/" aria-label={tr('{0}, accueil', projet)} title={projet} onClick={aller('discussion')}><Logo /><strong>{projet}</strong></Link>
+      <span className="ici" aria-hidden="true"><small>{projet}</small>{nom}</span>
       <Chercher actif={vue === 'recherche'} />
       <nav aria-label={tr('Vues')}>{lien('discussion')}{lien('taches')}{lien('documents')}{lien('graphe')}{lien('claude')}</nav>
       {neuve && <Link className="maj" href="/equipe#mise-a-jour"><strong>{tr('Version {0} disponible', neuve)}</strong><span>{tr('Voir comment l’installer')}</span></Link>}

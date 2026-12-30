@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 process.env.COLLAB_DOSSIER = mkdtempSync(join(tmpdir(), 'collab-'))
 process.env.COLLAB_LANGUE = 'fr'
-const { ajouterNavigateur, cleValide, ajouterAppareil, cookieValide, creerCode, hoteAccepte, hoteLocal, MAX_APPAREILS, oublierCodes, memeOrigine, utiliserCode } = await import('../lib/acces.ts')
+const { dernierPassage, estConnecte, ajouterNavigateur, cleValide, ajouterAppareil, cookieValide, creerCode, hoteAccepte, hoteLocal, MAX_APPAREILS, oublierCodes, memeOrigine, utiliserCode } = await import('../lib/acces.ts')
 const { estDepot, estLogin } = await import('../lib/config.ts')
 const { Equipe, lireCommentaire, lireFiche, lireTacheFiche, nomDeFichier, texteTache } = await import('../lib/format.ts')
 const { changerReglages, lireReglages } = await import('../lib/reglages.ts')
@@ -82,6 +82,11 @@ test('un téléphone a son propre jeton, limité à son adresse et retirable', (
   const jeton = ajouterAppareil('iPhone')!
   assert.ok(cookieValide(jeton, TEL)); assert.ok(!cookieValide(jeton, PC)); assert.ok(!cookieValide(ajouterNavigateur(), TEL)); assert.ok(!cleValide(`Bearer ${jeton}`))
   const [a] = lireReglages().appareils!
+  assert.ok(estConnecte(a)); assert.ok(Date.now() - dernierPassage(a) < 5000)
+  changerReglages({ appareils: [{ ...a, vu: new Date(Date.now() - 9 * 60_000).toISOString() }] })
+  assert.ok(cookieValide(jeton, TEL)); assert.ok(Date.now() - Date.parse(lireReglages().appareils![0].vu!) < 5000, 'le passage est gardé sur le disque')
+  const inconnu = { ...a, id: 'autre', vu: '2026-01-02T03:04:05.000Z' }
+  assert.ok(!estConnecte(inconnu)); assert.equal(dernierPassage(inconnu), Date.parse(inconnu.vu))
   assert.equal(a.nom, 'iPhone'); assert.ok(!JSON.stringify(lireReglages()).includes(jeton)); assert.ok(!cookieValide(a.empreinte, TEL))
   while (ajouterAppareil('x'));
   assert.equal(lireReglages().appareils!.length, MAX_APPAREILS)

@@ -3,12 +3,13 @@ import { commande, nouveaute } from '../../lib/nouveaute.ts'
 import { lireInconnus, lireInvitations } from '../../lib/projet.ts'
 import { dossierCoffre, lireReglages } from '../../lib/reglages.ts'
 import { ouvrirPage } from '../../lib/session.ts'
-import { annulerInvitation, inviter, quitter, retirer } from '../actions.ts'
+import { annulerInvitation, deconnecter, inviter, quitter, retirer } from '../actions.ts'
 import { Astuce } from '../astuce.tsx'
 import { Copier } from '../copier.tsx'
 import { Entete } from '../entete.tsx'
 import { Formulaire } from '../formulaire.tsx'
 import { Photo } from '../photo.tsx'
+import { Supprimer } from './supprimer.tsx'
 import { tr } from '../../lib/langue.ts'
 
 export default async function Equipe() {
@@ -67,12 +68,27 @@ export default async function Equipe() {
             <div className="code"><code>{commande(neuve)}</code><Copier texte={commande(neuve)} /></div>
           </> : <p className="avis">{verifiee ? tr('Vous avez la dernière version, la {0}.', VERSION) : tr('Version {0}. GitHub n’a pas encore dit s’il en existe une plus récente.', VERSION)}</p>}
         </section>}
-        {ordinateur && <section>
-          <h2>{chef ? tr('Fermer le projet') : tr('Quitter le projet')}</h2>
-          <p>{chef && !seul ? `${tr('Le projet se ferme pour toute l’équipe.')} ` : ''}{tr('Rien n’est effacé : le dossier est renommé et les dépôts GitHub restent en place. Vous pourrez ensuite créer ou rejoindre un autre projet.')}</p>
-          <Formulaire action={quitter} bouton={chef ? tr('Fermer le projet') : tr('Quitter le projet')} enCours={tr('Envoi')} danger>
-            <label className="case"><input type="checkbox" name="sur" value="oui" required /><span>{chef ? tr('Je veux fermer ce projet') : tr('Je veux quitter ce projet')}</span></label>
-          </Formulaire>
+        {ordinateur && <section id="partir">
+          <h2>{tr('Se déconnecter ou supprimer')}</h2>
+          <div className="sujets">
+            <details>
+              <summary>{tr('Se déconnecter')}</summary>
+              <p>{tr('Le projet se ferme sur cet ordinateur seulement. Rien n’est effacé, vous restez dans l’équipe et vous pourrez le rouvrir en un clic. Les téléphones reliés sont retirés.')}</p>
+              <p>{tr('GitHub reste connecté sur cet ordinateur, car Claude Code s’en sert aussi.')}</p>
+              <Formulaire action={deconnecter} bouton={tr('Se déconnecter')} enCours={tr('Envoi')} principal={false}><></></Formulaire>
+            </details>
+            <details>
+              <summary>{chef ? tr('Fermer le projet') : tr('Quitter le projet')}</summary>
+              <p>{chef && !seul ? `${tr('Le projet se ferme pour toute l’équipe.')} ` : ''}{tr('Rien n’est effacé : le dossier est renommé et les dépôts GitHub restent en place. Vous pourrez ensuite créer ou rejoindre un autre projet.')}</p>
+              <Formulaire action={quitter} bouton={chef ? tr('Fermer le projet') : tr('Quitter le projet')} enCours={tr('Envoi')} danger>
+                <label className="case"><input type="checkbox" name="sur" value="oui" required /><span>{chef ? tr('Je veux fermer ce projet') : tr('Je veux quitter ce projet')}</span></label>
+              </Formulaire>
+            </details>
+            {chef && <details>
+              <summary>{tr('Supprimer le projet')}</summary>
+              <Supprimer nom={equipe.nom} depot={depot ?? null} code={equipe.code} seul={seul} />
+            </details>}
+          </div>
         </section>}
       </main>
     </div>

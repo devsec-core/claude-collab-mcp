@@ -22,6 +22,12 @@ export function dates(o: Intl.DateTimeFormatOptions) {
   const faits = new Map<string, Intl.DateTimeFormat>()
   return { format: (d: Date | number) => { const l = local(); if (!faits.has(l)) faits.set(l, new Intl.DateTimeFormat(l, o)); return faits.get(l)!.format(d) } }
 }
+const ECARTS: [Intl.RelativeTimeFormatUnit, number][] = [['day', 86_400_000], ['hour', 3_600_000], ['minute', 60_000]]
+/** « il y a 3 minutes ». Rien en dessous d'une minute. */
+export function ilYa(t: number) {
+  const e = Date.now() - t, u = ECARTS.find(([, d]) => e >= d)
+  return u ? new Intl.RelativeTimeFormat(local(), { numeric: 'always' }).format(-Math.floor(e / u[1]), u[0]) : null
+}
 export const nombres = { format: (n: number) => n.toLocaleString(local()) }
 
 // Le dossier partagé garde toujours la même écriture, car deux personnes d'une équipe peuvent avoir choisi

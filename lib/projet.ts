@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { adresseGit, ErreurGitHub, gh, ghListe, git, gitOk, HorsLigne, OutilAbsent } from './commandes.ts'
+import { basename, join } from 'node:path'
+import { adresseGit, ErreurGitHub, droitsGitHub, gh, ghListe, git, gitOk, HorsLigne, OutilAbsent } from './commandes.ts'
 import { ecrire, enregistrer, lire, lireEquipe, oublier, proteger, Refus, synchroniser, verrou } from './coffre.ts'
 import { estDepot, estLogin, MAX_MEMBRES, SUJET, type Personne } from './config.ts'
 import { Equipe, nomDeFichier } from './format.ts'
@@ -64,8 +64,16 @@ export async function mesProjets(moi: Personne) {
   }
 }
 
+/** Le projet dont cette personne s'est déconnectée sur cet ordinateur. */
+export function enPause(moi: Personne) {
+  const { pause } = lireReglages()
+  return pause?.moi.id === moi.id && existsSync(join(base(), basename(pause.dossier))) ? pause : null
+}
+
 async function exigerLibre(moi: Personne, enLigne = true) {
   if (lireReglages().projet || existsSync(dossierCoffre())) throw new Refus(tr('Un projet est déjà ouvert sur cet ordinateur. Une personne ne peut avoir qu’un projet.'))
+  const attend = enPause(moi)
+  if (attend) throw new Refus(tr('Vous faites déjà partie de « {0} ». Une personne ne peut avoir qu’un projet.', attend.nom))
   const { mien } = enLigne ? await mesProjets(moi) : { mien: null }
   if (mien) throw new Refus(tr('Vous faites déjà partie de « {0} ». Une personne ne peut avoir qu’un projet.', mien.equipe.nom))
 }
@@ -121,6 +129,9 @@ export async function creerProjet(moi: Personne, o: { nom: string; code: string 
 export async function rejoindre(moi: Personne, depot: string, invitation?: number) {
   if (!estDepot(depot)) throw new Refus(tr('Projet inconnu.'))
   if (lireReglages().projet || existsSync(dossierCoffre())) await exigerLibre(moi, false)
+  const attend = enPause(moi)
+  if (attend && attend.projet.depot?.toLowerCase() !== depot.toLowerCase()) throw new Refus(tr('Vous faites déjà partie de « {0} ». Une personne ne peut avoir qu’un projet.', attend.nom))
+  if (attend) return reprendre(moi)
   const { mien, accessibles, invitations } = await mesProjets(moi)
   if (mien && mien.depot.toLowerCase() !== depot.toLowerCase()) throw new Refus(tr('Vous faites déjà partie de « {0} ». Une personne ne peut avoir qu’un projet.', mien.equipe.nom))
   const pareil = (x: { depot: string }) => x.depot.toLowerCase() === depot.toLowerCase()
@@ -205,17 +216,76 @@ export async function retirer(moi: Personne, id: number) {
   return equipe.code ? tr('{0} n’a plus accès au projet. Son accès au code se retire sur GitHub, dans {1}.', login, equipe.code) : tr('{0} n’a plus accès au projet.', login)
 }
 
+const horodate = () => new Date().toISOString().replace(/\D/g, '').slice(0, 14)
+const disparu = (depot: string) => gh(`repos/${depot}`).then(() => false, (e) => { if (e instanceof ErreurGitHub && e.status === 404) return true; throw e })
+
 /** Quitte le projet, ou le ferme pour tout le monde si on l'a créé. Rien n'est effacé : ni le dossier, ni GitHub. */
 export async function quitter(moi: Personne) {
   const nom = await ecrire('Quitte le projet', (c) => {
     const e = c.equipe
     return { valeur: e.nom, fichiers: { 'equipe.json': enJson(e.createur === moi.id ? { ...e, ferme: true } : { ...e, membres: e.membres.filter((p) => p.id !== moi.id) }) } }
+  }).catch(async (e) => {
+    // Le projet a été supprimé, ou l'accès retiré : on peut quand même en sortir.
+    const depot = lireReglages().projet?.depot
+    if (depot && await disparu(depot).catch(() => false)) return (await lire()).equipe.nom
+    throw e
   })
   return verrou(async () => {
-    const garde = join(base(), `ancien-${nomDeFichier(nom) || 'projet'}-${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}`)
+    const garde = join(base(), `ancien-${nomDeFichier(nom) || 'projet'}-${horodate()}`)
     await rename(dossierCoffre(), garde)
     changerReglages({ projet: undefined })
     oublier()
     return garde
+  })
+}
+
+/** Ferme le projet sur cet ordinateur seulement. La personne reste dans l'équipe et peut le rouvrir. */
+export async function deconnecter(moi: Personne) {
+  const { equipe } = await lire()
+  await verrou(async () => {
+    const { projet } = lireReglages(), dossier = `pause-${nomDeFichier(equipe.nom) || 'projet'}-${horodate()}`
+    if (!projet) throw new Refus(tr('Rechargez la page.'))
+    await rename(dossierCoffre(), join(base(), dossier))
+    changerReglages({ projet: undefined, pause: { moi, nom: equipe.nom, dossier, projet } })
+    oublier()
+  })
+}
+export async function reprendre(moi: Personne) {
+  await verrou(async () => {
+    const p = enPause(moi)
+    if (!p || lireReglages().projet || existsSync(dossierCoffre())) throw new Refus(tr('Rechargez la page.'))
+    await rename(join(base(), basename(p.dossier)), dossierCoffre())
+    changerReglages({ moi, projet: p.projet, pause: undefined })
+    oublier()
+  })
+}
+
+export const COMMANDE_DROIT = 'gh auth refresh -h github.com -s delete_repo'
+/** Un dépôt n'est supprimé que s'il appartient à la personne et porte encore le même nom. `false` : il n'existe déjà plus. */
+async function verifierSuppression(moi: Personne, depot: string, coffre: boolean) {
+  const d = await gh<Depot>(`repos/${depot}`).catch((e) => { if (e instanceof ErreurGitHub && e.status === 404) return null; throw e })
+  if (!d) return false
+  if (d.owner.id !== moi.id || d.full_name.toLowerCase() !== depot.toLowerCase() || (coffre && !d.topics?.includes(SUJET))) throw new Refus(tr('Le dépôt {0} ne vous appartient pas ou a changé. Supprimez-le sur GitHub.', depot))
+  return true
+}
+/** Efface le projet pour de bon : son dossier, son dépôt privé et, sur demande, le dépôt du code. */
+export async function supprimer(moi: Personne, o: { nom: string; code: string | null }) {
+  const { equipe } = await lire(), { projet } = lireReglages(), depot = projet?.depot ?? null, code = projet?.fixe ? projet.fixe.code : equipe.code
+  if (!projet || (projet.fixe?.createur ?? equipe.createur) !== moi.id) throw new Refus(tr('Seule la personne qui a créé le projet peut le supprimer.'))
+  if (o.nom !== equipe.nom) throw new Refus(tr('Écrivez exactement le nom du projet : {0}', equipe.nom))
+  if (o.code !== null && (!code || o.code.toLowerCase() !== code.toLowerCase())) throw new Refus(tr('Écrivez exactement le nom du dépôt : {0}', code ?? ''))
+  // Tout est vérifié avant de supprimer quoi que ce soit.
+  const aSupprimer: string[] = []
+  if (o.code !== null && await verifierSuppression(moi, code!, false)) aSupprimer.push(code!)
+  if (depot && await verifierSuppression(moi, depot, true)) aSupprimer.push(depot)
+  if (aSupprimer.length) {
+    const droits = await droitsGitHub()
+    if (droits && !droits.includes('delete_repo')) throw new Refus(tr('GitHub demande une autorisation de plus. Lancez cette commande dans un terminal, puis réessayez : {0}', COMMANDE_DROIT))
+  }
+  for (const d of aSupprimer) await gh(`repos/${d}`, 'DELETE').catch((e) => { throw e instanceof ErreurGitHub && e.status === 403 ? new Refus(tr('GitHub refuse de supprimer {0}. Lancez cette commande dans un terminal, puis réessayez : {1}', d, COMMANDE_DROIT)) : e })
+  await verrou(async () => {
+    changerReglages({ projet: undefined })
+    oublier()
+    await rm(dossierCoffre(), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   })
 }
