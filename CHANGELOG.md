@@ -6,7 +6,7 @@ the app explains it the next time you open it.
 ## 1.7.0
 
 - The project is now open source, under the Apache License 2.0. Its author, devsec-core, stays credited in
-  every copy. Pull requests are welcome.
+  every copy.
 - The app tells you when a new version is out and gives you the command to install it.
 - A task nobody has started can be edited from its page.
 - Tasks can be filtered by person, together with a goal.

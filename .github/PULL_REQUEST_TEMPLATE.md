@@ -1,9 +1,4 @@
-**What people will see or be able to do after this change**
+Only devsec-core changes this repository: pull requests are closed without being merged.
 
-
-**How you checked it**
-
-
-- [ ] `npm test` and `npm run types` pass
-- [ ] New texts exist in French and in English, or I need help with one of them
-- [ ] For anything bigger than a small fix, an issue exists: #
+To report a bug or suggest an idea, please open an issue instead:
+https://github.com/devsec-core/claude-collab-mcp/issues/new/choose

@@ -281,8 +281,8 @@ website. A fix only raises the last number and needs no step. `npm test` fails i
 
 If this is useful to you, a star helps other people find it. Questions and stories go in
 [Discussions](https://github.com/devsec-core/claude-collab-mcp/discussions), bugs and ideas in
-[Issues](https://github.com/devsec-core/claude-collab-mcp/issues). Pull requests are welcome:
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how. To report a vulnerability, see
+[Issues](https://github.com/devsec-core/claude-collab-mcp/issues). Pull requests are not accepted:
+[CONTRIBUTING.md](CONTRIBUTING.md) says why. To report a vulnerability, see
 [SECURITY.md](SECURITY.md).
 
 ## License
