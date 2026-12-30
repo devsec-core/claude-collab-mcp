@@ -42,6 +42,7 @@ const nom = `claude-collab-mcp-${VERSION}.tgz`
 const t = spawnSync('tar', ['-czf', nom, 'package'], { cwd: sortie, stdio: 'inherit' })
 if (t.status) process.exit(1)
 cpSync(join(sortie, nom), join(site, nom))
+// La commande télécharge le fichier joint à la version sur GitHub : créer cette version avant de mettre le site en ligne.
 for (const page of [join(site, 'index.html'), join(site, 'en', 'index.html'), join(racine, 'README.md')])
-  writeFileSync(page, readFileSync(page, 'utf8').replace(/claude-collab-mcp-\d+\.\d+\.\d+\.tgz/g, nom))
+  writeFileSync(page, readFileSync(page, 'utf8').replace(/v\d+\.\d+\.\d+\/claude-collab-mcp-\d+\.\d+\.\d+\.tgz/g, `v${VERSION}/${nom}`))
 console.log(`${nom} : ${(statSync(join(site, nom)).size / 1e6).toFixed(1)} Mo`)
