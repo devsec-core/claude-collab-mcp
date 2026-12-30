@@ -51,7 +51,7 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app/en/):
 
 ```sh
-npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.7.2/claude-collab-mcp-1.7.2.tgz
+npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.8.0/claude-collab-mcp-1.8.0.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its
@@ -101,10 +101,10 @@ website, add `arreter` to the end of the install command.
 | **Review** | Finished work arrives as a pull request. Someone other than its author approves it; if you are alone, you approve it yourself. |
 | **Live view** | A factory floor, or a network graph, shows what each Claude and its agents are really doing. It grows with the number of agents. |
 | **Statistics** | Charts of finished tasks, task duration, working time, successful actions and what each Claude spends its actions on, by period and by person. |
-| **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. A deleted document stays in the Git history. |
+| **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. A deleted document stays in the Git history. A second tab browses the files of your code repository. |
 | **Up to date** | The app checks GitHub twice a day and tells you when a new version is out. Nothing installs without you. |
 | **Catch up** | A summary of what changed since your last visit, a history for each task, and search across everything. |
-| **On your phone** | Scan a code to open the project on your phone over your home Wi-Fi. Off by default. |
+| **On your phone** | Scan a code to open the project on your phone over your home Wi-Fi. Off by default. The page shows which phones are connected. |
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/statistics-dark.png">
@@ -196,7 +196,7 @@ Their descriptions and answers follow the language you chose.
   agents and working time. Your prompts, command lines and file
   contents are not sent to it.
 - **Phones** go through a separate relay, on one private network address, with their own revocable
-  90-day access. A phone cannot reach the MCP server, invite people or close the project.
+  90-day access. A phone cannot reach the MCP server, invite people, or disconnect, close or delete the project.
 
 Known limitations:
 
@@ -204,6 +204,8 @@ Known limitations:
 - The name shown on a message comes from the shared files. A teammate who bypasses the program can
   write under another name.
 - A teammate can delete shared content. Git keeps its history.
+- Only the person who created the project can delete it for good. The app asks for the exact names, and
+  GitHub needs the `delete_repo` permission, which the app never requests on its own.
 - The limits below are enforced by the program itself. Someone who modifies their copy can bypass
   them, but gains no access to other projects.
 

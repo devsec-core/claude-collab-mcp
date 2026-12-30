@@ -3,6 +3,15 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.8.0
+
+- The phone page shows which phones are connected right now, when the others were last seen, and until
+  when each one is allowed.
+- Documents has a second tab with the files of the code repository, folder by folder, with a search.
+- The name of the project is shown next to the logo.
+- From the team page you can disconnect this computer and come back later, or delete the project, with
+  or without its code repository. Deleting asks you to type the names first.
+
 ## 1.7.2
 
 - Creating or joining a project shows a loading screen until it is ready.
