@@ -63,7 +63,7 @@ export abstract class Scene {
   protected reveiller() { if (!this.image && !this.fin.signal.aborted) this.image = requestAnimationFrame(this.boucle) }
   arreter() { cancelAnimationFrame(this.image); clearTimeout(this.minuterie); this.taille.disconnect(); this.theme.disconnect(); this.fin.abort() }
 
-  abstract donner(noeuds: Noeud[], liens: Lien[], personnes: number[], anciennes: number): void
+  abstract donner(noeuds: Noeud[], liens: Lien[], personnes: number[]): void
   /** Un vrai événement va d'un élément à un autre. */
   abstract passer(de: string, vers: string, retard: number): void
   protected abstract disposer(): void

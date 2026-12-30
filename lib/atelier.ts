@@ -21,8 +21,8 @@ export type Ouvrier = Lieu & Infos & {
   angle: number; pas: number; visible: number
 }
 
-export const POSTE = 144, RANG = 172, MARGE = 60
-const COULOIR = 30, HAUT = 150, PREMIER = 202, ALLEE = 118, SEUIL = 46
+export const POSTE = 156, RANG = 172, MARGE = 60
+const COULOIR = 30, HAUT = 164, PREMIER = 216, ALLEE = 104, SEUIL = 38
 /** À droite de l'établi, le passage qui mène à la chaise, derrière. */
 const PASSAGE = 58, VIRAGE = 26
 const VITESSE = 2.6, PAUSE = 24
@@ -33,14 +33,13 @@ const FILE = 12
 
 export const largeurPour = (colonnes: number) => MARGE * 2 + colonnes * POSTE
 /** Sans agent, il ne reste que le bureau du Claude. */
-export const hauteurPour = (rangees: number) => (rangees ? PREMIER + ALLEE + SEUIL + (rangees - 1) * RANG : 124)
+export const hauteurPour = (rangees: number) => (rangees ? PREMIER + ALLEE + SEUIL + (rangees - 1) * RANG : 138)
 /** Un Claude en pause depuis un moment ne garde qu'une ligne. */
 export const REDUIT = 60
 /** La chaise, contre le bord arrière de l'établi. */
 export const siege = (p: Place): Lieu => ({ x: MARGE + (p.c + 0.5) * POSTE, y: PREMIER + p.r * RANG })
 export const allee = (r: number) => PREMIER + ALLEE + r * RANG
-export const CHEF: Lieu = { x: MARGE + POSTE / 2, y: 60 }
-export const CIRCUIT = { gauche: COULOIR, haut: HAUT }
+export const CHEF: Lieu = { x: MARGE + POSTE / 2, y: 74 }
 
 const cle = (c: Case) => `${c.ou}:${c.x}:${c.y}`
 const comptoir: Case = { ou: 'haut', x: 2, y: 0 }

@@ -3,6 +3,11 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.9.1
+
+- The factory is calmer and roomier: only who is working and on what. Tasks are counted in one line at
+  the top, with the ones waiting for your review first, and files stay in the network view.
+
 ## 1.9.0
 
 - The factory stays readable from 1 to 10 Claudes: workshops line up in columns, and you move around

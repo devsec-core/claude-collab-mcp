@@ -68,8 +68,7 @@ export function construire(projet: { nom: string; code: string | null }, personn
       if (!liens.some((l) => l.a === auteur(f.par) && l.b === id)) liens.push({ a: auteur(f.par), b: id, genre: 'modifie' })
     }
   }
-  /** `anciennes` : tâches finies qui ne sont pas dessinées, mais qui comptent. */
-  return { noeuds, liens, anciennes: Math.max(0, finies.length - 12) }
+  return { noeuds, liens }
 }
 
 /** Les événements de tous les Claude, du plus récent au plus ancien. */

@@ -280,6 +280,9 @@ mark { background:var(--pale); color:var(--accent); font-weight:600; border-radi
 .fiche span { color:var(--doux); font-size:.9375rem; } .fiche a { width:fit-content; margin-top:.35rem; font-weight:600; font-size:.9375rem; }
 .graphe aside { overflow-y:auto; scrollbar-width:thin; padding:1.5rem 1rem; border-left:1px solid var(--trait); }
 .graphe h2 { padding:0 .5rem; } .graphe .avis { padding:.5rem; font-size:.9375rem; } .graphe .astuce { margin:0 .5rem 1.25rem; }
+.comptes { position:absolute; left:1rem; top:1rem; background:var(--fond); display:flex; align-items:center; gap:1.1rem; min-height:calc(var(--h) + 6px); padding:0 .5rem; border-radius:var(--r); color:var(--doux); font-size:.9375rem; text-decoration:none; } .comptes:empty { display:none; } .comptes:hover { background:var(--gris); }
+.comptes strong { color:var(--encre); font-weight:650; font-variant-numeric:tabular-nums; } .comptes .a-valider, .comptes .a-valider strong { color:var(--accent); font-weight:650; }
+.graphe[data-plein] .comptes { display:none; } @container (max-width:38rem) { .comptes > :not(.a-valider) { display:none; } }
 .vide { position:absolute; left:50%; bottom:calc(var(--h) + 2rem); translate:-50%; width:min(25rem,calc(100% - 2rem)); display:grid; justify-items:center; gap:.3rem; padding:1rem 1.25rem; border:1px solid var(--trait); border-radius:var(--carte); background:var(--champ); text-align:center; text-wrap:balance; }
 .vide span { color:var(--doux); font-size:.9375rem; } .vide .bouton { margin-top:.5rem; } .scene + aside > .avis { display:none; }
 .equipe { margin-bottom:1.75rem; }

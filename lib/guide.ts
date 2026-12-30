@@ -66,7 +66,7 @@ export const guide: Etape[] = [
     texte: ['Dans « Documents », l’onglet « Fichiers du projet » montre les dossiers de votre code sur GitHub. Un clic ouvre le fichier.'],
     lien: { nom: 'Ouvrir les fichiers', adresse: '/documents?vue=fichiers' } },
   { id: 'usine', groupe: 'suivre', page: 'graphe', version: '1.9.0', titre: 'Regardez l’usine de près', vues: [], outils: [],
-    texte: ['Choisissez un Claude, un agent ou une tâche : la vue s’en approche. « Recentrer » revient à l’ensemble.', 'Un point rouge signale une action qui a échoué. Les tâches entourées attendent votre validation.'],
+    texte: ['Choisissez un Claude ou un agent : la vue s’en approche. « Recentrer » revient à l’ensemble.', 'Un point rouge signale une action qui a échoué. En haut, le nombre de tâches ouvre la page « Tâches ».'],
     lien: { nom: 'Ouvrir le graphique', adresse: '/?vue=graphe' } },
   { id: 'partir', groupe: 'reglages', page: 'equipe', version: '1.8.0', titre: 'Déconnectez-vous, ou supprimez le projet', vues: [], outils: [],
     texte: ['En bas de la page « Équipe », vous pouvez vous déconnecter de cet ordinateur et reprendre plus tard, sans rien perdre.', 'La personne qui a créé le projet peut aussi le supprimer, avec ou sans le dépôt du code.'],

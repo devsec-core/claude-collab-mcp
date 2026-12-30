@@ -51,7 +51,7 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app/en/):
 
 ```sh
-npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.9.0/claude-collab-mcp-1.9.0.tgz
+npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.9.1/claude-collab-mcp-1.9.1.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its

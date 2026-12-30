@@ -46,9 +46,8 @@ test('un employé mène à la tâche en cours de son Claude, jamais à celle d�
   assert.deepEqual(tachesDe({ id: 'agent:1:x', genre: 'agent', nom: '', detail: '', actif: true, personne: 1 }, noeuds, liens).map((n) => n.nom), ['T1'])
 })
 
-test('les tâches finies non dessinées restent comptées', () => {
+test('seules les douze dernières tâches finies sont dessinées', () => {
   const taches = Array.from({ length: 31 }, (_, i) => tache(i + 1, 'alice', 'termine'))
-  const { noeuds, anciennes } = construire({ nom: 'x', code: null }, [{ id: 1, login: 'alice' }], taches, {}, 0)
+  const { noeuds } = construire({ nom: 'x', code: null }, [{ id: 1, login: 'alice' }], taches, {}, 0)
   assert.equal(noeuds.filter((n) => n.genre === 'tache').length, 12)
-  assert.equal(anciennes, 19)
 })

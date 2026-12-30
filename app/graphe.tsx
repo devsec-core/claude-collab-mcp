@@ -70,12 +70,12 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
     return () => { fini = true; clearTimeout(attente) }
   }, [direct])
 
-  const { noeuds, liens, anciennes } = useMemo(() => construire(projet, personnes, taches, recu?.suivis ?? {}, recu?.maintenant ?? 0), [projet, personnes, taches, recu])
+  const { noeuds, liens } = useMemo(() => construire(projet, personnes, taches, recu?.suivis ?? {}, recu?.maintenant ?? 0), [projet, personnes, taches, recu])
   const faits = useMemo(() => journal(personnes, recu?.suivis ?? {}), [personnes, recu])
 
   useEffect(() => {
     if (!recu) return
-    toile.current?.donner(noeuds, liens, personnes.map((p) => p.id), anciennes)
+    toile.current?.donner(noeuds, liens, personnes.map((p) => p.id))
     // Seuls les événements arrivés depuis la dernière lecture voyagent sur le graphique.
     const neufs = vus.current ? faits.filter((f) => !vus.current!.has(f.cle)).reverse() : []
     vus.current = new Set(faits.map((f) => f.cle))
@@ -117,6 +117,12 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
         {plein && <button type="button" autoFocus className="bouton secondaire fermer-plan" onClick={fermer}>{tr('Fermer')}</button>}
         <canvas key={forme} ref={canevas} role="img" aria-label={tr('Vue animée des Claude, de leurs agents, des tâches et des fichiers. Les mêmes informations sont écrites à côté.')} />
         {affichage}
+        <Link className="comptes" href="/?vue=taches" title={tr('Ouvrir les tâches')}>
+          {([['a-valider', tr('à valider')], ['en-cours', tr('en cours')], ['a-faire', tr('à faire')]] as const).map(([etat, nom]) => {
+            const combien = taches.filter((t) => t.etat === etat).length
+            return combien > 0 && <span key={etat} className={etat}><strong>{combien}</strong> {nom}</span>
+          })}
+        </Link>
         <div className="zoom">
           <button onClick={() => toile.current?.zoomer(1.3)} aria-label={tr('Agrandir')}>+</button>
           <button onClick={() => toile.current?.zoomer(1 / 1.3)} aria-label={tr('Réduire le plan')}>−</button>
