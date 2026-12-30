@@ -3,6 +3,11 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.11.1
+
+- In the factory, a Claude at rest sits with its eyes closed and a cup in both hands. It fades as a whole:
+  its body no longer shows the chair and the desk through it.
+
 ## 1.11.0
 
 - Verified finish: `finir_tache` hands in a task only with its check. The program itself confirms that the command

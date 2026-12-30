@@ -113,7 +113,10 @@ export class Personnage {
     if (m.accessoire === 2) for (const x of [-8.2, 8.2]) this.disque('#e2b23f', x, 3.8, 0.95)
     if (m.accessoire === 1) this.casque(vue)
   }
+  /** Un Claude inactif a les yeux fermés. */
+  private repos = false
   private yeux(l: number[], s: number, m: Modele) {
+    if (this.repos) { for (const x of l) this.trait('#1f1a1c', 0.8, () => this.c.arc(x, -0.5, 1.4, 0.35, Math.PI - 0.35)); return }
     const ouvert = (s * 0.31 + m.graine * 0.37) % 1 >= 0.035
     for (const x of l) {
       this.plein('#1f1a1c', () => this.c.ellipse(x, 0.2, 1.12, ouvert ? 1.35 : 0.16, 0, 0, TOUR))
@@ -267,7 +270,7 @@ export class Personnage {
       this.boite(k.bord, -10.5, -19, 21, 20, 6); this.boite(k.gris, -9.2, -17.8, 18.4, 18, 5)
       c.save(); c.translate(0, 11 + sin(s * 1.9 + m.graine) * 0.3 + creux); c.rotate(penche * 0.35)
       this.buste(m, 'face')
-      c.translate(rx * 0.5, -29); c.rotate(penche); c.translate(0, -6.2); this.tete(m, 'face', s, rx)
+      c.translate(rx * 0.5, -29); c.rotate(penche); c.translate(0, -6.2); this.repos = !vif; this.tete(m, 'face', s, rx); this.repos = false
       c.restore()
     }
     for (const x of [-l / 2 + 4, l / 2 - 8]) this.boite(k.bord, x, 22, 4, 8, 1.5)
@@ -313,10 +316,11 @@ export class Personnage {
       this.ligne(k.encre, 0.8, -4.6, 6, 4.6, 6)
     } else if (g === 'confier') { colis(0, 7); bras(-1, -8, 7); bras(1, 8, 7) }
     else {
-      this.plein('#00000017', () => c.ellipse(11, 13, 5.4, 2.6, 0, 0, TOUR))
-      this.boite(k.fond, 7, 4.6, 7.6, 8.4, 2); this.trait(k.bord, 0.9, () => c.roundRect(7, 4.6, 7.6, 8.4, 2)); this.plein('#6b4430', () => c.ellipse(10.8, 5.6, 3, 1.1, 0, 0, TOUR))
-      if (vif) for (const q of [0, 1]) this.trait(k.bord, 0.8, () => { for (let j = 0; j <= 6; j++) c.lineTo(9.6 + q * 2.6 + sin(s * 2 + j * 0.9 + q) * 0.9, 2.6 - j * 1.1) })
-      bras(-1, -10, 6); bras(1, 7, 8.6)
+      // Une pause : la tasse tenue à deux mains, au milieu.
+      this.plein('#00000017', () => c.ellipse(0.8, 13, 7.4, 2.4, 0, 0, TOUR))
+      this.boite(ton(m.couleur, 1.35), -5, 0.6, 10, 12.2, 2.6); this.plein(ton(m.couleur, 1.65), () => c.ellipse(0, 2.2, 4.6, 1.8, 0, 0, TOUR)); this.plein('#6b4430', () => c.ellipse(0, 2.4, 3.7, 1.2, 0, 0, TOUR))
+      if (vif) for (const q of [0, 1]) this.trait(k.bord, 0.8, () => { for (let j = 0; j <= 6; j++) c.lineTo(-1.3 + q * 2.6 + sin(s * 2 + j * 0.9 + q) * 0.9, -0.6 - j * 1.1) })
+      bras(-1, -6, 8.4); bras(1, 6, 8.4)
     }
   }
   private roue(x: number, y: number, r: number, a: number) {

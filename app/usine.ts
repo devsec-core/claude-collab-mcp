@@ -175,6 +175,17 @@ export class Usine extends Scene {
     c.drawImage(bord.canvas, -75, -85, cote / z, cote / z)
     c.globalAlpha = avant
   }
+  private calque?: CanvasRenderingContext2D
+  /** Rend transparent d'un seul bloc : sinon chaque morceau laisse voir celui qu'il recouvre. */
+  private fondre(part: number, dessiner: () => void) {
+    if (part >= 0.98) return dessiner()
+    const { c } = this, m = c.getTransform(), z = m.a, cote = Math.ceil(150 * z), x = Math.floor(m.e - 75 * z), y = Math.floor(m.f - 85 * z)
+    const f = (this.calque ??= document.createElement('canvas').getContext('2d')!)
+    if (f.canvas.width < cote) f.canvas.width = f.canvas.height = cote
+    f.setTransform(1, 0, 0, 1, 0, 0); f.clearRect(0, 0, cote, cote); f.setTransform(z, 0, 0, z, m.e - x, m.f - y)
+    this.gens.sur(f, dessiner)
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = part; c.drawImage(f.canvas, 0, 0, cote, cote, x, y, cote, cote); c.restore()
+  }
   /** L'épaisseur du même trait, pour les cartes. */
   private get epais() { return 2.5 / this.vue.z }
   private atelier(n: Noeud, t: number) {
@@ -224,7 +235,7 @@ export class Usine extends Scene {
       const dessiner = () => this.gens.assis(modele(rang, o.numero), geste, t / 1000, true, this.petit)
       c.globalAlpha = o.visible
       this.contour(o.id, dessiner)
-      if (this.foule) this.vignette(o, `${rang}:${o.numero}:${geste}`, dessiner); else dessiner()
+      if (this.foule) this.vignette(o, `${rang}:${o.numero}:${geste}`, dessiner); else { c.globalAlpha = 1; this.fondre(o.visible, dessiner) }
     }
     c.restore()
     c.globalAlpha = 1
@@ -254,11 +265,10 @@ export class Usine extends Scene {
   private courtDe(n: Noeud) { return n.nom.replace('Claude de ', '') }
   private chef(n: Noeud, a: Atelier, t: number) {
     const { c, k } = this, { x, y } = CHEF, geste: Geste = n.actif ? gesteDe(n.detail, n.geste) : 'attendre'
-    c.globalAlpha = n.actif ? 1 : 0.6
     c.save(); c.translate(x, y); c.scale(1.2, 1.2)
     const dessiner = () => this.gens.assis(modeleChef(a.rang), geste, n.actif ? t / 1000 : 0.5, n.actif, this.petit)
     this.contour(n.id, dessiner)
-    dessiner()
+    this.fondre(n.actif ? 1 : 0.6, dessiner)
     c.restore()
     c.globalAlpha = 1
     this.viser(n.id, detailDe(n), x, y - 16, 24)
@@ -288,7 +298,8 @@ export class Usine extends Scene {
     c.save(); c.translate(o.x, o.y)
     const dessiner = () => this.gens.debout(modele(rang, o.numero), vue, droite < 0 ? -1 : 1, o.pas / 9, !o.pause && !!o.vers, t / 1000, o.charge ? this.petit : undefined)
     this.contour(o.id, dessiner)
-    dessiner()
+    c.globalAlpha = 1
+    this.fondre(o.visible, dessiner)
     c.restore()
     c.globalAlpha = 1
     this.viser(o.id, o.nom, o.x, o.y - 22, 20)
