@@ -11,6 +11,7 @@ the app explains it the next time you open it.
 - The factory stays smooth with hundreds of agents.
 - Large teams send far fewer updates to GitHub. The live view of ten active people can lag by up to
   two minutes, instead of pushing ten times more often than GitHub recommends.
+- The person filter in Statistics now matches the rest of the app and shows each person's photo.
 
 ## 1.5.0
 

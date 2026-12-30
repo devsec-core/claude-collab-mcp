@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Personne } from '../lib/config.ts'
 import { bilan, colonnes, direDuree, type Donnees } from '../lib/statistiques.ts'
+import { ChoixPersonne } from './choix-personne.tsx'
 import { dates, dire, nombres, tr } from '../lib/langue.ts'
 
 const PERIODES = [[7, '7 jours'], [30, '30 jours'], [90, '90 jours']] as const
@@ -117,9 +118,7 @@ export function Statistiques({ personnes, choix }: { personnes: Personne[]; choi
         <fieldset className="formes"><legend className="masque">{tr('Période')}</legend>
           {PERIODES.map(([n, nom]) => <label key={n}><input type="radio" name="periode" checked={periode === n} onChange={() => setPeriode(n)} />{dire(nom)}</label>)}
         </fieldset>
-        {personnes.length > 1 && <label><span className="masque">{tr('Personne')}</span><select value={qui} onChange={(e) => setQui(e.target.value)}>
-          <option value="">{tr('Toute l’équipe')}</option>{logins.map((l) => <option key={l} value={l}>{tr('Claude de {0}', l)}</option>)}
-        </select></label>}
+        {personnes.length > 1 && <ChoixPersonne personnes={personnes} qui={logins.includes(qui) ? qui : ''} choisir={setQui} />}
       </div>
       {erreur && <p role="alert" className="erreur">{erreur}</p>}
       {!b ? !erreur && <p className="avis" role="status">{tr('Lecture des chiffres')}</p> : <>
