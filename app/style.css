@@ -56,6 +56,19 @@ input:checked::before { scale:1; }
 
 .maj { display:grid; margin:auto 0 .5rem; padding:.6rem .75rem; border:1px solid var(--trait); border-radius:var(--r); background:var(--champ); font-size:.875rem; line-height:1.4; text-decoration:none; } .maj:hover { border-color:var(--bord); } .maj strong { font-weight:600; } .maj span { color:var(--doux); } .maj + .menu { margin-top:0; }
 
+/* Attentes : création d'un projet, puis arrivée sur le site */
+.attente { width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:1.5rem; border:0; background:var(--fond); color:inherit; text-align:center; animation:paraitre .25s; } .attente[open] { display:grid; place-content:center; justify-items:center; gap:1.75rem; }
+.attente strong { font-size:1.25rem; font-weight:650; letter-spacing:-.01em; } .attente p { margin:.35rem 0 0; color:var(--doux); }
+.attente .logo { overflow:visible; } .attente .logo path { animation:rapprocher 1.5s ease-in-out infinite; } .attente .logo path + path { --sens:1; } .attente .logo circle { transform-origin:center; animation:battre 1.5s ease-in-out infinite; }
+.squelette i { display:block; height:.8rem; border-radius:6px; background:linear-gradient(100deg,var(--os) 35%,color-mix(in srgb,var(--os) 35%,transparent) 50%,var(--os) 65%) 0 0/300% 100% fixed; animation:briller 1.5s linear infinite; }
+.squelette { --os:color-mix(in srgb,var(--encre) 13%,transparent); pointer-events:none; } .squelette .marque { color:var(--doux); } .squelette .barre nav a > i:first-child { flex:none; width:18px; height:18px; } .squelette .loupe i { flex:1; } .squelette .ici i { width:6rem; }
+.compte-vide { display:flex; align-items:center; gap:.65rem; margin-top:auto; padding:.65rem; } .compte-vide i:first-child { flex:none; width:32px; height:32px; border-radius:50%; } .compte-vide i + i { width:55%; }
+.squelette .carte { margin:0 auto 1rem; padding:1.15rem; animation:monter .4s both; } .squelette .carte:nth-child(2) { animation-delay:.08s; } .squelette .carte:nth-child(3) { animation-delay:.16s; } .squelette .carte > i { margin-top:.7rem; }
+.squelette .carte p { display:flex; align-items:center; gap:.6rem; margin:0 0 1rem; } .squelette .carte p i { width:7rem; } .squelette .carte p i:first-child { width:24px; height:24px; border-radius:50%; } .squelette .saisie i { height:3.5rem; border-radius:var(--carte); }
+:root[data-arrive] .salle:not(.squelette) .discussion > * { animation:monter .45s both; } :root[data-arrive] .salle:not(.squelette) .discussion > .saisie { animation-delay:.1s; }
+@keyframes paraitre { from { opacity:0; } } @keyframes monter { from { opacity:0; transform:translateY(10px); } } @keyframes briller { from { background-position:150% 0; } to { background-position:0 0; } }
+@keyframes rapprocher { 0%,100% { transform:translateX(calc(var(--sens,-1)*3px)); } 50% { transform:none; } } @keyframes battre { 0%,100% { transform:scale(.7); } 50% { transform:scale(1.1); } }
+
 /* Recherche ouverte partout */
 .palette { width:min(38rem,calc(100% - 2rem)); max-width:none; max-height:none; margin:min(14dvh,8rem) auto auto; padding:0; border:1px solid var(--trait); border-radius:var(--carte); background:var(--champ); color:inherit; box-shadow:var(--flotte); overflow:hidden; } .palette::backdrop { background:#0006; }
 .palette .champ { display:flex; align-items:center; gap:.75rem; padding:.5rem 1rem; border-bottom:1px solid var(--trait); } .palette .champ input { flex:1; min-width:0; min-height:44px; padding:0; border:0; background:none; outline:0; font-size:1.0625rem; } .palette input::-webkit-search-cancel-button { display:none; }
@@ -333,4 +346,4 @@ pre { max-height:20rem; overflow:auto; padding:1rem; border:1px solid var(--trai
 @media (max-width:480px) { .code { flex-wrap:wrap; padding:.7rem; } .code code { flex-basis:100%; } .code .copier { flex:1; } }
 @media (max-width:350px) { .barre > nav a, .onglets label { letter-spacing:-.03em; } }
 @media (pointer:coarse) { :root { --h:44px; } }
-@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+@media (prefers-reduced-motion:reduce) { *, ::backdrop { transition:none !important; animation:none !important; } }

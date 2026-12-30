@@ -223,7 +223,6 @@ export async function terminerGuide() {
   await exigerSession()
   const r = lireReglages()
   changerReglages({ guide: VERSION, vus: [...new Set([...dejaLues(r), ...etapesDepuis(r.guide).map((e) => e.id)])] })
-  redirect('/')
 }
 /** Une explication lue sur une page ne revient plus. */
 export async function lireAstuce(id: string) {

@@ -3,6 +3,11 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.7.2
+
+- Creating or joining a project shows a loading screen until it is ready.
+- After the guide, the outline of the page appears while the project opens.
+
 ## 1.7.1
 
 - The page that creates or joins a project has a proper header: the program on the left, the GitHub

@@ -47,6 +47,7 @@ export default async function Bienvenue() {
   if (typeof p === 'string') return (
     <main className="connexion"><h1>{tr('Vos projets n’ont pas pu être lus')}</h1><p>{p}</p><a className="bouton" href="/bienvenue">{tr('Réessayer')}</a></main>
   )
+  const patience = tr('Vos fichiers se préparent. Cela prend quelques secondes.')
   const attendu = [...p.invitations.map((i) => ({ ...i, nom: i.depot.split('/')[1].replace('claude-collab-', '') })),
     ...p.accessibles.map((a) => ({ id: 0, depot: a.depot, par: a.depot.split('/')[0], nom: a.equipe.nom }))]
   return (
@@ -56,7 +57,7 @@ export default async function Bienvenue() {
       {p.mien ? <>
         <h1>{tr('Reprendre votre projet')}</h1>
         <p>{tr('Vous faites partie de « {0} ». Une personne a un seul projet à la fois.', p.mien.equipe.nom)}</p>
-        <Formulaire action={rejoindre} bouton={tr('Ouvrir sur cet ordinateur')} enCours={tr('Ouverture')}><input type="hidden" name="depot" value={p.mien.depot} /></Formulaire>
+        <Formulaire action={rejoindre} bouton={tr('Ouvrir sur cet ordinateur')} enCours={tr('Ouverture')} scene={{ titre: tr('Ouverture du projet'), texte: patience }}><input type="hidden" name="depot" value={p.mien.depot} /></Formulaire>
       </> : <>
         <h1>{attendu.length ? tr('Rejoindre ou créer un projet') : tr('Créer votre projet')}</h1>
         <p>{tr('Un projet accueille {0} Claude au plus, un par personne. Vous pouvez avoir un seul projet à la fois.', MAX_MEMBRES)}</p>
@@ -65,7 +66,7 @@ export default async function Bienvenue() {
             <h2>{tr('Vos invitations')}</h2>
             <ul className="membres">{attendu.map((i) => (
               <li key={i.depot}><span><strong>{i.nom}</strong><small>{i.par ? tr('Invitation de {0}', i.par) : i.depot}</small></span>
-                <Formulaire action={rejoindre} bouton={tr('Rejoindre')} enCours={tr('Ouverture')} principal={false}>
+                <Formulaire action={rejoindre} bouton={tr('Rejoindre')} enCours={tr('Ouverture')} principal={false} scene={{ titre: tr('Ouverture du projet'), texte: patience }}>
                   <input type="hidden" name="depot" value={i.depot} />{i.id > 0 && <input type="hidden" name="invitation" value={i.id} />}
                 </Formulaire></li>
             ))}</ul>
@@ -73,7 +74,7 @@ export default async function Bienvenue() {
         )}
         <section>
           {attendu.length > 0 && <h2>{tr('Créer le vôtre')}</h2>}
-          <Formulaire action={creerProjet} bouton={tr('Créer le projet')} enCours={tr('Création')}>
+          <Formulaire action={creerProjet} bouton={tr('Créer le projet')} enCours={tr('Création')} scene={{ titre: tr('Création de votre projet'), texte: patience }}>
             <label>{tr('Nom du projet')}<input name="nom" required maxLength={60} autoComplete="off" /></label>
             <ChoixDepot depots={p.code} />
             <fieldset className="choix">
