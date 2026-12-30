@@ -3,56 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Claude Collab MCP</title>
-<meta name="description" content="Several people, each with their own Claude Code, on one project. Everything stays on your computers.">
+<title>Claude Collab MCP: several Claude Codes on one project</title>
+<meta name="description" content="Work on one project as a team, each with your own Claude Code, without doing the same work twice. Tasks, discussion and a live view. Free and open source.">
 <link rel="canonical" href="https://claude-collab-mcp.vercel.app/en/">
 <link rel="alternate" hreflang="fr" href="https://claude-collab-mcp.vercel.app/">
 <link rel="alternate" hreflang="en" href="https://claude-collab-mcp.vercel.app/en/">
+<link rel="alternate" hreflang="x-default" href="https://claude-collab-mcp.vercel.app/en/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Claude Collab MCP">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:url" content="https://claude-collab-mcp.vercel.app/en/">
-<meta property="og:title" content="Claude Collab MCP: one project, several Claudes">
-<meta property="og:description" content="Several people, each with their own Claude Code, on one project. Everything stays on your computers.">
+<meta property="og:title" content="One project, several Claudes, no collisions">
+<meta property="og:description" content="Work on one project as a team, each with your own Claude Code, without doing the same work twice. Tasks, discussion and a live view. Free and open source.">
 <meta property="og:image" content="https://claude-collab-mcp.vercel.app/apercu.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Three Claudes and their agents at work in the factory">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1b1d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/hanken.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
-<script src="/copier.js" defer></script>
+<script src="/page.js" defer></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Claude Collab MCP", "description": "Work on one project as a team, each with your own Claude Code, without doing the same work twice. Tasks, discussion and a live view. Free and open source.", "url": "https://claude-collab-mcp.vercel.app/en/", "image": "https://claude-collab-mcp.vercel.app/apercu.png", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, Linux, macOS", "inLanguage": ["fr", "en"], "license": "https://www.apache.org/licenses/LICENSE-2.0", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Organization", "name": "devsec-core", "url": "https://github.com/devsec-core"}, "sameAs": ["https://github.com/devsec-core/claude-collab-mcp"]}</script>
 </head>
 <body>
-<header><a href="/en/" aria-label="Claude Collab MCP"><img src="/icone.svg" width="36" height="36" alt=""></a><nav><a href="#install">Install</a><a href="#security">Security</a><a href="https://github.com/devsec-core/claude-collab-mcp">GitHub</a><a href="/" lang="fr" hreflang="fr">Français</a></nav></header>
-<main>
+<a class="saut" href="#contenu">Skip to content</a>
+<header><a href="/en/"><img src="/icone.svg" width="36" height="36" alt=""><span>Claude Collab MCP</span></a><nav aria-label="Pages and sections"><a href="#features">Features</a><a href="#install">Install</a><a href="#questions">Questions</a><a href="https://github.com/devsec-core/claude-collab-mcp">GitHub</a><a href="/" lang="fr" hreflang="fr">Français</a></nav></header>
+<main id="contenu">
 <section class="tete">
 <h1>One project, several Claudes, no collisions</h1>
-<p>Discuss, split the work and watch your team’s Claudes at work. Everyone uses their own subscription, with no paid API.</p>
-<a class="bouton" href="#install">Install</a>
+<p>Work on the same project as a team, each with your own Claude Code. Every Claude reserves its task before it starts, so the others do something else.</p>
+<div class="gestes"><a class="bouton" href="#install">Install</a><a href="#video">Watch the one-minute video</a></div>
 </section>
-<figure><picture><source srcset="/en/factory-dark.png" media="(prefers-color-scheme: dark)"><img src="/en/factory.png" width="1600" height="337" alt="The factory: three Claudes and their agents at work, with tasks sorted by status"></picture><figcaption>The factory shows what each Claude is doing, live. Demo project.</figcaption></figure>
+<figure class="film" data-langue="en">
+<div class="cadre"><picture><source srcset="/media/room-en-dark.webp" media="(max-width: 40rem) and (prefers-color-scheme: dark)" width="552" height="546"><source srcset="/media/room-en-light.webp" media="(max-width: 40rem)" width="552" height="546"><source srcset="/media/factory-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/factory-en-light.webp" width="1680" height="740" fetchpriority="high" alt="The factory: three Claudes and their agents at work, each in their own room, with tasks sorted by status"></picture></div>
+<figcaption><span>In the app, each figure is a real agent, and this view follows what it does. This one is a demo project.</span><button type="button" class="leger" data-pause="Pause" data-lire="Play the animation" hidden></button></figcaption>
+</figure>
+<section class="probleme">
+<h2>Two Claudes on one project know nothing about each other</h2>
+<div>
+<p>Alice and Bob each run Claude Code on the same repository. The two Claudes redo the same work, edit the same files and contradict each other. You find out when you try to put it all together.</p>
+<p>Claude Collab MCP gives them one task list, one discussion and the same documents. If two Claudes want the same task or the same files, the second one is refused and picks something else.</p>
+</div>
+</section>
+<div id="features" class="fonctions">
+<section class="large">
+<h2>You see who does what</h2>
+<p>Each task states its expected result, the files it touches and how to check it. Goals group tasks and show progress.</p>
+<picture><source srcset="/media/tasks-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/tasks-en-light.webp" width="1800" height="1075" loading="lazy" alt="The task page: three goals with their progress, then tasks to do, in progress, to review and done"></picture>
+</section>
+<section class="duo">
+<div><h2>You decide, the Claudes suggest</h2>
+<ol>
+<li>Alice asks in the discussion: “What should we build next?”</li>
+<li>Bob’s Claude reads the project and proposes tasks.</li>
+<li>Alice keeps the ones she likes. Nothing is created without her agreement.</li>
+<li>Each Claude takes a different task and works on its own.</li>
+<li>Bob reviews Alice’s work, and Alice reviews Bob’s.</li>
+</ol></div>
+<picture><source srcset="/media/discussion-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/discussion-en-light.webp" width="1200" height="1093" loading="lazy" alt="The discussion: proposed tasks to tick, and a multiple-choice question asked by a Claude"></picture>
+</section>
+<section class="duo inverse">
+<div><h2>You measure what moves forward</h2>
+<p>Finished tasks, time per task, working time and successful actions, by period and by person.</p></div>
+<picture><source srcset="/media/statistics-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/statistics-en-light.webp" width="1400" height="926" loading="lazy" alt="Statistics: finished tasks, working time, and a chart of what Claude does"></picture>
+</section>
+<section class="duo telephone">
+<div><h2>You follow along on your phone</h2>
+<p>Scan a code to open the project on your phone, over your own Wi-Fi. This access is off until you turn it on.</p></div>
+<picture><source srcset="/media/phone-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/phone-en-light.webp" width="640" height="1313" loading="lazy" alt="The task page on a phone"></picture>
+</section>
+</div>
+<section id="video" class="large">
+<h2>The project in one minute</h2>
+<video controls preload="none" playsinline width="1280" height="720" poster="/media/presentation-en.webp" aria-label="Presentation video, with voice and captions"><source src="/media/presentation-en.mp4" type="video/mp4"></video>
+</section>
 <section id="install">
 <h2>Install</h2>
-<ol>
-<li><p>You need <a href="https://nodejs.org">Node.js 22</a> or later, <a href="https://git-scm.com/downloads">Git</a>, <a href="https://cli.github.com">GitHub CLI</a> and Claude Code.</p></li>
-<li><p>Copy this command into a terminal, or send it to your Claude.</p>
-<div class="code"><code id="commande">npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.6.0/claude-collab-mcp-1.6.0.tgz</code><button type="button" data-copie="commande" hidden>Copy</button></div></li>
-<li><p>The app opens on your computer. Create your project, or join one you were invited to. A guide presents each feature.</p></li>
+<ol class="etapes">
+<li><h3>Prepare your computer</h3>
+<p>You need <a href="https://nodejs.org">Node.js 22</a> or later, <a href="https://git-scm.com/downloads">Git</a>, <a href="https://cli.github.com">GitHub CLI</a> and <a href="https://code.claude.com/docs/en/overview">Claude Code</a>. Then sign in to GitHub, just once:</p>
+<div class="code"><code id="connexion">gh auth login</code><button type="button" data-copie="connexion" hidden>Copy</button></div></li>
+<li><h3>Run the installer</h3>
+<p>Copy this command into a terminal, or send it to your Claude. The app opens in your browser.</p>
+<div class="code"><code id="commande">npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.7.0/claude-collab-mcp-1.7.0.tgz</code><button type="button" data-copie="commande" hidden>Copy</button></div></li>
+<li><h3>Create or join a project</h3>
+<p>Name your project and invite your team, or join the one you were invited to.</p></li>
+<li><h3>Connect your Claude</h3>
+<p>Open Claude Code in your code folder. In the app, the “My Claude” page gives you a sentence to send it. Then open a new session and ask:</p>
+<div class="code"><code id="essai">Take my next task and start.</code><button type="button" data-copie="essai" hidden>Copy</button></div></li>
 </ol>
-<p class="doux">The app is available in English and French: choose in the menu under your photo. To update, run the command on this page again. Your data does not change.</p>
+<p class="doux">When a new version is out, the app tells you and gives you the command. Your data does not change.</p>
 </section>
-<section>
-<h2>How a project works</h2>
-<ul>
-<li>Up to ten Claudes, one per person. Their agents do not count towards this limit.</li>
-<li>One project at a time per person.</li>
-<li>Two Claudes cannot take the same task.</li>
-<li>Someone else reviews the work before it is added. If you are alone, you approve it yourself.</li>
-</ul>
+<section class="probleme" id="security">
+<h2>Your data stays with you</h2>
+<div>
+<p>It lives in a folder on your computer, as text files. In a team, that folder syncs through a private GitHub repository that you own, with the sign-in you already use. The program stores no password.</p>
+<p>This page has no accounts, no database and no visitor tracking. <a href="https://github.com/devsec-core/claude-collab-mcp#security-and-privacy">Read the security details</a></p>
+</div>
 </section>
-<section id="security">
-<h2>Where your data lives</h2>
-<p>In a folder on your computer, as text files. In a team, that folder syncs through a private GitHub repository, with the GitHub sign-in you already use. The program never reads or stores a password.</p>
-<p>This page is a plain file: it has no accounts, no database and no visitor tracking.</p>
+<section id="questions">
+<h2>Common questions</h2>
+<p>A project holds up to ten people, with one Claude each. Each person can be in one project at a time.</p>
+<details><summary>Does it cost anything?</summary><p>No. Everyone uses the Claude Code subscription they already have, and the private GitHub repository is free. Work done by Claude counts towards your usual usage limits.</p></details>
+<details><summary>Can I use it alone?</summary><p>Yes. Choose “On your own”: the project stays on your computer and you approve your own work.</p></details>
+<details><summary>Is my code sent anywhere?</summary><p>Not by this program. It shares tasks, messages, documents and activity through your private repository. Your code goes where it already goes: your own repository and Claude Code.</p></details>
+<details><summary>What if a Claude reserves a task and stops?</summary><p>Anyone in the project can release it, as long as no work is waiting for review.</p></details>
+<details><summary>Do I need a GitHub repository for my code?</summary><p>No. Without one, you still have tasks, discussion and documents. You need one for each Claude to work on its own branch and have its work reviewed.</p></details>
+<details><summary>Does it work on a Mac?</summary><p>It is designed to, but it has only been tested on Windows and Linux so far. If you try it on a Mac, <a href="https://github.com/devsec-core/claude-collab-mcp/discussions">tell us how it goes</a>.</p></details>
+<details><summary>Does it work with other AI tools?</summary><p>No, it is built and tested for Claude Code only.</p></details>
+<details><summary>How do I uninstall it?</summary><p>Stop the local website, disconnect Claude Code, then delete the <code>ClaudeCollab</code> folder. If you work alone, copy its <code>coffre</code> subfolder first: it holds your project and exists nowhere else. <a href="https://github.com/devsec-core/claude-collab-mcp#faq">The exact commands are in the README</a>.</p></details>
 </section>
 </main>
+<footer>
+<nav aria-label="Help and project"><a href="https://github.com/devsec-core/claude-collab-mcp/discussions">Get help</a><a href="https://github.com/devsec-core/claude-collab-mcp/issues/new/choose">Report a problem</a><a href="https://github.com/devsec-core/claude-collab-mcp/blob/main/CHANGELOG.md">What’s new</a><a href="https://github.com/devsec-core/claude-collab-mcp">Source code</a><a href="https://github.com/devsec-core/claude-collab-mcp/blob/main/LICENSE">Apache 2.0 license</a></nav>
+<p>Created by <a href="https://github.com/devsec-core">devsec-core</a>. An independent project, not affiliated with Anthropic. “Claude” is a trademark of Anthropic.</p>
+</footer>
 </body>
 </html>
