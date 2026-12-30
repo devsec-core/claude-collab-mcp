@@ -28,7 +28,7 @@ export function Entete({ projet, moi, depot, vue, titre, attente, total, ordinat
   const lien = (v: Vue) => (
     <Link href={adresses[v]} aria-current={vue === v ? 'page' : undefined} title={dire(noms[v])} onClick={aller(v)}>
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icones[v]} /></svg>
-      <span>{v === 'claude' ? <><span className="large">{tr('Mon Claude')}</span><span className="court">Claude</span></> : dire(noms[v])}</span>{v === 'taches' && attente > 0 && <span className="nombre">{attente}<span className="masque"> {tr('en attente de vous')}</span></span>}</Link>
+      <span>{v === 'claude' ? tr('Mon Claude') : dire(noms[v])}</span>{v === 'taches' && attente > 0 && <span className="nombre">{attente}<span className="masque"> {tr('en attente de vous')}</span></span>}</Link>
   )
   return (
     <header className="barre">

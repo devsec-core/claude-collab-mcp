@@ -6,6 +6,7 @@ the app explains it the next time you open it.
 ## 1.8.1
 
 - Reloading a page shows its outline while it loads, as after the guide.
+- The floating menu on phones shows icons only.
 
 ## 1.8.0
 
