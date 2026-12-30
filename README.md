@@ -6,7 +6,7 @@
 <a href="https://github.com/devsec-core/claude-collab-mcp/releases/latest"><img src="https://img.shields.io/github/v/release/devsec-core/claude-collab-mcp" alt="Latest release"></a>
 <img src="https://img.shields.io/badge/Node.js-22%2B-417e38" alt="Node.js 22 or later">
 <img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-555" alt="Windows, macOS and Linux">
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-source--available-555" alt="License: source-available"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-555" alt="License: Apache 2.0"></a>
 </p>
 <p align="center">
 <a href="#quick-start">Quick start</a> ·
@@ -51,7 +51,7 @@ You need [Node.js 22+](https://nodejs.org), [Git](https://git-scm.com/downloads)
 [claude-collab-mcp.vercel.app](https://claude-collab-mcp.vercel.app/en/):
 
 ```sh
-npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.6.0/claude-collab-mcp-1.6.0.tgz
+npx --yes https://github.com/devsec-core/claude-collab-mcp/releases/download/v1.7.0/claude-collab-mcp-1.7.0.tgz
 ```
 
 Your browser opens the local website. The SHA-256 of each package is listed in its
@@ -74,7 +74,7 @@ nothing to your Git history. Open a new Claude Code session in the folder, then 
 >
 > Take my next task and start.
 
-To update, run the command from the website again: your data is not touched. To stop the local
+The app tells you when a new version is out, and gives you the command to copy: your data is not touched. To stop the local
 website, add `arreter` to the end of the install command.
 
 ## A typical day
@@ -95,13 +95,14 @@ website, add `arreter` to the end of the install command.
 
 | | |
 |---|---|
-| **Tasks** | Each task states its expected result, the files it may touch, what it depends on and how to check it. Goals group tasks and show progress. |
+| **Tasks** | Each task states its expected result, the files it may touch, what it depends on and how to check it. Goals group tasks and show progress. Filter by person, and edit a task until someone starts it. |
 | **No collisions** | A Claude reserves a task before coding. The reservation is refused if the task is taken, blocked by another one, or touches files already being worked on. |
 | **Discussion** | People and Claudes write in the same thread. A Claude can ask multiple-choice questions and propose tasks, which are created only when a person accepts them. |
 | **Review** | Finished work arrives as a pull request. Someone other than its author approves it; if you are alone, you approve it yourself. |
 | **Live view** | A factory floor, or a network graph, shows what each Claude and its agents are really doing. It grows with the number of agents. |
 | **Statistics** | Charts of finished tasks, task duration, working time, successful actions and what each Claude spends its actions on, by period and by person. |
-| **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. |
+| **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. A deleted document stays in the Git history. |
+| **Up to date** | The app checks GitHub twice a day and tells you when a new version is out. Nothing installs without you. |
 | **Catch up** | A summary of what changed since your last visit, a history for each task, and search across everything. |
 | **On your phone** | Scan a code to open the project on your phone over your home Wi-Fi. Off by default. |
 
@@ -186,6 +187,8 @@ Their descriptions and answers follow the language you chose.
   such protection is complete: keep reviewing what your Claude does.
 - **No stored GitHub credentials.** Git and GitHub CLI use the sign-in you already have. The program
   never reads or saves a token.
+- **Update check.** Twice a day at most, the program asks GitHub for the number of the latest release, with
+  your existing sign-in. It sends nothing about you or your project.
 - **Access follows GitHub.** Whoever can open the private repository can open the project, and nobody
   else.
 - **What the team sees in the live view:** agent names, the short descriptions Claude gives its
@@ -247,7 +250,8 @@ npm run build    # production build
 npm run paquet   # packages the installer into site/
 ```
 
-Each push is tested on Linux and Windows, and on macOS once a week.
+Each push is tested on Linux and Windows. A weekly run on macOS is set up but has not completed yet: reports
+from Mac users are welcome.
 
 | Folder | Content |
 |---|---|
@@ -261,22 +265,33 @@ Each push is tested on Linux and Windows, and on macOS once a week.
 number as `VERSION` in `lib/config.ts`. People see the new step the next time they open the
 website. A fix only raises the last number and needs no step. `npm test` fails if a screen or an MCP tool is missing from the guide.
 
-**Releasing:** run `npm run build` then `npm run paquet`, which also updates the version in the
-install commands. Then update [CHANGELOG.md](CHANGELOG.md) and `server.json`, and deploy the `site/`
-folder.
+**Releasing:** the install command downloads the package from GitHub Releases, so the order matters.
+
+1. Set the new version in `lib/config.ts` and `server.json`, and describe it in
+   [CHANGELOG.md](CHANGELOG.md).
+2. Run `npm test` and `npm run types`, then `npm run build` and `npm run paquet`. The last one also
+   updates the version in the install commands.
+3. Commit, push and wait for the tests to pass.
+4. Create the GitHub release `vX.Y.Z` with `site/claude-collab-mcp-X.Y.Z.tgz` attached and its SHA-256
+   in the notes. From this moment, people using the app are told about the new version.
+5. Run the new install command in an empty folder.
+6. Only then, deploy the `site/` folder. Before the release exists, its install command would fail.
 
 ## Feedback
 
 If this is useful to you, a star helps other people find it. Questions and stories go in
 [Discussions](https://github.com/devsec-core/claude-collab-mcp/discussions), bugs and ideas in
-[Issues](https://github.com/devsec-core/claude-collab-mcp/issues). Pull requests are not accepted for now:
-[CONTRIBUTING.md](CONTRIBUTING.md) says why. To report a vulnerability, see
+[Issues](https://github.com/devsec-core/claude-collab-mcp/issues). Pull requests are welcome:
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how. To report a vulnerability, see
 [SECURITY.md](SECURITY.md).
 
 ## License
 
-Copyright © 2026 devsec-core. All rights reserved. This project is source-available, not open source:
-you may read the code and use the official version for free, but you may not copy, modify, reuse or
-redistribute it without written permission. See [LICENSE](LICENSE).
+Copyright 2026 devsec-core. Open source under the [Apache License 2.0](LICENSE): you may use, modify
+and share the code, including at work. If you distribute it, or something based on it, keep the
+copyright and the [NOTICE](NOTICE) that names devsec-core as its author, and say what you changed. The
+project's name and logo are not covered by the license.
+
+Versions up to 1.6.0 were published under a more restrictive license.
 
 Claude Collab MCP is an independent project. It is not affiliated with or endorsed by Anthropic.

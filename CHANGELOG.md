@@ -3,6 +3,23 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.7.0
+
+- The project is now open source, under the Apache License 2.0. Its author, devsec-core, stays credited in
+  every copy. Pull requests are welcome.
+- The app tells you when a new version is out and gives you the command to install it.
+- A task nobody has started can be edited from its page.
+- Tasks can be filtered by person, together with a goal.
+- A document can be deleted from its page. Its past versions stay in the folder's Git history.
+- The guide is sorted into four groups and can be searched.
+- An agent without news is no longer shown as active, and disappears after ten minutes if its Claude is
+  paused.
+- Choosing a repository for a new project uses the same list as the rest of the app.
+- The discussion has a page title for screen readers.
+- The name is written "Claude Collab MCP" everywhere.
+- The public website shows the app, explains how it works, answers common questions and lists every
+  installation step.
+
 ## 1.6.0
 
 - New people in the factory, with a face, hair, clothes and real gestures. Ten Claudes with 24 agents
