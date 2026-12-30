@@ -74,6 +74,14 @@ test('le dépôt du code d’une autre personne ne peut pas être supprimé', as
   assert.match((await bob('supprimerProjet', 'Le mien', 'alice/boutique')).refus!, /ne vous appartient pas/)
   assert.ok(existsSync(m.coffre('bob')) && existsSync(join(m.D, 'alice', 'boutique.git')))
 })
+test('en rafale, sans redemander la dernière version, rien n’est pris deux fois ni perdu', async () => {
+  const m = monde(), alice = await duo(m, ['bob', 'carla'])
+  for (let i = 0; i < 4; i++) ok(await alice('taches', `zone${i}`))
+  const r = (await Promise.all(['alice', 'bob', 'carla'].map((q) => m.pc(q)('rafale', '4')))).map(ok)
+  assert.deepEqual(r.flatMap((x) => x.prises).sort(), [1, 2, 3, 4])
+  const c = ok(await alice('echanges', '1')) as string[]
+  assert.deepEqual(c.sort(), ['alice', 'bob', 'carla'].flatMap((q) => [1, 2, 3, 4].map((i) => `${q} ${i}`)).sort())
+})
 test('hors ligne on lit sans pouvoir réserver, et rien n’est perdu ni à moitié écrit', async () => {
   const m = monde(), alice = await duo(m), bob = m.pc('bob')
   ok(await alice('taches', 'un')); ok(await bob('lire'))

@@ -125,3 +125,18 @@ test('sans le contrôle, une zone partagée reste refusée', async () => {
   assert.match((await bob('outil', 'prendre_tache', '{"numero":2}', 'sans')).refus!, /mêmes fichiers/)
   ok(await bob('outil', 'prendre_tache', '{"numero":2}'))
 })
+
+test('un travail fusionné sur GitHub termine sa tâche et libère ses fichiers, sauf s’il date d’un ancien projet', async () => {
+  const m = monde(), alice = m.pc('alice')
+  ok(await alice('depot', 'site')); ok(await alice('creer', 'Site', 'alice/site', 'seul'))
+  ok(await alice('taches', 'a', 'alice')); ok(await alice('taches', 'b', 'alice'))
+  for (const n of [1, 2]) ok(await alice('outil', 'prendre_tache', `{"numero":${n}}`))
+  const f = join(m.D, 'etat.json'), e = JSON.parse(readFileSync(f, 'utf8'))
+  const pr = (n: number, merged_at: string | null) => ({ number: n, title: 'x', body: '', html_url: 'x', draft: false, merged_at, user: { id: 1, login: 'alice' }, head: { ref: `tache/${n}`, sha: 'a', repo: { full_name: 'alice/site' } }, base: { ref: 'main' } })
+  e.fusionnes = { 'alice/site': [pr(1, new Date(Date.now() + 1000).toISOString()), pr(2, '2020-01-01T00:00:00Z')] }
+  writeFileSync(f, JSON.stringify(e))
+  ok(await alice('constater'))
+  const etats = Object.fromEntries((ok(await alice('lire')).taches as { numero: number; etat: string }[]).map((t) => [t.numero, t.etat]))
+  assert.deepEqual(etats, { 1: 'finie', 2: 'ouverte' })
+  assert.match(JSON.stringify(ok(await alice('historique', '1'))), /fusionné sur GitHub/)
+})

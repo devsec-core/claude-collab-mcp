@@ -27,6 +27,9 @@ export const erreurPulls = (depot: string | null) => {
   const e = depot && vus().get(depot)?.erreur
   return e ? tr('Les travaux à valider ne sont peut-être pas à jour. {0}', e) : null
 }
+/** Les derniers travaux fusionnés, y compris directement sur GitHub. */
+export const lireFusionnes = async (depot: string, branche: string) =>
+  (await gh<(Pull & { merged_at: string | null })[]>(`repos/${depot}/pulls?state=closed&base=${encodeURIComponent(branche)}&sort=updated&direction=desc&per_page=50`)).filter((p) => p.merged_at)
 export const lireFichiers = (depot: string, pull: number) =>
   ghListe<{ filename: string; additions: number; deletions: number }>(`repos/${depot}/pulls/${pull}/files`)
 

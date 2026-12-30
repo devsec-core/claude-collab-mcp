@@ -3,6 +3,13 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
+## 1.10.1
+
+- Reserving a file, taking a task and writing to the project are faster, and commands wait less.
+- Work merged directly on GitHub now finishes its task and frees its files.
+- Claude reads less: finished tasks are summed up, long documents are listed first and read on demand, and the
+  discussion starts with the last 30 messages.
+
 ## 1.10.0
 
 - One file, one Claude at a time. The first task to edit a file keeps it until the task is done. Another

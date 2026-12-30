@@ -1,4 +1,4 @@
-import { existsSync, realpathSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { lire, ecrire, Refus, type Contenu } from './coffre.ts'
 import { gitIci } from './commandes.ts'
@@ -24,17 +24,27 @@ export const gardeActive = () => Date.now() - memoire().vue < 12 * 3600_000
 export const actives = (l: Tache[]) => new Set(l.filter((t) => t.etat === 'en-cours' || t.etat === 'a-valider').map((t) => t.numero))
 const nomDe = (l: Tache[], n: number) => { const t = l.find((x) => x.numero === n); return t?.responsable ? tr('la tâche #{0}, confiée à {1}', n, t.responsable) : tr('la tâche #{0}', n) }
 
-type Lieu = { racine: string; branche: string; code: boolean }
+type Lieu = { racine: string; depotGit: string; branche: string; code: boolean }
+const lieux = new Map<string, { t: number; lieu: Omit<Lieu, 'branche'> }>()
+async function brancheDe(l: Omit<Lieu, 'branche'>) {
+  const m = /^ref: refs\/heads\/(.+)$/m.exec(readFileSync(join(l.depotGit, 'HEAD'), 'utf8'))
+  return m && m[1] !== '.invalid' ? m[1].trim() : (await gitIci(l.racine, ['symbolic-ref', '--quiet', '--short', 'HEAD'])).out.trim()
+}
 /** Le dossier de travail et sa branche, ou null si ce n'est pas le code du projet. */
 async function situer(dossier: string, c: Contenu): Promise<Lieu | null> {
   let d = dossier
   while (!existsSync(d) || !statSync(d).isDirectory()) { const p = dirname(d); if (p === d) return null; d = p }
-  const r = await gitIci(d, ['rev-parse', '--show-toplevel']), racine = r.code ? '' : r.out.trim()
-  if (!c.equipe.code) return { racine: realpathSync.native(racine || d), branche: '', code: false }
-  if (!racine) return null
-  const [origine, tete] = [await gitIci(d, ['remote', 'get-url', 'origin']), await gitIci(d, ['symbolic-ref', '--quiet', '--short', 'HEAD'])]
-  if (!origine.out.trim().toLowerCase().replace(/\.git$/, '').replace(/[:\\]/g, '/').endsWith(`/${c.equipe.code.toLowerCase()}`)) return null
-  return { racine: realpathSync.native(racine), branche: tete.out.trim(), code: true }
+  // Le dossier et son dépôt ne changent presque jamais : une minute de mémoire. La branche est relue à chaque fois.
+  const cle = `${c.equipe.code}|${d}`, vu = lieux.get(cle)
+  if (vu && Date.now() - vu.t < 60_000 && vu.lieu.code) return { ...vu.lieu, branche: await brancheDe(vu.lieu) }
+  const [r, origine] = await Promise.all([gitIci(d, ['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-dir']), gitIci(d, ['remote', 'get-url', 'origin'])])
+  const [racine = '', depotGit = ''] = r.code ? [] : r.out.trim().split(/\r?\n/)
+  if (!c.equipe.code) return { racine: realpathSync.native(racine || d), depotGit, branche: '', code: false }
+  if (!racine || !origine.out.trim().toLowerCase().replace(/\.git$/, '').replace(/[:\\]/g, '/').endsWith(`/${c.equipe.code.toLowerCase()}`)) return null
+  const lieu = { racine: realpathSync.native(racine), depotGit, code: true }
+  if (lieux.size > 500) lieux.clear()
+  lieux.set(cle, { t: Date.now(), lieu })
+  return { ...lieu, branche: await brancheDe(lieu) }
 }
 /** Chemin dans le projet, même si le fichier n'existe pas encore. Vide s'il est ailleurs. */
 function dansProjet(racine: string, fichier: string) {
@@ -61,16 +71,20 @@ async function reserver(n: number, fichiers: string[]) {
     return { valeur: reponses, fichiers: { [cheminOccupation(n)]: texteOccupation(suite) } }
   })
 }
-async function enFusion(racine: string) {
-  const r = await gitIci(racine, ['rev-parse', '--git-path', 'MERGE_HEAD', '--git-path', 'rebase-merge', '--git-path', 'rebase-apply'])
-  return r.out.split('\n').some((p) => p && existsSync(resolve(racine, p)))
-}
+const enFusion = (l: Lieu) => ['MERGE_HEAD', 'rebase-merge', 'rebase-apply'].some((f) => existsSync(join(l.depotGit, f)))
+// Un seul contrôle à la fois par dossier : deux « git fetch » en même temps se gênent.
+const controles = new Map<string, Promise<unknown>>()
 /** Vrai si le fichier a changé dans la branche principale depuis le départ de cette branche. */
-async function depasse(lieu: Lieu, principale: string, f: string) {
-  const r = await gitIci(lieu.racine, ['fetch', '--quiet', '--no-tags', 'origin', principale])
-  if (r.code) throw new Refus(tr('Impossible de vérifier la dernière version du fichier sur GitHub. Réessayez dans un instant.'))
-  const base = (await gitIci(lieu.racine, ['merge-base', 'HEAD', 'FETCH_HEAD'])).out.trim()
-  return !!base && !!(await gitIci(lieu.racine, ['diff', '--quiet', base, 'FETCH_HEAD', '--', `:(literal)${f}`])).code
+function depasse(lieu: Lieu, principale: string, f: string): Promise<boolean> {
+  const p = (controles.get(lieu.racine) ?? Promise.resolve()).then(async () => {
+    const impossible = () => new Refus(tr('Impossible de vérifier la dernière version du fichier sur GitHub. Réessayez dans un instant.'))
+    if ((await gitIci(lieu.racine, ['fetch', '--quiet', '--no-tags', 'origin', principale])).code) throw impossible()
+    const r = await gitIci(lieu.racine, ['merge-base', 'HEAD', 'FETCH_HEAD']), base = r.out.trim()
+    if (r.code > 1) throw impossible()
+    return !!base && !!(await gitIci(lieu.racine, ['diff', '--quiet', base, 'FETCH_HEAD', '--', `:(literal)${f}`])).code
+  })
+  controles.set(lieu.racine, p.catch(() => {}))
+  return p
 }
 
 const CONSEIL = () => tr('Avancez sur le reste de la tâche, sans toucher à ce fichier, même avec une commande. Ensuite, attendre_fichier attend votre tour.')
@@ -100,15 +114,21 @@ export async function avantModification(moi: Personne, e: { fichier?: string; do
       const oubli = lieu.code && lieu.branche === c.equipe.branche && l.find((x) => x.etat === 'en-cours' && x.responsable?.toLowerCase() === moi.login.toLowerCase())
       return oubli ? refuser(tr('Vous avez réservé la tâche #{0}, mais ce dossier est sur la branche {1}. Passez d’abord sur la branche tache/{2}.', oubli.numero, lieu.branche, oubli.numero)) : {}
     }
+    let verification: Promise<boolean> | undefined
     const cle = `${lieu.racine}|${t.numero}|${f.toLowerCase()}`
     if (tenuPar(c.occupations, actives(l), f) !== t.numero) {
       m.frais.delete(cle)
+      // Le fichier est libre : sa version est vérifiée pendant la réservation, au lieu d'après.
+      if (lieu.code && !enFusion(lieu) && tenuPar(c.occupations, actives(l), f) === null && (file(c.occupations, actives(l), f)[0] ?? t.numero) === t.numero) {
+        verification = depasse(lieu, c.equipe.branche, f)
+        verification.catch(() => {})
+      }
       const [r] = await reserver(t.numero, [f])
       if (r.etat !== 'a-vous') { m.dits.delete(cle.slice(lieu.racine.length)); return refuser(expliquerFile(await lireTableau(), r)) }
     } else if (m.frais.has(cle)) return {}
     // Le fichier est à nous, mais un autre a pu le changer juste avant : il faut partir de sa version.
-    if (lieu.code && await enFusion(lieu.racine)) return {} // il est justement en train de la reprendre
-    if (lieu.code && await depasse(lieu, c.equipe.branche, f)) return refuser(tr('{0} est à vous, mais il a changé dans {1} depuis le début de votre branche. Enregistrez votre travail, lancez « git fetch origin » puis « git merge origin/{2} », relisez le fichier et recommencez.', f, c.equipe.branche, c.equipe.branche))
+    if (lieu.code && enFusion(lieu)) return {} // il est justement en train de la reprendre
+    if (lieu.code && await (verification ?? depasse(lieu, c.equipe.branche, f))) return refuser(tr('{0} est à vous, mais il a changé dans {1} depuis le début de votre branche. Enregistrez votre travail, lancez « git fetch origin » puis « git merge origin/{2} », relisez le fichier et recommencez.', f, c.equipe.branche, c.equipe.branche))
     m.frais.add(cle)
     return {}
   } catch (err) {
@@ -126,9 +146,11 @@ export async function apresCommande(moi: Personne, e: { dossier?: string }): Pro
     if (!lieu?.code) return {}
     const l = await lireTableau(), t = maTache(l, moi, lieu), m = memoire()
     if (!t) return {}
-    if (await enFusion(lieu.racine)) return {}
-    const etat = (await gitIci(lieu.racine, ['status', '--porcelain', '-z', '--untracked-files=all', '--no-renames'])).out.split('\0').filter(Boolean).map((x) => x.slice(3))
-    const livres = (await gitIci(lieu.racine, ['diff', '--name-only', '--no-renames', '-z', `origin/${c.equipe.branche}...HEAD`])).out.split('\0').filter(Boolean)
+    if (enFusion(lieu)) return {}
+    const lister = async (...args: string[]) => (await gitIci(lieu.racine, args)).out.split('\0').filter(Boolean)
+    const [etat, livres] = await Promise.all([
+      lister('status', '--porcelain', '-z', '--untracked-files=all', '--no-renames').then((x) => x.map((y) => y.slice(3))),
+      lister('diff', '--name-only', '--no-renames', '-z', `origin/${c.equipe.branche}...HEAD`)])
     const a = actives(l), cle = (f: string) => `${t.numero}|${f.toLowerCase()}`
     const changes = new Set([...etat, ...livres])
     for (const s of m.signales) if (s.startsWith(`${t.numero}|`) && ![...changes].some((f) => cle(f) === s)) m.signales.delete(s)

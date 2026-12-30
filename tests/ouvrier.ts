@@ -25,6 +25,8 @@ const gestes: Record<string, () => Promise<unknown>> = {
   proposer: async () => { const { ecrireReponse } = await import('../lib/discussion.ts'); return (await publier(await quiSuisJe(), ecrireReponse({ message: 'x', question: null, directives: [d('p')] }))).id },
   lire: async () => { await (await import('../lib/coffre.ts')).synchroniser(); const c = await lire(); return { taches: c.taches, equipe: c.equipe, textes: (await lireSalon()).map((m) => (m.genre === 'humain' ? m.texte : m.genre)), documents: c.documents, erreur: (await import('../lib/coffre.ts')).memoire().erreur } },
   etat: async () => (await (await import('../lib/salon.ts')).lireEtat()).synchro.erreur,
+  echanges: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return ((await lire()).echanges[Number(a[0])] ?? []).map((x) => x.body) },
+  constater: async () => { const { constater } = await import('../lib/salon.ts'), c = await lire(), { versTaches } = await import('../lib/taches.ts'); await constater(c, versTaches(c.taches, [], c.equipe.code, c.equipe.branche)) },
   terminer: async () => (await changerTache(Number(a[0]), `Termine la tâche ${a[0]}`, () => ({ etat: 'finie', pris: null }))).etat,
   objectif: async () => { const { changerObjectif } = await import('../lib/salon.ts'); await changerObjectif(Number(a[0]), a[1]); return (await lire()).taches.map((t) => t.objectif) },
   document: async () => { const { ecrireDocument } = await import('../lib/salon.ts'); await ecrireDocument(a[0], a[1], a[2] || null) },
@@ -61,6 +63,18 @@ const gestes: Record<string, () => Promise<unknown>> = {
     const r = await c.callTool({ name: a[0], arguments: JSON.parse(a[1]) }) as { content: { text: string }[]; isError?: boolean }
     if (r.isError) throw new Error(r.content[0].text)
     return r.content[0].text
+  },
+  // Plusieurs écritures de suite dans le même programme, comme le site : la dernière version n'est pas redemandée à chaque fois.
+  rafale: async () => {
+    const moi = await quiSuisJe(), prises: number[] = [], temps: number[] = []
+    await (await import('../lib/coffre.ts')).synchroniser()
+    for (let i = 1; i <= Number(a[0]); i++) {
+      const t = Date.now()
+      await changerTache(i, `Prend la tâche ${i}`, (x) => { if (x.etat !== 'a-faire') throw new Refus('prise'); return { pris: moi.login, responsable: moi.login } }).then(() => prises.push(i), (e) => { if (!(e instanceof Refus)) throw e })
+      await changerTache(1, 'Écrit sur la tâche 1', () => ({}), { moi, body: `${moi.login} ${i}` })
+      temps.push(Date.now() - t)
+    }
+    return { prises, temps }
   },
   noter: async () => { noter(await quiSuisJe(), { evenement: 'projet', description: a[0] }); await new Promise((r) => setTimeout(r, 2500)) },
   suivis: async () => { await (await import('../lib/coffre.ts')).synchroniser(); return Object.entries(await lireSuivis(await quiSuisJe(), (await lire()).equipe)).map(([l, s]) => [l, s.action]) },

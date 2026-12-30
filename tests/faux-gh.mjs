@@ -53,6 +53,7 @@ if (suite.startsWith('collaborators/')) {
   else { if (l === 'inconnu') sortir(404); if (!d.acces.includes(l)) e.invitations.push({ id: ++e.n, depot: d.nom, pour: l, par: MOI }) }
   garder(); sortir(204)
 }
+if (suite === 'pulls' && q.includes('state=closed')) sortir(200, e.fusionnes?.[d.nom] ?? [])
 if (suite === 'pulls') sortir(200, e.pulls[d.nom] ?? [])
 if (/^pulls\/\d+\/files$/.test(suite)) sortir(200, [{ filename: 'app/page.tsx', additions: 3, deletions: 1 }])
 if (/^pulls\/\d+\/merge$/.test(suite)) { const n = Number(suite.split('/')[1]); if (e.pulls[d.nom].find((p) => p.number === n).head.sha !== corps.sha) sortir(409); e.pulls[d.nom] = e.pulls[d.nom].filter((p) => p.number !== n); garder(); sortir(200, {}) }

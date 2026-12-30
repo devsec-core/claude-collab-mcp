@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto'
 import { ecrire, lire, memoire, Refus, type Contenu } from './coffre.ts'
+import { git } from './commandes.ts'
 import type { Personne } from './config.ts'
-import { erreurPulls, lirePulls } from './depot.ts'
+import { erreurPulls, lireFusionnes, lirePulls } from './depot.ts'
 import { accordDe, ecrireAccord, lireMessages, type Commentaire, type Directive } from './discussion.ts'
 import { lireObjectif, memeDocument, nouvelId, texteCommentaire, texteTache } from './format.ts'
-import { avecFichiers, dependances, ecrireDirective, rubriques, versTaches, type Fiche, type Tache } from './taches.ts'
+import { avecFichiers, dependances, ecrireDirective, pullDe, rubriques, versTaches, type Fiche, type Tache } from './taches.ts'
 import { tr, versFiche } from './langue.ts'
+import { dossierCoffre } from './reglages.ts'
 
 const cheminTache = (n: number) => `taches/${n}.md`
 const commentaire = (l: Commentaire[], moi: Personne, body: string): Commentaire =>
@@ -26,14 +28,34 @@ export async function lireSalon() {
   const c = await lire()
   return lireMessages(c.discussion, c.equipe.membres)
 }
+const g = globalThis as { __constat?: number }
+/** Un travail fusionné directement sur GitHub termine sa tâche. Sinon, elle garderait ses fichiers pour toujours. */
+export async function constater({ equipe }: Contenu, taches: Tache[]) {
+  const seules = taches.filter((t) => t.etat === 'en-cours' && !t.pull)
+  if (!equipe.code || !seules.length || Date.now() - (g.__constat ?? 0) < 60_000) return
+  g.__constat = Date.now()
+  const faits = await lireFusionnes(equipe.code, equipe.branche)
+  for (const t of seules) {
+    const p = pullDe(t.numero, faits, equipe.code, equipe.branche) as typeof faits[number] | null
+    if (!p) continue
+    // Un ancien projet a pu se servir du même numéro de tâche dans ce dépôt.
+    const nee = Number((await git(dossierCoffre(), ['log', '--diff-filter=A', '--format=%ct', '-1', '--', cheminTache(t.numero)])).out.trim())
+    if (!nee || Date.parse(p.merged_at!) < nee * 1000) continue
+    await changerTache(t.numero, `Constate la fusion de la tâche ${t.numero}`, (x, _, __, c) => x.etat === 'en-cours' && !x.pull
+      ? { etat: 'finie', pris: null, question: false, responsable: membre(c, p.user.login) ? p.user.login : x.responsable } : {})
+  }
+}
 export async function lireTableau(neuf = false) {
-  const { equipe, taches, occupations } = await lire()
-  return avecFichiers(versTaches(taches, await lirePulls(equipe.code, neuf), equipe.code, equipe.branche), occupations)
+  const c = await lire(), { equipe, occupations } = c
+  const taches = versTaches(c.taches, await lirePulls(equipe.code, neuf), equipe.code, equipe.branche)
+  void constater(c, taches).catch(() => {})
+  return avecFichiers(taches, occupations)
 }
 /** Tout ce que montre une page, avec une marque de version pour ne renvoyer que les changements. */
 export async function lireEtat() {
   const c = await lire()
   const taches = avecFichiers(versTaches(c.taches, await lirePulls(c.equipe.code), c.equipe.code, c.equipe.branche), c.occupations)
+  void constater(c, taches).catch(() => {})
   const m = memoire()
   const pulls = taches.map((t) => t.pull && `${t.pull.number}${t.pull.head.sha}${t.pull.draft}`).join()
   return { version: `${m.version}|${pulls}`, messages: lireMessages(c.discussion, c.equipe.membres), taches, equipe: c.equipe, synchro: { erreur: m.erreur ?? m.alerte ?? erreurPulls(c.equipe.code) } }

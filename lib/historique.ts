@@ -16,6 +16,7 @@ const GESTES: [RegExp, (qui: string, m: RegExpExecArray) => string][] = [
   [/^Retire l’objectif/, (q) => tr('Sortie de son objectif par {0}', q)],
   [/^Libère la tâche/, (q) => tr('Libérée par {0}', q)],
   [/^Valide la tâche/, (q) => tr('Travail validé et ajouté au code par {0}', q)],
+  [/^Constate la fusion/, () => tr('Travail fusionné sur GitHub, tâche terminée')],
   [/^Termine la tâche/, (q) => tr('Marquée comme terminée par {0}', q)],
   [/^Modifie des fichiers du dossier$/, (q) => tr('Modifiée dans le dossier par {0}', q)],
 ]

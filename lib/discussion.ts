@@ -108,7 +108,7 @@ export const accordDe = (ms: Message[], proposition: number) =>
   ms.filter((m) => m.genre === 'accord' && m.accord.proposition === proposition)[0] as Extract<Message, { genre: 'accord' }> | undefined
 
 /** Discussion en texte simple, pour les Claude branchés au site. */
-export function versTexte(ms: Message[], gardes = 60) {
+export function versTexte(ms: Message[], gardes = 30) {
   return ms.slice(-gardes).flatMap((m) => {
     const tete = `[${m.date}] ${m.genre === 'gerant' ? tr('Claude de {0}', m.auteur) : m.auteur}`
     if (m.genre === 'humain') {

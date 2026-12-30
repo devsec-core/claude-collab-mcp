@@ -18,7 +18,7 @@ export class Refus extends Error {}
 type Memoire = {
   chaine: Promise<unknown>; version: number; lu?: { version: number; contenu: Contenu }
   fichiers: Map<string, { cle: string; texte: string }>
-  synchro: number; erreur: string | null; alerte?: string; usage: number; essai: number; minuterie?: NodeJS.Timeout
+  synchro: number; erreur: string | null; alerte?: string; usage: number; essai: number; croise?: number; minuterie?: NodeJS.Timeout
 }
 // Une seule mémoire pour tout le programme, même si le site est découpé en plusieurs morceaux.
 const g = globalThis as { __coffre?: Memoire }
@@ -133,9 +133,9 @@ const tete = async (ref = 'HEAD') => (await git(dossierCoffre(), ['rev-parse', '
 /** Garde ce que la personne a changé à la main dans le dossier, par exemple avec Obsidian. */
 async function capturer() {
   const d = dossierCoffre()
+  let etat = (await gitOk(d, ['status', '--porcelain', '-z', '--untracked-files=all', '--no-renames'])).split('\0').filter(Boolean).map((l) => l.slice(3))
   // La liste des membres ne se modifie que depuis le site.
-  await git(d, ['checkout', '--quiet', 'HEAD', '--', 'equipe.json'])
-  const etat = (await gitOk(d, ['status', '--porcelain', '-z', '--untracked-files=all', '--no-renames'])).split('\0').filter(Boolean).map((l) => l.slice(3))
+  if (etat.includes('equipe.json')) { await git(d, ['checkout', '--quiet', 'HEAD', '--', 'equipe.json']); etat = etat.filter((f) => f !== 'equipe.json') }
   if (!etat.length) return
   const gros: string[] = []
   // Un nom refusé par Windows bloquerait la synchronisation des autres. Les dossiers de réglages sont laissés de côté sans le dire.
@@ -147,16 +147,19 @@ async function capturer() {
   if ((await git(d, ['diff', '--cached', '--quiet'])).code) { await enregistrer(d, moi(), 'Modifie des fichiers du dossier'); memoire().version++ }
 }
 
+async function preparerDossier() {
+  await deverrouiller(dossierCoffre())
+  await proteger(dossierCoffre())
+  await capturer()
+}
 /** Récupère le travail des autres et le réunit au nôtre. En cas de conflit, notre version est gardée à part. */
 async function integrer() {
   const m = memoire(), d = dossierCoffre()
   m.erreur = null
-  await deverrouiller(d)
-  await proteger(d)
-  await capturer()
+  await preparerDossier()
   if (!distant()) { m.synchro = Date.now(); return }
   await gitOk(d, ['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', '+refs/activite/*:refs/activite/*'])
-  const [ici, la] = [await tete(), await tete('refs/remotes/origin/main')]
+  const [ici, la] = await Promise.all([tete(), tete('refs/remotes/origin/main')])
   if (ici !== la) {
     if (!(await git(d, ['merge-base', '--is-ancestor', ici, la])).code) await gitOk(d, ['merge', '--quiet', '--ff-only', la])
     else if ((await git(d, ['merge-base', '--is-ancestor', la, ici])).code && (await git(d, [...auteur(moi()), 'rebase', '--quiet', la])).code) {
@@ -189,19 +192,28 @@ async function deposer(chemin: string, texte: string) {
   await writeFile(f, texte)
 }
 
+const RECENT = 10_000
 const DEPASSE = /\[rejected\]|fetch first|non-fast-forward|cannot lock ref|failed to update ref|incorrect old value/i
 /**
  * Écrit dans le coffre comme une seule opération : dernière version, décision, envoi.
  * Si quelqu'un a écrit entre-temps, `decider` est rappelé sur la nouvelle version. Une tâche ne peut donc pas être prise deux fois.
+ * Juste après une synchronisation, on écrit sans redemander la dernière version : GitHub refuse l'envoi si elle a changé.
+ * Un refus, ou une décision qui n'envoie rien, est toujours revérifié sur la dernière version.
  */
 export function ecrire<T>(message: string, decider: (c: Contenu) => Ecriture<T>): Promise<T> {
   memoire().usage = Date.now()
   return verrou(async () => {
     const m = memoire(), d = dossierCoffre()
+    let rapide = distant() && !m.erreur && Date.now() - m.synchro < RECENT
+      // Quelqu'un vient d'écrire en même temps : demander d'abord la dernière version évite un envoi refusé.
+      && Date.now() - (m.croise ?? 0) > 60_000
     for (let essai = 0; essai < 8; essai++) {
-      try { await integrer() } catch (e) { if (e instanceof ErreurGit && DEPASSE.test(e.message)) continue; m.erreur = expliquer(e); throw e }
+      try { await (rapide ? preparerDossier() : integrer()) } catch (e) { if (e instanceof ErreurGit && DEPASSE.test(e.message)) continue; m.erreur = expliquer(e); throw e }
       const avant = await tete()
-      const contenu = await charger(), decision = decider(contenu), { valeur } = decision
+      const contenu = await charger()
+      let decision: Ecriture<T>
+      try { decision = decider(contenu) } catch (e) { if (!rapide) throw e; rapide = false; continue }
+      const { valeur } = decision
       // La personne qui dirige le projet remet les bons réglages en écrivant.
       const fichiers = m.alerte && contenu.equipe.createur === moi().id ? { 'equipe.json': `${JSON.stringify(contenu.equipe, null, 2)}\n`, ...decision.fichiers } : decision.fichiers
       try {
@@ -210,7 +222,7 @@ export function ecrire<T>(message: string, decider: (c: Contenu) => Ecriture<T>)
         if ((await git(d, ['diff', '--cached', '--quiet'])).code) {
           await enregistrer(d, moi(), message)
           if (distant()) await pousser()
-        }
+        } else if (rapide) { rapide = false; continue }
         m.version++
         m.synchro = Date.now()
         return valeur
@@ -218,8 +230,11 @@ export function ecrire<T>(message: string, decider: (c: Contenu) => Ecriture<T>)
         await git(d, ['reset', '--quiet', '--hard', avant])
         for (const f of Object.keys(fichiers)) if ((await git(d, ['cat-file', '-e', `${avant}:${f}`])).code) await rm(join(d, f), { force: true })
         m.version++
+        const direct = rapide
+        rapide = false
         if (!(e instanceof ErreurGit && DEPASSE.test(e.message))) throw e
-        await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (essai + 1)))
+        m.croise = Date.now()
+        if (!direct) await new Promise((r) => setTimeout(r, 80 + Math.random() * 250 * (essai + 1)))
       }
     }
     throw new Refus(tr('Beaucoup de personnes écrivent en même temps. Réessayez dans un instant.'))
