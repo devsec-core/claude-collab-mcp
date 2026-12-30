@@ -31,6 +31,7 @@ export class Toile extends Scene {
   donner(noeuds: Noeud[], liens: Lien[], personnes: number[]) {
     this.chargerPhotos(personnes)
     this.etroit = this.l < 560
+    this.reveiller()
     const debut = !this.points.size, garde = new Set(noeuds.map((n) => n.id))
     let neuf = false
     for (const n of noeuds) {
@@ -54,7 +55,7 @@ export class Toile extends Scene {
     if (debut || !this.anime) for (let i = 0; i < 300; i++) this.bouger()
   }
   passer(de: string, vers: string, retard: number) {
-    if (this.anime) this.passages.push({ de, vers, debut: performance.now() + retard })
+    if (this.anime && this.l) this.passages.push({ de, vers, debut: performance.now() + retard })
   }
   protected tirer(id: string, p: Lieu) {
     const n = this.points.get(id)
@@ -100,6 +101,14 @@ export class Toile extends Scene {
       p.taille += ((p.parti ? 0 : 1) - p.taille) * (!this.anime ? 1 : 0.1)
       if (p.parti && p.taille < 0.02) this.points.delete(p.id)
     }
+  }
+  protected vivant() {
+    return this.chaleur > 0 || this.passages.length > 0 || [...this.points.values()].some((p) => p.parti || p.taille < 0.99)
+      || this.anime && this.liens.some((l) => (l.genre === 'delegue' ? this.points.get(l.b)?.actif : l.genre === 'travaille' && this.points.get(l.a)?.actif))
+  }
+  protected autour(id: string) {
+    const p = this.points.get(id)
+    return p ? { x0: p.x - 230, x1: p.x + 230, y0: p.y - 170, y1: p.y + 170 } : null
   }
   protected bornes() {
     const ps = [...this.points.values()].filter((p) => !p.parti)
@@ -161,11 +170,13 @@ export class Toile extends Scene {
     }
     const claude = p.genre === 'claude'
     this.cadre(x, y, p.l, p.h, claude ? p.h / 2 : 12, k.champ, choisi || p.actif && claude ? k.encre : bord, trait)
-    const g = claude ? x + p.h : x + (p.actif ? 24 : 24)
+    const g = claude ? x + p.h : x + 24
     if (claude) {
       this.portrait(p.personne!, x + p.h / 2, 0, p.h / 2 - 6)
-      if (p.actif) this.rond(x + p.h - 11, p.h / 2 - 10, 5, k.vert, k.champ, 2)
-    } else this.rond(x + 13, etroit ? 0 : -9, 4, p.actif ? k.vert : k.bord)
+      if (p.echec) this.alerte(x + p.h - 11, p.h / 2 - 11, 7)
+      else if (p.actif) this.rond(x + p.h - 11, p.h / 2 - 10, 5, k.vert, k.champ, 2)
+    } else if (p.echec) this.alerte(x + 13, etroit ? 0 : -9, 6.5)
+    else this.rond(x + 13, etroit ? 0 : -9, 4, p.actif ? k.vert : k.bord)
     const max = p.l - (g - x) - (claude ? 14 : 10)
     if (etroit) return this.ecrire(claude ? p.nom.replace('Claude de ', '') : p.nom, g, 0.5, claude ? 15 : 14, claude ? 650 : 600, p.actif ? k.encre : k.doux, max + 6, 'left')
     this.ecrire(nomDe(p), g, -9, claude ? 14 : 13, 650, p.actif || claude ? k.encre : k.doux, max, 'left')

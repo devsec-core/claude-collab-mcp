@@ -5,14 +5,17 @@
  * du Claude, on descend à droite, et chaque allée ramène vers la gauche. Le circuit est découpé en
  * cases d'une personne. On n'avance que vers une case libre, donc personne ne se rentre dedans.
  */
+import type { Geste } from './graphe.ts'
+
 export type Lieu = { x: number; y: number }
 export type Place = { c: number; r: number }
 type Case = { ou: 'entree' | 'gauche' | 'haut' | 'droite' | 'allee' | 'sortie'; x: number; y: number }
 type But = 'parent' | 'place' | 'porte'
-export type Ouvrier = Lieu & {
+type Infos = { nom: string; detail: string; parent: string; geste?: Geste | ''; echec?: boolean }
+export type Ouvrier = Lieu & Infos & {
   /** Le plus petit numéro libre de l'atelier : il décide de son apparence. */
   numero: number
-  id: string; nom: string; detail: string; parent: string; place: Place | null
+  id: string; place: Place | null
   etat: 'dehors' | 'assis' | 'marche'; sort: boolean; charge: boolean; buts: But[]
   de: Case | null; vers: Case | 'siege' | null; part: Lieu; fait: number; pause: number
   angle: number; pas: number; visible: number
@@ -29,7 +32,10 @@ export const MARCHEURS = 10
 const FILE = 12
 
 export const largeurPour = (colonnes: number) => MARGE * 2 + colonnes * POSTE
-export const hauteurPour = (rangees: number) => PREMIER + ALLEE + SEUIL + (rangees - 1) * RANG
+/** Sans agent, il ne reste que le bureau du Claude. */
+export const hauteurPour = (rangees: number) => (rangees ? PREMIER + ALLEE + SEUIL + (rangees - 1) * RANG : 124)
+/** Un Claude en pause depuis un moment ne garde qu'une ligne. */
+export const REDUIT = 60
 /** La chaise, contre le bord arrière de l'établi. */
 export const siege = (p: Place): Lieu => ({ x: MARGE + (p.c + 0.5) * POSTE, y: PREMIER + p.r * RANG })
 export const allee = (r: number) => PREMIER + ALLEE + r * RANG
@@ -48,6 +54,7 @@ export class Atelier {
   constructor(rang = 0) { this.rang = rang }
   colonnes = 0
   rangees = 0
+  reduit = false
   /** Les murs, qui glissent jusqu'au plan. */
   l = 0
   h = 0
@@ -56,21 +63,21 @@ export class Atelier {
   places() { return [...this.gens.values()].flatMap((o) => (o.place ? [o.place] : [])) }
 
   /** Agrandit ou réduit. Personne ne change d'établi : le plan contient toujours ceux qui sont assis. */
-  prevoir(colonnes: number, rangees: number, direct: boolean) {
-    this.colonnes = colonnes; this.rangees = rangees
-    if (direct) { this.l = largeurPour(colonnes); this.h = hauteurPour(rangees) }
+  prevoir(colonnes: number, rangees: number, direct: boolean, reduit = false) {
+    this.colonnes = colonnes; this.rangees = rangees; this.reduit = reduit
+    if (direct) { this.l = largeurPour(colonnes); this.h = this.hauteur() }
   }
+  private hauteur() { return this.reduit ? REDUIT : hauteurPour(this.rangees) }
   private placeLibre(): Place {
     const prises = new Set(this.places().map((p) => `${p.c}:${p.r}`))
     for (let r = 0; ; r++) for (let c = 0; c < this.colonnes; c++) if (!prises.has(`${c}:${r}`)) return { c, r }
   }
   /** Fait venir un agent. `direct` : il est déjà au travail quand on ouvre la page. */
-  accueillir(id: string, infos: { nom: string; detail: string; parent: string }, direct: boolean) {
+  accueillir(id: string, infos: Infos, direct: boolean, numero = -1) {
     const place = this.placeLibre()
     direct ||= [...this.gens.values()].filter((o) => o.etat === 'dehors').length >= FILE
     const pris = new Set([...this.gens.values()].map((o) => o.numero))
-    let numero = 0
-    while (pris.has(numero)) numero++
+    if (numero < 0 || pris.has(numero)) for (numero = 0; pris.has(numero);) numero++
     this.gens.set(id, {
       id, numero, ...infos, place, etat: direct ? 'assis' : 'dehors', sort: false, charge: false, buts: direct ? [] : ['parent', 'place'],
       de: null, vers: null, part: siege(place), fait: 0, pause: 0, angle: 0, pas: 0, visible: 0, ...siege(place),
@@ -129,7 +136,7 @@ export class Atelier {
 
   /** Un soixantième de seconde. */
   avancer() {
-    const l = largeurPour(this.colonnes), h = hauteurPour(this.rangees)
+    const l = largeurPour(this.colonnes), h = this.hauteur()
     const vers = (a: number, b: number) => (Math.abs(b - a) < 0.5 ? b : a + (b - a) * 0.09)
     const avant = this.l
     this.l = vers(this.l, l); this.h = vers(this.h, h)

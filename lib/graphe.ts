@@ -6,6 +6,11 @@ import { dependances, type Etat, type Tache } from './taches.ts'
 export type Noeud = {
   id: string; genre: 'projet' | 'claude' | 'agent' | 'tache' | 'fichier'; nom: string; detail: string; actif: boolean
   personne?: number; etat?: Etat; adresse?: string
+  geste?: Geste | ''
+  /** Sa dernière action a échoué, et il n'a rien fait d'autre depuis. */
+  echec?: boolean
+  /** En pause depuis assez longtemps pour ne plus lui garder un atelier. */
+  repos?: boolean
 }
 export type Lien = { a: string; b: string; genre: 'appartient' | 'travaille' | 'confiee' | 'delegue' | 'modifie' | 'attend' }
 export type Suivis = Record<string, Suivi>
@@ -45,7 +50,7 @@ export function construire(projet: { nom: string; code: string | null }, personn
   for (const p of personnes) {
     const s = Object.hasOwn(suivis, p.login) ? suivis[p.login] : undefined, moi = `claude:${p.id}`
     const actif = !!s && claudeActif(s, t)
-    noeuds.push({ id: moi, genre: 'claude', nom: `Claude de ${p.login}`, detail: !s ? 'Aucune activité reçue' : actif ? avecAge(s.action || 'Travaille', Math.max(s.t, ...Object.values(s.sessions).map((x) => x.t)), t) : 'En pause', actif, personne: p.id })
+    noeuds.push({ id: moi, genre: 'claude', nom: `Claude de ${p.login}`, detail: !s ? 'Aucune activité reçue' : actif ? avecAge(s.action || 'Travaille', Math.max(s.t, ...Object.values(s.sessions).map((x) => x.t)), t) : 'En pause', actif, personne: p.id, geste: s?.geste, echec: actif && s.echec, repos: !actif && (!s || t - s.t > 2 * 60_000) })
     liens.push({ a: 'projet', b: moi, genre: 'appartient' })
     if (!s) continue
     // Un agent peut continuer seul quand son Claude attend. Au bout de dix minutes de silence, il est considéré comme arrêté.
@@ -54,7 +59,7 @@ export function construire(projet: { nom: string; code: string | null }, personn
     const auteur = (id: string | null) => (id && agents.some((a) => a.id === id) ? noeudDe(p, id) : moi)
     for (const a of agents) {
       const vit = enVie(a)
-      noeuds.push({ id: noeudDe(p, a.id), genre: 'agent', nom: a.nom || a.type || 'Agent', detail: vit ? avecAge(a.action || 'Démarre', a.t, t) : a.action || 'Arrêté', actif: vit, personne: p.id })
+      noeuds.push({ id: noeudDe(p, a.id), genre: 'agent', nom: a.nom || a.type || 'Agent', detail: vit ? avecAge(a.action || 'Démarre', a.t, t) : a.action || 'Arrêté', actif: vit, personne: p.id, geste: a.geste, echec: vit && a.echec })
       liens.push({ a: auteur(a.parent === a.id ? null : a.parent), b: noeudDe(p, a.id), genre: 'delegue' })
     }
     for (const f of s.fichiers.filter((x) => t - x.t < 10 * 60_000)) {
@@ -76,9 +81,11 @@ export function journal(personnes: Personne[], suivis: Suivis) {
 }
 
 export type Geste = 'ecrire' | 'lire' | 'chercher' | 'web' | 'lancer' | 'confier' | 'attendre'
-/** Le geste montré dans l'usine, d'après la dernière action signalée. */
-export function gesteDe(action: string): Geste {
-  if (/^(Démarre|Travail|En pause|A terminé|Aucune|Arrêté)/.test(action) || sansNouvelle(action)) return 'attendre'
+/** Le geste montré dans l'usine : l'outil utilisé, ou à défaut le texte de la dernière action. */
+export function gesteDe(action: string, outil?: Geste | ''): Geste {
+  if (sansNouvelle(action)) return 'attendre'
+  if (outil) return outil
+  if (/^(Démarre|Travaille|Travail rendu|En pause|A terminé sa réponse|Aucune activité reçue|Arrêté)$/.test(action)) return 'attendre'
   if (/^(Modifie|Écrit|Crée|Précise|Pose)/.test(action)) return 'ecrire'
   if (/^Lit /.test(action)) return 'lire'
   if (action === 'Cherche sur le web') return 'web'

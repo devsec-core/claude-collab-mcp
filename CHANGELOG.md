@@ -3,8 +3,16 @@
 Versions follow `major.minor.fix`. A minor version adds something you can see, and the guide inside
 the app explains it the next time you open it.
 
-## 1.8.1
+## 1.9.0
 
+- The factory stays readable from 1 to 10 Claudes: workshops line up in columns, and you move around
+  instead of squinting. A paused Claude takes a single line.
+- Choosing a Claude, an agent or a task brings the view close to it, with its
+  outline highlighted.
+- An active agent is green, and an error is shown in red until the next action.
+- Tasks show their title when there is room, and the ones waiting for your review stand out.
+- An empty factory explains how to turn on activity tracking.
+- The graph uses much less processor time, and none when nothing moves.
 - Reloading a page shows its outline while it loads, as after the guide.
 - The floating menu on phones shows icons only.
 

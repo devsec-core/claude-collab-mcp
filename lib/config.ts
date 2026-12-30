@@ -4,7 +4,7 @@ export const NOM = 'Claude Collab MCP'
 /** Site public, sans aucune donnée : présentation et installation. */
 export const ADRESSE = 'https://claude-collab-mcp.vercel.app'
 /** À augmenter à chaque nouvelle fonctionnalité, avec une étape dans guide.ts. */
-export const VERSION = '1.8.1'
+export const VERSION = '1.9.0'
 /** Un Claude par personne : dix personnes font dix Claude. Leurs agents ne sont pas limités. */
 export const MAX_MEMBRES = 10
 /** Marque les dépôts d'équipe sur GitHub, pour retrouver le projet d'une personne. */

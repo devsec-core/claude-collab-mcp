@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Personne } from '../lib/config.ts'
 import { sansNouvelle, construire, detailDe, journal, nomDe, tachesDe, type Suivis } from '../lib/graphe.ts'
 import type { Etape } from '../lib/guide.ts'
+import { BAS } from '../lib/plan.ts'
 import type { Tache } from '../lib/taches.ts'
 import { Astuce } from './astuce.tsx'
 import { Photo } from './photo.tsx'
@@ -81,14 +82,16 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
     neufs.forEach((f, i) => toile.current?.passer(f.de, f.vers, 250 + i * 220))
   }, [noeuds, liens, faits, personnes, recu, forme])
   useEffect(() => { if (toile.current) toile.current.anime = anime }, [anime, forme])
-  useEffect(() => { if (toile.current) toile.current.choisi = choisi }, [choisi, forme])
+  useEffect(() => { if (toile.current) { toile.current.choisi = choisi; toile.current.approcher(choisi) } }, [choisi, forme])
 
   const actifs = noeuds.filter((n) => n.genre === 'claude' || n.genre === 'agent')
   const n = noeuds.find((x) => x.id === choisi)
   const enCours = n ? tachesDe(n, noeuds, liens) : []
-  const rienRecu = recu && !Object.keys(recu.suivis).length
+  const rienRecu = !!recu && !Object.keys(recu.suivis).length
+  useEffect(() => { if (toile.current) toile.current.bas = rienRecu ? 250 : BAS }, [rienRecu, forme])
   const suite = n && (
     <>
+      {n.echec && <span className="rate">{tr('Sa dernière action a échoué')}</span>}
       {(n.genre === 'claude' || n.genre === 'agent') && (enCours.length ? (
         <ul aria-label={n.genre === 'agent' ? tr('Tâche de son Claude') : tr('Tâche en cours')}>{enCours.map((t) => <li key={t.id}><i className="etat en-cours" aria-hidden="true" /><Link href={t.adresse!}>{t.nom}</Link></li>)}</ul>
       ) : <span>{tr('Aucune tâche en cours')}</span>)}
@@ -120,6 +123,11 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
           <button onClick={() => toile.current?.recentrer()}>{tr('Recentrer')}</button>
           <button aria-pressed={anime} onClick={() => { localStorage.setItem(CHOIX, anime ? 'non' : 'oui'); setAnime(!anime) }}>{anime ? tr('Figer') : tr('Animer')}</button>
         </div>
+        {rienRecu && !n && <div className="vide">
+          <strong>{tr('Aucun Claude au travail pour l’instant')}</strong>
+          <span>{tr('Le graphique s’anime dès qu’un Claude travaille avec le suivi activé.')}</span>
+          <Link className="bouton" href="/claude#suivi">{tr('Activer le suivi')}</Link>
+        </div>}
         {n && <div className="fiche" role="status"><strong>{nomDe(n)}</strong><span>{detailDe(n)}</span>{suite}</div>}
       </div>
       <aside>
@@ -128,11 +136,11 @@ export function Graphe({ projet, personnes, taches, astuce }: { astuce?: Etape; 
         <h2>{tr('En ce moment')}</h2>
         <ul className="equipe">
           {actifs.map((x) => (
-            <li key={x.id} className={x.genre} data-actif={x.actif && !sansNouvelle(x.detail)}>
+            <li key={x.id} className={x.genre} data-actif={x.actif && !sansNouvelle(x.detail)} data-echec={x.echec || undefined}>
               <button onClick={() => setChoisi(x.id === choisi ? null : x.id)} aria-pressed={x.id === choisi}>
                 {x.genre === 'claude' ? <Photo id={x.personne!} taille={28} /> : <i />}
                 <span><strong>{nomDe(x)}</strong><small>{detailDe(x)}</small></span>
-                {x.actif && !sansNouvelle(x.detail) && <em>{tr('Actif')}</em>}
+                {x.echec ? <em>{tr('Erreur')}</em> : x.actif && !sansNouvelle(x.detail) && <em>{tr('Actif')}</em>}
               </button>
               {x.id === choisi && <div className="suite">{suite}</div>}
             </li>

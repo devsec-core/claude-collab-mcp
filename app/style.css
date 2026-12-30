@@ -280,12 +280,14 @@ mark { background:var(--pale); color:var(--accent); font-weight:600; border-radi
 .fiche span { color:var(--doux); font-size:.9375rem; } .fiche a { width:fit-content; margin-top:.35rem; font-weight:600; font-size:.9375rem; }
 .graphe aside { overflow-y:auto; scrollbar-width:thin; padding:1.5rem 1rem; border-left:1px solid var(--trait); }
 .graphe h2 { padding:0 .5rem; } .graphe .avis { padding:.5rem; font-size:.9375rem; } .graphe .astuce { margin:0 .5rem 1.25rem; }
+.vide { position:absolute; left:50%; bottom:calc(var(--h) + 2rem); translate:-50%; width:min(25rem,calc(100% - 2rem)); display:grid; justify-items:center; gap:.3rem; padding:1rem 1.25rem; border:1px solid var(--trait); border-radius:var(--carte); background:var(--champ); text-align:center; text-wrap:balance; }
+.vide span { color:var(--doux); font-size:.9375rem; } .vide .bouton { margin-top:.5rem; } .scene + aside > .avis { display:none; }
 .equipe { margin-bottom:1.75rem; }
 .equipe button { display:flex; align-items:center; gap:.7rem; width:100%; min-height:max(44px,var(--h)); padding:.45rem .5rem; border:0; border-radius:var(--r); background:none; text-align:left; }
 .equipe button:hover, .equipe button[aria-pressed=true] { background:var(--gris); }
 .equipe span { flex:1; min-width:0; display:grid; line-height:1.35; } .equipe strong { font-size:.9375rem; font-weight:600; overflow-wrap:anywhere; }
 .equipe small { font-size:.875rem; color:var(--doux); overflow-wrap:anywhere; }
-.equipe .agent { padding-left:1.35rem; } .equipe i { flex:none; width:12px; height:12px; border-radius:50%; background:var(--accent); } .equipe [data-actif=false] i { background:var(--bord); }
+.equipe .agent { padding-left:1.35rem; } .equipe i { flex:none; width:12px; height:12px; border-radius:50%; background:var(--vert); } .equipe [data-actif=false] i { background:var(--bord); } .equipe [data-echec] i { background:var(--rouge); } .equipe [data-echec] em, .rate, .fiche .rate { color:var(--rouge); }
 .equipe em { font-style:normal; font-size:.8125rem; font-weight:600; color:var(--vert); }
 .journal { list-style:none; padding:0 .5rem; font-size:.875rem; }
 .journal li { display:grid; grid-template-columns:4rem minmax(0,1fr); gap:.5rem; margin:0; padding:.4rem 0; overflow-wrap:anywhere; } .journal time { font-variant-numeric:tabular-nums; }
@@ -352,7 +354,7 @@ pre { max-height:20rem; overflow:auto; padding:1rem; border:1px solid var(--trai
   .taches, .page { padding:1.25rem 1rem 3rem; } .panneau { padding-top:.75rem; }
   .rubriques div, .historique li { grid-template-columns:none; }
   .graphe { display:block; height:auto; } .graphe aside { padding:1.25rem .5rem 2rem; border:0; }
-  .graphe .voir-plan { display:flex; width:calc(100% - 2rem); margin:1.25rem 1rem 0; } .graphe .voir-plan + .voir-plan { margin-top:.6rem; } .scene { display:none; }
+  .graphe .voir-plan { display:flex; width:calc(100% - 2rem); margin:1.25rem 1rem 0; } .graphe .voir-plan + .voir-plan { margin-top:.6rem; } .scene { display:none; } .scene + aside > .avis { display:block; }
   .graphe[data-plein] .scene { display:block; position:fixed; z-index:5; inset:0; background:var(--fond); } .fermer-plan { display:inline-flex; position:absolute; z-index:1; left:1rem; top:1rem; background:var(--champ); }
   .suite { display:grid; gap:.2rem; padding:.1rem .5rem .75rem 2.9rem; font-size:.9375rem; color:var(--doux); } .suite li { display:flex; align-items:center; gap:.5rem; } .suite a { display:inline-flex; align-items:center; min-height:var(--h); color:var(--encre); font-weight:600; }
 }

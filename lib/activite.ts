@@ -1,7 +1,9 @@
 import { z } from 'zod'
 
 /** Ce que fait le Claude d'une personne, tel que ses déclencheurs Claude Code l'annoncent. */
-export type Agent = { id: string; session: string; type: string; nom: string; parent: string | null; actif: boolean; action: string; debut: number; t: number }
+/** `geste` : l'outil utilisé, s'il y en a un. `echec` : cette dernière action n'a pas marché. */
+type Etat = { action: string; geste: (typeof gestes)[number] | ''; echec: boolean; t: number }
+export type Agent = Etat & { id: string; session: string; type: string; nom: string; parent: string | null; actif: boolean; debut: number }
 /** `de` et `vers` désignent un agent, une tâche (« #12 »), un fichier (« /chemin »), ou null pour le Claude lui-même. */
 export type Fait = { t: number; genre: 'delegue' | 'fini' | 'fichier' | 'projet'; de: string | null; vers: string | null; texte: string }
 /** Ce qui est compté chaque jour. `suivies` : actions dont on sait si elles ont réussi ou échoué. */
@@ -9,9 +11,8 @@ export const gestes = ['lire', 'ecrire', 'lancer', 'chercher', 'web'] as const
 const compteurs = ['temps', 'demandes', 'agents', ...gestes, 'suivies', 'echecs'] as const
 export type Jour = Record<(typeof compteurs)[number], number>
 export type Jours = Record<string, Jour>
-export type Suivi = {
+export type Suivi = Etat & {
   sessions: Record<string, { actif: boolean; t: number }>
-  action: string; t: number
   agents: Agent[]
   delegues: { session: string; parent: string | null; type: string; nom: string; t: number }[]
   fichiers: { chemin: string; par: string | null; t: number }[]
@@ -26,7 +27,7 @@ export type Evenement = {
 }
 
 const MIN = 60_000
-export const vide = (): Suivi => ({ sessions: {}, action: '', t: 0, agents: [], delegues: [], fichiers: [], faits: [], jours: {} })
+export const vide = (): Suivi => ({ sessions: {}, action: '', geste: '', echec: false, t: 0, agents: [], delegues: [], fichiers: [], faits: [], jours: {} })
 
 /** Date locale, sous la forme 2026-01-31. */
 export const jourDe = (t: number) => { const d = new Date(t); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-') }
@@ -74,18 +75,18 @@ export function appliquer(avant: Suivi, e: Evenement, t: number): Suivi {
   if (id && !agent && e.evenement !== 'agent_fini') {
     const i = s.delegues.findIndex((d) => d.session === session && d.type === type)
     const d = i >= 0 ? s.delegues.splice(i, 1)[0] : undefined
-    agent = { id, session, type, nom: d?.nom ?? '', parent: d?.parent ?? null, actif: true, action: '', debut: t, t }
+    agent = { id, session, type, nom: d?.nom ?? '', parent: d?.parent ?? null, actif: true, action: '', geste: '', echec: false, debut: t, t }
     s.agents.push(agent)
     compter('agents')
     fait('delegue', agent.parent, id, `lance un agent : ${nomDe(agent)}`)
   }
   if (agent) { agent.t = t; if (e.evenement === 'agent' || e.evenement === 'outil' || e.evenement === 'echec') agent.actif = true }
   if (session && e.evenement !== 'fin') s.sessions[session] = { actif: e.evenement !== 'pause' && (id ? s.sessions[session]?.actif ?? true : true), t }
-  const agir = (texte: string) => { if (agent) agent.action = texte; else { s.action = texte; s.t = t } }
+  const agir = (action: string, echec = false) => Object.assign(agent ?? s, { action, geste: gesteOutil(net(e.outil)) ?? '', echec, t })
 
   switch (e.evenement) {
     case 'debut': agir('Lit la demande'); break
-    case 'pause': s.action = 'A terminé sa réponse'; s.t = t; break
+    case 'pause': Object.assign(s, { action: 'A terminé sa réponse', geste: '', echec: false, t }); break
     case 'fin':
       delete s.sessions[session]
       for (const a of s.agents) if (a.session === session && a.actif) { a.actif = false; a.t = t }
@@ -104,7 +105,7 @@ export function appliquer(avant: Suivi, e: Evenement, t: number): Suivi {
       break
     }
     case 'agent_fini':
-      if (agent?.actif) { agent.actif = false; agent.action = 'Travail rendu'; fait('fini', id, agent.parent, `a reçu le travail de l’agent : ${nomDe(agent)}`) }
+      if (agent?.actif) { Object.assign(agent, { actif: false, action: 'Travail rendu', geste: '', echec: false }); fait('fini', id, agent.parent, `a reçu le travail de l’agent : ${nomDe(agent)}`) }
       break
     case 'outil': {
       const outil = net(e.outil), chemin = cheminDansProjet(net(e.fichier, 400), net(e.dossier, 400)).slice(0, 160)
@@ -121,7 +122,7 @@ export function appliquer(avant: Suivi, e: Evenement, t: number): Suivi {
       else if (/^Web/.test(outil)) agir('Cherche sur le web')
       break
     }
-    case 'echec': agir(description || 'Reprend après une erreur'); break
+    case 'echec': agir(description || 'Reprend après une erreur', true); break
     case 'projet':
       agir(description.charAt(0).toUpperCase() + description.slice(1))
       for (const v of e.vers?.length ? e.vers.slice(0, 12) : [null]) fait('projet', null, v, description)
@@ -142,9 +143,11 @@ export const claudeActif = (s: Suivi, t: number) =>
   Object.values(s.sessions).some((x) => x.actif && t - x.t < 10 * MIN) || (t - s.t < MIN && s.action !== 'A terminé sa réponse')
 
 const Nul = z.string().max(400).nullable(), T = z.number(), Texte = z.string().max(400)
+// Absents chez une personne restée sur une ancienne version.
+const Recents = { geste: z.enum(['', ...gestes]).default(''), echec: z.boolean().default(false) }
 const Forme = z.object({
-  sessions: z.record(z.string().max(80), z.object({ actif: z.boolean(), t: T })), action: Texte, t: T,
-  agents: z.array(z.object({ id: Texte, session: Texte, type: Texte, nom: Texte, parent: Nul, actif: z.boolean(), action: Texte, debut: T, t: T })).max(2000),
+  sessions: z.record(z.string().max(80), z.object({ actif: z.boolean(), t: T })), action: Texte, t: T, ...Recents,
+  agents: z.array(z.object({ id: Texte, session: Texte, type: Texte, nom: Texte, parent: Nul, actif: z.boolean(), action: Texte, debut: T, t: T, ...Recents })).max(2000),
   delegues: z.array(z.object({ session: Texte, parent: Nul, type: Texte, nom: Texte, t: T })).max(500),
   fichiers: z.array(z.object({ chemin: Texte, par: Nul, t: T })).max(100),
   faits: z.array(z.object({ t: T, genre: z.enum(['delegue', 'fini', 'fichier', 'projet']), de: Nul, vers: Nul, texte: Texte })).max(100),

@@ -72,3 +72,22 @@ test('chaque geste de l’usine vient de l’action signalée', () => {
   assert.deepEqual(['Edit', 'Read', 'Grep', 'WebSearch', 'Bash'].map((x) => geste(x, { fichier: '/p/a.ts' })), ['ecrire', 'lire', 'chercher', 'web', 'lancer'])
   assert.equal(gesteDe(jouer([{ evenement: 'debut' }, { evenement: 'pause' }]).action), 'attendre')
 })
+test('une commande est un geste de machine, quel que soit son nom', () => {
+  for (const description of ['Démarre le serveur', 'Lit les journaux', 'Travaille sur la base', 'Modifie les droits']) {
+    const s = jouer([{ evenement: 'outil', outil: 'Bash', description }])
+    assert.equal(gesteDe(s.action, s.geste), 'lancer', description)
+  }
+})
+test('une erreur se voit jusqu’à l’action suivante', () => {
+  const noeud = (es: Evenement[], id: string) => construire({ nom: 'p', code: null }, gens, [], { a: jouer(es, 0) }, 1000).noeuds.find((n) => n.id === id)!
+  const rate: Evenement[] = [{ evenement: 'debut' }, { evenement: 'agent', agent: 'x', type: 'Explore' }, { evenement: 'echec', agent: 'x', type: 'Explore', outil: 'Bash', description: 'Lance les tests' }]
+  assert.equal(noeud(rate, 'agent:1:x').echec, true)
+  assert.equal(noeud(rate, 'claude:1').echec, false, 'pas celle de son Claude')
+  assert.equal(noeud([...rate, { evenement: 'outil', agent: 'x', type: 'Explore', outil: 'Read' }], 'agent:1:x').echec, false)
+  assert.equal(noeud([...rate, { evenement: 'agent_fini', agent: 'x', type: 'Explore' }], 'agent:1:x').echec, false)
+})
+test('une activité envoyée par une ancienne version se lit encore', () => {
+  const s = JSON.parse(JSON.stringify(jouer([{ evenement: 'debut' }, { evenement: 'agent', agent: 'x', type: 'Explore' }])))
+  for (const x of [s, ...s.agents]) { delete x.geste; delete x.echec }
+  assert.equal(lireSuivi(JSON.stringify(s))?.agents[0].echec, false)
+})
