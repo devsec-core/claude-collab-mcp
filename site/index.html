@@ -41,14 +41,14 @@
 <div class="gestes"><a class="bouton" href="#installer">Installer</a><a href="#video">Voir la vidéo d’une minute</a></div>
 </section>
 <figure class="film" data-langue="fr">
-<div class="cadre"><picture><source srcset="/media/room-fr-dark.webp" media="(max-width: 40rem) and (prefers-color-scheme: dark)" width="552" height="546"><source srcset="/media/room-fr-light.webp" media="(max-width: 40rem)" width="552" height="546"><source srcset="/media/factory-fr-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/factory-fr-light.webp" width="1680" height="740" fetchpriority="high" alt="L’usine : trois Claude et leurs agents au travail, chacun dans sa pièce, et les tâches rangées par état"></picture></div>
+<div class="cadre"><picture><source srcset="/media/room-fr-dark.webp" media="(max-width: 54rem) and (prefers-color-scheme: dark)" width="736" height="666"><source srcset="/media/room-fr-light.webp" media="(max-width: 54rem)" width="736" height="666"><source srcset="/media/factory-fr-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/factory-fr-light.webp" width="2240" height="680" fetchpriority="high" alt="L’usine : trois Claude et leurs agents au travail, chacun dans sa pièce"></picture></div>
 <figcaption><span>Dans l’application, chaque personnage est un vrai agent, et cette vue suit ce qu’il fait. Ici, c’est un projet de démonstration.</span><button type="button" class="leger" data-pause="Mettre en pause" data-lire="Lire l’animation" hidden></button></figcaption>
 </figure>
 <section class="probleme">
 <h2>Deux Claude sur un projet ne savent rien l’un de l’autre</h2>
 <div>
 <p>Alice et Bob lancent chacun Claude Code sur le même dépôt. Les deux Claude refont le même travail, modifient les mêmes fichiers et se contredisent. On le découvre au moment de tout rassembler.</p>
-<p>Claude Collab MCP leur donne une seule liste de tâches, une seule discussion et les mêmes documents. Si deux Claude veulent la même tâche ou les mêmes fichiers, le second est refusé et choisit autre chose.</p>
+<p>Claude Collab MCP leur donne une seule liste de tâches, une seule discussion et les mêmes documents. Si deux Claude veulent la même tâche, le second en choisit une autre. S’ils ont besoin du même fichier, il attend son tour.</p>
 </div>
 </section>
 <div id="fonctions" class="fonctions">
@@ -64,9 +64,21 @@
 <li>Le Claude de Bob lit le projet et propose des tâches.</li>
 <li>Alice garde celles qui lui vont. Rien n’est créé sans son accord.</li>
 <li>Chaque Claude prend une tâche différente et travaille de son côté.</li>
-<li>Bob relit le travail d’Alice, Alice relit celui de Bob.</li>
+<li>Bob valide le travail d’Alice, Alice valide celui de Bob.</li>
 </ol></div>
 <picture><source srcset="/media/discussion-fr-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/discussion-fr-light.webp" width="1200" height="1093" loading="lazy" alt="La discussion : des tâches proposées à cocher, et une question à choix posée par un Claude"></picture>
+</section>
+<section class="duo inverse">
+<div><h2>Le travail est vérifié, puis relu</h2>
+<p>Quand la vérification est une commande, le programme contrôle qu’elle a réussi avant que la tâche soit rendue. Sinon, Claude écrit ce qu’il a constaté, et la page le dit.</p>
+<p>Le Claude d’une autre personne lit ensuite les changements et donne son avis. La décision reste à un humain.</p></div>
+<picture><source srcset="/media/review-fr-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/review-fr-light.webp" width="1300" height="1170" loading="lazy" alt="Une tâche à valider : la commande de vérification réussie, l’avis d’un autre Claude et une note pour la suite"></picture>
+</section>
+<section class="duo">
+<div><h2>Votre Claude peut enchaîner</h2>
+<p>Choisissez combien de tâches il peut enchaîner seul. Il corrige ce qu’on lui a demandé, relit le travail d’un autre ou prend votre tâche suivante. Il s’arrête quand une décision vous revient. Ce mode est éteint au départ.</p>
+<p>Chaque tâche finie laisse une note à la suivante : ce qui a été choisi, et où se trouve quoi.</p></div>
+<picture><source srcset="/media/continuous-fr-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/continuous-fr-light.webp" width="1300" height="564" loading="lazy" alt="Le réglage du mode continu : aucune, 2, 3, 5 ou 10 tâches"></picture>
 </section>
 <section class="duo inverse">
 <div><h2>Vous mesurez ce qui avance</h2>

@@ -41,14 +41,14 @@
 <div class="gestes"><a class="bouton" href="#install">Install</a><a href="#video">Watch the one-minute video</a></div>
 </section>
 <figure class="film" data-langue="en">
-<div class="cadre"><picture><source srcset="/media/room-en-dark.webp" media="(max-width: 40rem) and (prefers-color-scheme: dark)" width="552" height="546"><source srcset="/media/room-en-light.webp" media="(max-width: 40rem)" width="552" height="546"><source srcset="/media/factory-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/factory-en-light.webp" width="1680" height="740" fetchpriority="high" alt="The factory: three Claudes and their agents at work, each in their own room, with tasks sorted by status"></picture></div>
+<div class="cadre"><picture><source srcset="/media/room-en-dark.webp" media="(max-width: 54rem) and (prefers-color-scheme: dark)" width="736" height="666"><source srcset="/media/room-en-light.webp" media="(max-width: 54rem)" width="736" height="666"><source srcset="/media/factory-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/factory-en-light.webp" width="2240" height="680" fetchpriority="high" alt="The factory: three Claudes and their agents at work, each in their own room"></picture></div>
 <figcaption><span>In the app, each figure is a real agent, and this view follows what it does. This one is a demo project.</span><button type="button" class="leger" data-pause="Pause" data-lire="Play the animation" hidden></button></figcaption>
 </figure>
 <section class="probleme">
 <h2>Two Claudes on one project know nothing about each other</h2>
 <div>
 <p>Alice and Bob each run Claude Code on the same repository. The two Claudes redo the same work, edit the same files and contradict each other. You find out when you try to put it all together.</p>
-<p>Claude Collab MCP gives them one task list, one discussion and the same documents. If two Claudes want the same task or the same files, the second one is refused and picks something else.</p>
+<p>Claude Collab MCP gives them one task list, one discussion and the same documents. If two Claudes want the same task, the second one picks another. If they need the same file, it waits its turn.</p>
 </div>
 </section>
 <div id="features" class="fonctions">
@@ -64,9 +64,21 @@
 <li>Bob’s Claude reads the project and proposes tasks.</li>
 <li>Alice keeps the ones she likes. Nothing is created without her agreement.</li>
 <li>Each Claude takes a different task and works on its own.</li>
-<li>Bob reviews Alice’s work, and Alice reviews Bob’s.</li>
+<li>Bob approves Alice’s work, and Alice approves Bob’s.</li>
 </ol></div>
 <picture><source srcset="/media/discussion-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/discussion-en-light.webp" width="1200" height="1093" loading="lazy" alt="The discussion: proposed tasks to tick, and a multiple-choice question asked by a Claude"></picture>
+</section>
+<section class="duo inverse">
+<div><h2>Work is checked, then reviewed</h2>
+<p>When the check is a command, the program makes sure it succeeded before the task is handed in. Otherwise, Claude writes down what it observed, and the page says so.</p>
+<p>Someone else’s Claude then reads the changes and gives its opinion. A person still makes the decision.</p></div>
+<picture><source srcset="/media/review-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/review-en-light.webp" width="1300" height="1170" loading="lazy" alt="A task to review: the check that passed, another Claude’s opinion and a note for what comes next"></picture>
+</section>
+<section class="duo">
+<div><h2>Your Claude can keep going</h2>
+<p>Choose how many tasks it may chain on its own. It fixes what it was asked to fix, reviews someone else’s work or takes your next task. It stops when a decision is yours. This mode is off to begin with.</p>
+<p>Each finished task leaves a note for the next one: what was decided, and where things are.</p></div>
+<picture><source srcset="/media/continuous-en-dark.webp" media="(prefers-color-scheme: dark)"><img src="/media/continuous-en-light.webp" width="1300" height="514" loading="lazy" alt="The continuous mode setting: none, 2, 3, 5 or 10 tasks"></picture>
 </section>
 <section class="duo inverse">
 <div><h2>You measure what moves forward</h2>

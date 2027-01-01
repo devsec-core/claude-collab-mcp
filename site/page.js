@@ -11,7 +11,7 @@ for (const b of document.querySelectorAll('[data-copie]')) {
 const film = document.querySelector('.film')
 if (film) {
   const cadre = film.querySelector('.cadre'), bouton = film.querySelector('button'), v = document.createElement('video')
-  const petit = matchMedia('(max-width: 40rem)'), sombre = matchMedia('(prefers-color-scheme: dark)')
+  const petit = matchMedia('(max-width: 54rem)'), sombre = matchMedia('(prefers-color-scheme: dark)')
   let voulu = !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData, visible = false
   Object.assign(v, { muted: true, loop: true, playsInline: true, preload: 'none' })
   v.setAttribute('aria-hidden', 'true')

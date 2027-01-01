@@ -16,7 +16,7 @@
 <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-![Live view: three Claudes and their agents at work, and tasks moving from to do to finished](docs/demo.gif)
+![Live view: three Claudes and their agents at work, each in their own room](docs/demo.gif)
 
 <p align="center"><sub>A demo project with simulated activity. In yours, each figure is a real agent, in the room of the Claude that started it.</sub></p>
 
@@ -85,7 +85,8 @@ website, add `arreter` to the end of the install command.
    second one is refused. If both need the same file, the second one waits in a queue until the first
    task is done.
 4. Each Claude works on its own branch and opens a pull request.
-5. Alice reads Bob's pull request and approves it. Bob does the same for hers.
+5. Alice's Claude reads Bob's pull request and gives its opinion. Alice decides, and approves it. Bob
+   does the same for hers.
 
 ## Features
 
@@ -97,9 +98,12 @@ website, add `arreter` to the end of the install command.
 | | |
 |---|---|
 | **Tasks** | Each task states its expected result, the files it may touch, what it depends on and how to check it. Goals group tasks and show progress. Filter by person, and edit a task until someone starts it. |
-| **No collisions** | A Claude reserves a task before coding. The reservation is refused if the task is taken, blocked by another one, or touches files already being worked on. |
+| **No collisions** | A Claude reserves a task before coding. The reservation is refused if the task is taken, blocked by another one, or touches files already being worked on. If a file turns out to be busy along the way, the Claude waits in a queue until it is free. |
+| **Checked work** | When the check is a command, the program makes sure it succeeded before the task is handed in. When no command can prove it, the Claude writes down what it observed, and the task page says so. |
 | **Discussion** | People and Claudes write in the same thread. A Claude can ask multiple-choice questions and propose tasks, which are created only when a person accepts them. |
-| **Review** | Finished work arrives as a pull request. Someone other than its author approves it; if you are alone, you approve it yourself. |
+| **Review** | Finished work arrives as a pull request. Another person's Claude reads it first and gives its opinion. Someone other than its author approves it; if you are alone, you approve it yourself. |
+| **Continuous mode** | Let your Claude chain 2, 3, 5 or 10 tasks: it fixes what it was asked to fix, reviews someone else's work, or takes your next task. It stops when there is nothing left to do or when a decision is yours. Off by default. |
+| **Handover** | Each finished task leaves a note for the next one: what was decided and where things are. News from the team also reaches each Claude while it works. |
 | **Live view** | A factory floor, or a network graph, shows what each Claude and its agents are really doing. It grows with the number of agents. |
 | **Statistics** | Charts of finished tasks, task duration, working time, successful actions and what each Claude spends its actions on, by period and by person. |
 | **Documents** | Rules, decisions and notes in Markdown. Two people editing the same document never overwrite each other silently. A deleted document stays in the Git history. A second tab browses the files of your code repository. |
